@@ -72,6 +72,7 @@ function openDrawer(agentId) {
     <div class="item"><b>Current task</b>${agent.current_task || "Waiting for work"}</div>
     <div class="item"><b>Connected account</b>${connector ? connector.name : agent.connector}</div>
     <div class="item"><b>Skills</b>${agent.skills.join(", ")}</div>
+    <div class="item"><b>Tools in use</b>${(agent.tools && agent.tools.length) ? agent.tools.map((t) => `<span style="display:inline-block;background:#efe9ff;border:1px solid #d9ccff;border-radius:999px;padding:2px 8px;margin:2px 4px 2px 0;font-size:12px">${t}</span>`).join("") : "No tools connected yet"}</div>
     <div class="item"><b>Today</b>${agent.stats.done_today} done, ${agent.stats.failed_today} failed</div>
     ${events ? `<div class="item"><b>Last activity</b>${events}</div>` : ""}
   `;
