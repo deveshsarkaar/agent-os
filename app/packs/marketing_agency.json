@@ -1,0 +1,29 @@
+{
+  "key": "marketing_agency",
+  "name": "Marketing Agency",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": ["posts_published", "inbound_replies", "cpl", "approval_pending"],
+  "decisions": ["content.topic_fit", "risk.classify", "tool.select"],
+  "policy": {"risk.classify": {"provider": "rules", "threshold": 0.5}},
+  "departments": [
+    {"key": "research", "name": "Research", "agents": [
+      {"name": "Tara", "role": "Researcher", "skills": ["trend scouting"], "tools": ["search_console", "cms"]}
+    ]},
+    {"key": "creative", "name": "Creative", "agents": [
+      {"name": "Vik", "role": "Script writer", "skills": ["hooks", "short form"], "tools": ["cms", "instagram"]},
+      {"name": "Anya", "role": "Designer", "skills": ["visual systems"], "tools": ["cms"]}
+    ]},
+    {"key": "media", "name": "Media buying", "agents": [
+      {"name": "Rohan", "role": "Ads manager", "skills": ["budget pacing"], "tools": ["meta_ads", "google_ads"]}
+    ]},
+    {"key": "social", "name": "Social", "agents": [
+      {"name": "Priya", "role": "Publisher", "skills": ["scheduling"], "tools": ["instagram", "cms"]}
+    ]}
+  ],
+  "workflows": [
+    {"key": "content_cycle", "description": "Research to published post with approval",
+     "steps": ["validate", "decide", "draft", "approval", "publish", "report"]}
+  ]
+}
