@@ -89,3 +89,18 @@ input,select{background:#fff;border:1px solid var(--line);border-radius:10px;col
   .kpis{grid-template-columns:repeat(2,1fr)}
   .brand-name{font-size:18px}
 }
+
+/* meeting room */
+.meeting{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:18px;
+  padding:16px;box-shadow:0 8px 24px rgba(16,24,40,.06)}
+.meeting-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.meeting-head h2{margin:0;font-size:17px;font-weight:800}
+.meeting-agents{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.meeting-turns{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;
+  padding:12px;background:#f8fafc;border-radius:12px}
+.turn{padding:8px 10px;border-radius:10px;font-size:13px;max-width:80%}
+.turn b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.turn.owner{background:var(--soft-blue);align-self:flex-end}
+.turn.agent{background:#fff;border:1px solid var(--line)}
+.ask{display:flex;gap:8px;margin-top:12px}
+.ask input{flex:1}
