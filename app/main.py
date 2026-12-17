@@ -28,6 +28,7 @@ from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail
 from .runtime import get_provider
 from .security import current_user, hash_password, issue_token, resolve_tenant, verify_password
 from .taxonomy import preview, seed_taxonomy
+from .tooling import grant_permissions, seed_tools, tools_for_agent
 
 PALETTE = ["#cdbcff", "#b9e2ff", "#ffd1e8", "#c8f0d9", "#ffe7b9", "#dcf3b9", "#c1eaff", "#ffcaca"]
 
@@ -115,11 +116,11 @@ def department_cards(db: Session, tenant_id: int) -> List[Dict[str, Any]]:
              "x": i % 4, "y": i // 4} for i, slug in enumerate(seen)]
 
 
-def agent_dict(agent: Agent) -> Dict[str, Any]:
+def agent_dict(agent: Agent, tools: List[str] | None = None) -> Dict[str, Any]:
     return {"id": "ag_%d" % agent.id, "name": agent.name, "department": agent.department,
             "role": agent.role, "skills": [s for s in agent.skills.split(",") if s],
             "status": agent.status, "current_task": agent.current_task,
-            "stats": {"done_today": 0, "failed_today": 0}}
+            "stats": {"done_today": 0, "failed_today": 0}, "tools": tools or []}
 
 
 def execute_task(db: Session, task: TaskRun) -> None:
@@ -229,7 +230,7 @@ def create_app() -> FastAPI:
     def bootstrap(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
-        agents = [agent_dict(a) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
+        agents = [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
         pending = [{"thread_id": r.idempotency_key, "run_id": r.id,
                     "leads": json.loads(r.payload).get("lead", {}), "next": ["send"]}
                    for r in db.scalars(select(WorkflowRun).where(
@@ -241,7 +242,7 @@ def create_app() -> FastAPI:
     def list_agents(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
-        return [agent_dict(a) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
+        return [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
 
     @app.post("/api/agents")
     def create_agent(req: AgentRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
@@ -255,7 +256,8 @@ def create_app() -> FastAPI:
         audit(db, tenant_id, "dashboard", "agent.created", req.name, {"department": req.department})
         db.add(EventOutbox(tenant_id=tenant_id, kind="agent.added", payload=json.dumps({"name": req.name})))
         db.commit()
-        return agent_dict(agent)
+        grant_permissions(db, tenant_id)
+        return agent_dict(agent, tools_for_agent(db, agent))
 
     @app.get("/api/events")
     async def events(since: int = Query(default=0)) -> StreamingResponse:
