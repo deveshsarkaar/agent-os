@@ -1,53 +1,78 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Agent OS</title>
-<link rel="stylesheet" href="./styles.css" />
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ghar Leads · AI Workforce</title>
+<link rel="stylesheet" href="/style.css"/>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> Agent OS</div>
-  <div class="actions">
-    <span id="live" class="pill">connecting</span>
+  <div class="brand">
+    <div class="logo">GL</div>
+    <div>
+      <div class="brand-name">Ghar Leads</div>
+      <div class="brand-sub">AI Workforce OS · real estate</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="live" class="live">connecting</span>
+    <button id="add" class="btn ghost">Add agent</button>
     <button id="run" class="btn primary">Run agents</button>
-    <button id="add" class="btn">+ Add team member</button>
   </div>
 </header>
 
 <main class="shell">
-  <section class="stage">
-    <div class="floor" id="floor"></div>
+  <section class="kpis">
+    <div class="kpi"><span class="kpi-label">Leads today</span><b id="kpi-leads">0</b><span class="kpi-foot" id="kpi-leads-foot">waiting for work</span></div>
+    <div class="kpi"><span class="kpi-label">First reply</span><b id="kpi-reply">—</b><span class="kpi-foot">seconds, median</span></div>
+    <div class="kpi"><span class="kpi-label">Visits booked</span><b id="kpi-visits">0</b><span class="kpi-foot">this week</span></div>
+    <div class="kpi"><span class="kpi-label">Cost per lead</span><b id="kpi-cpl">—</b><span class="kpi-foot">rupees, blended</span></div>
   </section>
-  <aside class="side">
-    <h2>Approval queue</h2>
-    <div id="approvals" class="stack"><p class="muted">Nothing waiting.</p></div>
-    <h2>Live leads</h2>
-    <div id="leads" class="stack"><p class="muted">No leads yet.</p></div>
-  </aside>
+
+  <section class="stage">
+    <div class="office-card">
+      <div class="office-head">
+        <h1>Your office</h1>
+        <span class="hint">Tap an agent to see the work</span>
+      </div>
+      <div class="floor-wrap"><div id="floor" class="floor"></div></div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>Live leads</h2>
+        <div id="leads" class="list"><p class="muted">No leads yet.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Waiting for you</h2>
+        <div id="approvals" class="list"><p class="muted">Nothing waiting.</p></div>
+      </div>
+    </aside>
+  </section>
 </main>
 
-<section id="drawer" class="drawer hidden">
-  <button id="closeDrawer" class="close">x</button>
-  <div id="drawerBody"></div>
-</section>
+<div id="drawer" class="drawer hidden">
+  <div class="drawer-inner">
+    <button id="closeDrawer" class="btn ghost close">Close</button>
+    <div id="drawerBody"></div>
+  </div>
+</div>
 
 <div id="modal" class="modal hidden">
-  <form id="agentForm" class="card">
-    <h2>Add team member</h2>
-    <label>Name <input name="name" required placeholder="Riya" /></label>
-    <label>Department <select name="department" id="dept"></select></label>
-    <label>Role <select name="role" id="role"></select></label>
-    <label>Connect account <select name="connector" id="connector"></select></label>
-    <p class="hint">The agent joins with the tools of the account you connect.</p>
+  <form id="agentForm" class="modal-inner">
+    <h2>New agent</h2>
+    <label>Name<input name="name" required placeholder="Aarav"/></label>
+    <label>Department<select name="department" id="dept"></select></label>
+    <label>Role<select name="role" id="role"></select></label>
+    <label>Connected account<select name="connector" id="connector"></select></label>
     <div class="row">
-      <button type="button" id="cancelModal" class="btn">Cancel</button>
-      <button type="submit" class="btn primary">Create agent</button>
+      <button type="button" id="cancelModal" class="btn ghost">Cancel</button>
+      <button type="submit" class="btn primary">Hire agent</button>
     </div>
   </form>
 </div>
 
-<script src="./app.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>
