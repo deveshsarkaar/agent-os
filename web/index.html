@@ -12,31 +12,28 @@
     <div class="logo">GL</div>
     <div>
       <div class="brand-name">Ghar Leads</div>
-      <div class="brand-sub">AI Workforce OS · real estate</div>
+      <div class="brand-sub">Sharma Estates · real estate</div>
     </div>
   </div>
   <div class="top-right">
     <span id="live" class="live">connecting</span>
     <button id="add" class="btn ghost">Add agent</button>
-    <button id="run" class="btn primary">Run agents</button>
+    <button id="run" class="btn primary">Start day</button>
+    <div class="avatar">DS</div>
   </div>
 </header>
 
 <main class="shell">
-  <section class="kpis">
-    <div class="kpi"><span class="kpi-label">Leads today</span><b id="kpi-leads">0</b><span class="kpi-foot" id="kpi-leads-foot">waiting for work</span></div>
-    <div class="kpi"><span class="kpi-label">First reply</span><b id="kpi-reply">—</b><span class="kpi-foot">seconds, median</span></div>
-    <div class="kpi"><span class="kpi-label">Visits booked</span><b id="kpi-visits">0</b><span class="kpi-foot">this week</span></div>
-    <div class="kpi"><span class="kpi-label">Cost per lead</span><b id="kpi-cpl">—</b><span class="kpi-foot">rupees, blended</span></div>
-  </section>
-
   <section class="stage">
     <div class="office-card">
       <div class="office-head">
         <h1>Your office</h1>
         <span class="hint">Tap an agent to see the work</span>
       </div>
-      <div class="floor-wrap"><div id="floor" class="floor"></div></div>
+      <div class="office-canvas">
+        <img class="office-img" src="/assets/office.jpg" alt="Office with agents at work"/>
+        <div id="floor" class="floor"></div>
+      </div>
     </div>
 
     <aside class="side">
@@ -49,6 +46,13 @@
         <div id="approvals" class="list"><p class="muted">Nothing waiting.</p></div>
       </div>
     </aside>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><span class="ic i-leads">👥</span><div><span class="kpi-label">Leads</span><b id="kpi-leads">0</b></div></div>
+    <div class="kpi"><span class="ic i-reply">💬</span><div><span class="kpi-label">Replies</span><b id="kpi-reply">0</b></div></div>
+    <div class="kpi"><span class="ic i-visits">📍</span><div><span class="kpi-label">Visits booked</span><b id="kpi-visits">0</b></div></div>
+    <div class="kpi"><span class="ic i-cpl">📈</span><div><span class="kpi-label">Cost per lead</span><b id="kpi-cpl">—</b></div></div>
   </section>
 </main>
 
