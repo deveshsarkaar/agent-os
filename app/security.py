@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .db import get_db
-from .models import Membership, User
+from .db import bind_tenant, get_db
+from .models import Membership, Tenant, User
 
 ITERATIONS = 240_000
 
@@ -78,17 +78,45 @@ def require_membership(db: Session, user: User, tenant_id: int) -> Membership:
 
 
 def resolve_tenant(user: User, db: Session, tenant_header: str = "") -> int:
-    """Tenant comes from the server-side membership list, never from a trusted payload field."""
-    rows = db.scalars(select(Membership).where(Membership.user_id == user.id)).all()
+    """Resolve exactly one tenant for this request and bind the session to it.
+
+    The tenant comes from the authenticated user's server-side memberships.
+    The header may only *select among* those memberships (a member of two
+    tenants can switch); a missing, malformed or forged header falls back to
+    the user's own first membership, never to another tenant.  A
+    client-supplied tenant field in a payload is never consulted.  In demo
+    mode a user with no membership resolves to the explicit demo tenant.
+    """
+    # Identity resolution itself must see every membership of this user, so
+    # it runs unbound; the chosen tenant is bound immediately afterwards.
+    was_guarded = db.info.pop("tenant_guard", False)
+    db.info.pop("tenant_id", None)
+    try:
+        rows = db.scalars(
+            select(Membership).where(Membership.user_id == user.id)
+            .order_by(Membership.id)).all()
+    finally:
+        if was_guarded:
+            db.info["tenant_guard"] = True
     if not rows:
+        if settings.demo_mode:
+            demo = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+            if demo is not None:
+                return bind_tenant(db, demo.id)
         raise HTTPException(status_code=403, detail="no tenant membership")
+    chosen = rows[0].tenant_id
     if tenant_header:
         try:
             wanted = int(tenant_header)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="bad tenant header")
-        for row in rows:
-            if row.tenant_id == wanted:
-                return wanted
-        raise HTTPException(status_code=403, detail="not a member of this tenant")
-    return rows[0].tenant_id
+        except (TypeError, ValueError):
+            wanted = None
+        if wanted is not None and any(row.tenant_id == wanted for row in rows):
+            chosen = wanted
+    return bind_tenant(db, chosen)
+
+
+def current_tenant_id(user: User = Depends(current_user),
+                      x_tenant_id: str = Header(default=""),
+                      db: Session = Depends(get_db)) -> int:
+    """FastAPI dependency: the request's one tenant, session already bound."""
+    return resolve_tenant(user, db, x_tenant_id)
