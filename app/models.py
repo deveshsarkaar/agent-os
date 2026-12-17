@@ -217,3 +217,44 @@ class MeetingTurn(Base):
     speaker: Mapped[str] = mapped_column(String(40), default="owner")
     text: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# ---------------------------------------------------------------- tenancy
+# Every model below carries tenant_id and is auto-filtered by the session
+# guard in app.db once a session is bound to a tenant.  DecisionPolicy and
+# DecisionMetric live in app.decisions.store; the guard covers their tables
+# by name and requires an explicit tenant predicate for them.
+from sqlalchemy import select as _select  # noqa: E402
+
+from .db import register_tenant_models as _register_tenant_models  # noqa: E402
+
+TENANT_SCOPED_MODELS = (
+    Membership,
+    Agent,
+    AgentPermission,
+    WorkflowRun,
+    TaskRun,
+    Approval,
+    AuditEvent,
+    EventOutbox,
+    UsageRecord,
+    Meeting,
+    MeetingTurn,
+)
+
+_register_tenant_models(TENANT_SCOPED_MODELS)
+
+
+def tenant_select(model, tenant_id: int):
+    """A SELECT for ``model`` already filtered to ``tenant_id``."""
+    return _select(model).where(model.tenant_id == tenant_id)
+
+
+def get_tenant_row(db, model, row_id: int, tenant_id: int):
+    """Fetch one tenant-owned row, or None.
+
+    Another tenant's row is indistinguishable from a missing row: callers
+    turn None into "not found", never into a permission error that would
+    reveal the row exists.
+    """
+    return db.scalar(tenant_select(model, tenant_id).where(model.id == row_id))
