@@ -27,6 +27,7 @@ function renderFloor() {
     const room = document.createElement("div");
     room.className = "room";
     room.dataset.dept = dept.id;
+    room.style.setProperty("--tint", dept.color || "#cdbcff");
 
     const label = document.createElement("div");
     label.className = "label";
@@ -244,6 +245,8 @@ async function boot() {
   renderApprovals();
   renderLeads();
   fillModal();
+  renderKpis();
+  setInterval(renderKpis, 15000);
   connectStream();
 
   $("run").onclick = runAgents;
