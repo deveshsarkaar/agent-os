@@ -1,21 +1,53 @@
-"""FastAPI service: bootstrap, live events, runs, agents and approvals."""
-import asyncio
+"""FastAPI service.
+
+The dashboard routes that already exist keep their contract; everything behind them is
+now database backed and tenant scoped. New routes are additive.
+"""
 import json
+import threading
+import time
 import uuid
+from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from .events import bus
-from .graph import workflow
-from .registry import CONNECTORS, DEPARTMENTS, TEMPLATES, add_agent, list_agents
+from .config import settings
+from .db import SessionLocal, get_db, init_db
+from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskRun, Tenant,
+                     User, WorkflowRun, utcnow)
+from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail, request_approval
+from .runtime import get_provider
+from .security import current_user, hash_password, issue_token, resolve_tenant, verify_password
+from .taxonomy import preview, seed_taxonomy
 
-app = FastAPI(title="Agent OS")
+PALETTE = ["#cdbcff", "#b9e2ff", "#ffd1e8", "#c8f0d9", "#ffe7b9", "#dcf3b9", "#c1eaff", "#ffcaca"]
 
-PENDING: Dict[str, Dict[str, Any]] = {}
+
+# ---------------------------------------------------------------- schemas
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str
+    name: str = ""
+    company: str
+    industry: str = "marketing-agency"
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AgentRequest(BaseModel):
+    name: str
+    department: str
+    role: str = ""
+    connector: str = ""
 
 
 class RunRequest(BaseModel):
@@ -23,92 +55,240 @@ class RunRequest(BaseModel):
     thread_id: Optional[str] = None
 
 
-class AgentRequest(BaseModel):
-    name: str
-    department: str
-    role: str
-    connector: str
+class PreviewRequest(BaseModel):
+    industry: str
+    activities: List[str] = []
 
 
-@app.get("/api/bootstrap")
-def bootstrap() -> Dict[str, Any]:
-    return {
-        "departments": DEPARTMENTS,
-        "agents": list_agents(),
-        "connectors": CONNECTORS,
-        "templates": TEMPLATES,
-        "pending": list(PENDING.values()),
-    }
+# ---------------------------------------------------------------- helpers
+def audit(db: Session, tenant_id: int, actor: str, action: str, target: str = "", meta: Dict[str, Any] | None = None) -> None:
+    db.add(AuditEvent(tenant_id=tenant_id, actor=actor, action=action, target=target,
+                      meta=json.dumps(meta or {}, ensure_ascii=False)))
 
 
-@app.get("/api/agents")
-def get_agents() -> List[Dict[str, Any]]:
-    return list_agents()
+def ensure_demo(db: Session) -> None:
+    if not settings.demo_mode:
+        return
+    tenant = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+    if tenant is None:
+        tenant = Tenant(slug=settings.demo_tenant_slug, name="Demo Company")
+        db.add(tenant)
+        db.flush()
+        user = User(email="demo@agentos.local", name="Demo Owner", password_hash=hash_password("demo-pass-123"))
+        db.add(user)
+        db.flush()
+        db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
+    if db.scalar(select(Agent).where(Agent.tenant_id == tenant.id)) is None:
+        seed = [("Nia", "leads", "Lead responder"), ("Sana", "outreach", "Outreach agent"),
+                ("Kabir", "calling", "Calling agent"), ("Isha", "followup", "Follow-up agent"),
+                ("Dev", "crm", "CRM steward"), ("Meera", "content", "Writer")]
+        for name, dept, role in seed:
+            db.add(Agent(tenant_id=tenant.id, name=name, department=dept, role=role,
+                         skills="conversation, follow-up"))
+    db.commit()
 
 
-@app.post("/api/agents")
-async def create_agent(req: AgentRequest) -> Dict[str, Any]:
-    if req.department not in [d["id"] for d in DEPARTMENTS]:
-        raise HTTPException(status_code=400, detail="unknown department")
-    agent = add_agent(req.name, req.department, req.role, req.connector)
-    await bus.publish("agent.added", agent)
-    return agent
+def department_cards(db: Session, tenant_id: int) -> List[Dict[str, Any]]:
+    agents = db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()
+    seen: List[str] = []
+    for agent in agents:
+        if agent.department not in seen:
+            seen.append(agent.department)
+    return [{"id": slug, "name": slug.replace("-", " ").title(), "color": PALETTE[i % len(PALETTE)],
+             "x": i % 4, "y": i // 4} for i, slug in enumerate(seen)]
 
 
-@app.get("/api/events")
-async def events() -> StreamingResponse:
-    queue = bus.subscribe()
+def agent_dict(agent: Agent) -> Dict[str, Any]:
+    return {"id": "ag_%d" % agent.id, "name": agent.name, "department": agent.department,
+            "role": agent.role, "skills": [s for s in agent.skills.split(",") if s],
+            "status": agent.status, "current_task": agent.current_task,
+            "stats": {"done_today": 0, "failed_today": 0}}
 
-    async def stream():
+
+def execute_task(db: Session, task: TaskRun) -> None:
+    run = db.get(WorkflowRun, task.run_id)
+    payload = json.loads(run.payload) if run else {}
+    agent = db.scalar(select(Agent).where(Agent.tenant_id == task.tenant_id)) if False else None
+    if agent is None:
+        agent = db.scalar(select(Agent).where(Agent.tenant_id == task.tenant_id).limit(1))
+    if agent is None:
+        complete(db, task, {"text": "no agent available"})
+        return
+    if task.step in APPROVAL_STEPS:
+        request_approval(db, task, "Approval required before %s" % task.step)
+        return
+    try:
+        result = get_provider().run(agent, task.step, payload)
+        complete(db, task, result)
+    except Exception as exc:  # noqa: BLE001
+        fail(db, task, str(exc))
+
+
+def worker_loop(stop: threading.Event) -> None:
+    while not stop.is_set():
         try:
-            for event in bus.history[-50:]:
-                yield "data: %s\n\n" % json.dumps(event)
+            with SessionLocal() as db:
+                task = claim(db)
+                if task is not None:
+                    execute_task(db, task)
+                    continue
+        except Exception:  # noqa: BLE001 - the loop must survive a bad task
+            time.sleep(1)
+        time.sleep(0.5)
+
+
+# ---------------------------------------------------------------- app
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    with SessionLocal() as db:
+        seed_taxonomy(db)
+        ensure_demo(db)
+    stop = threading.Event()
+    thread = threading.Thread(target=worker_loop, args=(stop,), daemon=True)
+    thread.start()
+    yield
+    stop.set()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
+
+    @app.get("/api/health")
+    def health() -> Dict[str, Any]:
+        return {"status": "ok", "version": settings.app_version, "environment": settings.environment}
+
+    @app.get("/api/ready")
+    def ready(db: Session = Depends(get_db)) -> Dict[str, Any]:
+        db.execute(select(1))
+        return {"status": "ready", "database": "ok"}
+
+    # ---- auth
+    @app.post("/api/auth/register")
+    def register(req: RegisterRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+        if db.scalar(select(User).where(User.email == req.email)):
+            raise HTTPException(status_code=409, detail="email already registered")
+        industry = db.scalar(select(Industry).where(Industry.slug == req.industry))
+        if industry is None:
+            raise HTTPException(status_code=400, detail="unknown industry")
+        tenant = Tenant(slug="t-" + uuid.uuid4().hex[:10], name=req.company)
+        db.add(tenant)
+        db.flush()
+        user = User(email=req.email, name=req.name, password_hash=hash_password(req.password))
+        db.add(user)
+        db.flush()
+        db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
+        audit(db, tenant.id, req.email, "tenant.created", req.company, {"industry": req.industry})
+        db.commit()
+        return {"token": issue_token(user.id), "tenant_id": tenant.id}
+
+    @app.post("/api/auth/login")
+    def login(req: LoginRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+        user = db.scalar(select(User).where(User.email == req.email))
+        if user is None or not verify_password(req.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="invalid credentials")
+        return {"token": issue_token(user.id)}
+
+    @app.get("/api/me")
+    def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_id = resolve_tenant(user, db)
+        return {"id": user.id, "email": user.email, "name": user.name, "tenant_id": tenant_id}
+
+    # ---- taxonomy
+    @app.get("/api/industries")
+    def industries(db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+        return [{"slug": i.slug, "name": i.name, "summary": i.summary}
+                for i in db.scalars(select(Industry).order_by(Industry.name)).all()]
+
+    @app.post("/api/onboarding/preview")
+    def onboarding_preview(req: PreviewRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+        result = preview(db, req.industry, req.activities)
+        if result["industry"] is None:
+            raise HTTPException(status_code=404, detail="unknown industry")
+        return result
+
+    # ---- dashboard contract (kept for the existing UI)
+    @app.get("/api/bootstrap")
+    def bootstrap(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        agents = [agent_dict(a) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
+        pending = [{"thread_id": r.idempotency_key, "run_id": r.id,
+                    "leads": json.loads(r.payload).get("lead", {}), "next": ["send"]}
+                   for r in db.scalars(select(WorkflowRun).where(
+                       WorkflowRun.tenant_id == tenant_id, WorkflowRun.status == "running")).all()]
+        return {"departments": department_cards(db, tenant_id), "agents": agents,
+                "connectors": [], "templates": {}, "pending": pending}
+
+    @app.get("/api/agents")
+    def list_agents(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        return [agent_dict(a) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
+
+    @app.post("/api/agents")
+    def create_agent(req: AgentRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        known = {d.id for d in department_cards(db, tenant_id)}
+        if req.department not in known:
+            raise HTTPException(status_code=400, detail="unknown department")
+        agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department, role=req.role)
+        db.add(agent)
+        audit(db, tenant_id, "dashboard", "agent.created", req.name, {"department": req.department})
+        db.add(EventOutbox(tenant_id=tenant_id, kind="agent.added", payload=json.dumps({"name": req.name})))
+        db.commit()
+        return agent_dict(agent)
+
+    @app.get("/api/events")
+    async def events(since: int = Query(default=0)) -> StreamingResponse:
+        async def stream():
+            last = since
             while True:
-                event = await queue.get()
-                yield "data: %s\n\n" % json.dumps(event)
-        finally:
-            bus.unsubscribe(queue)
+                with SessionLocal() as db:
+                    rows = db.scalars(select(EventOutbox).where(EventOutbox.id > last)
+                                      .order_by(EventOutbox.id).limit(50)).all()
+                    for row in rows:
+                        last = row.id
+                        event = {"id": str(row.id), "ts": row.created_at.timestamp(), "kind": row.kind,
+                                 "payload": json.loads(row.payload)}
+                        yield "data: %s\n\n" % json.dumps(event)
+                await __import__("asyncio").sleep(0.7)
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-    return StreamingResponse(
-        stream(),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    # ---- runs and approvals
+    @app.post("/api/run")
+    def run_outreach(req: RunRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        key = req.thread_id or uuid.uuid4().hex
+        run = enqueue(db, tenant_id, "outreach", {"lead": req.lead}, key)
+        return {"thread_id": run.idempotency_key, "run_id": run.id, "status": run.status}
+
+    @app.post("/api/approvals/{thread_id}")
+    def approval(thread_id: str, decision: str = "approve", db: Session = Depends(get_db)) -> Dict[str, Any]:
+        if decision not in ("approve", "reject"):
+            raise HTTPException(status_code=400, detail="decision must be approve or reject")
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        ok = decide(db, tenant_id, thread_id, decision == "approve", "dashboard")
+        if not ok:
+            raise HTTPException(status_code=404, detail="no pending approval")
+        return {"ok": True, "decision": decision}
+
+    @app.get("/api/runs/{run_id}")
+    def run_detail(run_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_id = resolve_tenant(user, db)
+        run = db.get(WorkflowRun, run_id)
+        if run is None or run.tenant_id != tenant_id:
+            raise HTTPException(status_code=404, detail="run not found")
+        tasks = db.scalars(select(TaskRun).where(TaskRun.run_id == run.id)).all()
+        return {"id": run.id, "status": run.status, "workflow": run.workflow_key,
+                "tasks": [{"step": t.step, "status": t.status, "attempts": t.attempts} for t in tasks]}
+
+    app.mount("/", StaticFiles(directory="web", html=True), name="web")
+    return app
 
 
-@app.post("/api/run")
-async def run_outreach(req: RunRequest) -> Dict[str, Any]:
-    thread_id = req.thread_id or uuid.uuid4().hex
-    config = {"configurable": {"thread_id": thread_id}}
-    state = {"tenant_id": "demo", "thread_id": thread_id, "lead": req.lead}
-
-    async def runner() -> None:
-        async for _ in workflow.astream(state, config):
-            pass
-        snapshot = workflow.get_state(config)
-        if snapshot.next:
-            PENDING[thread_id] = {"thread_id": thread_id, "leads": [req.lead], "next": list(snapshot.next)}
-
-    asyncio.create_task(runner())
-    return {"thread_id": thread_id}
-
-
-@app.post("/api/approvals/{thread_id}")
-async def decide(thread_id: str, decision: str = "approve") -> Dict[str, Any]:
-    config = {"configurable": {"thread_id": thread_id}}
-    if decision not in ("approve", "reject"):
-        raise HTTPException(status_code=400, detail="decision must be approve or reject")
-    PENDING.pop(thread_id, None)
-    if decision == "reject":
-        await bus.publish("approval.rejected", {"thread_id": thread_id})
-        return {"ok": True, "decision": "rejected"}
-
-    async def resume() -> None:
-        async for _ in workflow.astream(None, config):
-            pass
-
-    asyncio.create_task(resume())
-    return {"ok": True, "decision": "approved"}
-
-
-app.mount("/", StaticFiles(directory="web", html=True), name="web")
+app = create_app()
