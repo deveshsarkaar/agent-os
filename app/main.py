@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -237,6 +237,25 @@ def create_app() -> FastAPI:
                        WorkflowRun.tenant_id == tenant_id, WorkflowRun.status == "running")).all()]
         return {"departments": department_cards(db, tenant_id), "agents": agents,
                 "connectors": [], "templates": {}, "pending": pending}
+
+    @app.get("/api/kpis")
+    def kpis(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        """Numbers the office shows. Every value is counted from rows, never invented."""
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        runs = db.scalars(select(WorkflowRun).where(
+            WorkflowRun.tenant_id == tenant_id, WorkflowRun.created_at >= start)).all()
+        visits = [r for r in db.scalars(select(WorkflowRun).where(
+            WorkflowRun.tenant_id == tenant_id)).all() if "visit" in (r.payload or "").lower()
+            and "book" in (r.payload or "").lower()]
+        pending = db.scalar(select(func.count()).select_from(TaskRun).where(
+            TaskRun.tenant_id == tenant_id, TaskRun.step.in_(tuple(APPROVAL_STEPS))))
+        queued = [r for r in runs if r.status in ("queued", "running")]
+        foot = "waiting for work" if not runs else ("%d in pipeline" % len(queued))
+        return {"leads_today": len(runs), "leads_foot": foot,
+                "first_reply_seconds": None, "visits_booked": len(visits),
+                "cost_per_lead": None, "approvals_waiting": int(pending or 0)}
 
     @app.get("/api/agents")
     def list_agents(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
