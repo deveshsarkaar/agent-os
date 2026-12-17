@@ -173,6 +173,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
     from .voice.routes import router as voice_router  # optional dependency, imported lazily
     app.include_router(voice_router)
+    from .meetings.routes import router as meeting_router
+    app.include_router(meeting_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
