@@ -26,7 +26,12 @@ const SPOTS = {
 };
 
 function renderFloor() {
+  if (window.__office) {
+    window.__office.sync(state.agents, state.activity);
+    return;
+  }
   const floor = $("floor");
+  if (!floor) return;
   floor.innerHTML = "";
   state.departments.forEach((dept, i) => {
     const spot = SPOTS[dept.id] || [18 + (i % 3) * 30, 55 + Math.floor(i / 3) * 28];
@@ -136,6 +141,7 @@ function handleEvent(event) {
       agent.status = payload.status;
       agent.current_task = payload.task;
       state.activity[agent.department] = payload.task;
+      window.dispatchEvent(new CustomEvent("office:activity", { detail: { department: agent.department, text: payload.task } }));
     }
     renderFloor();
     if (state.activeAgent) openDrawer(state.activeAgent);
@@ -143,7 +149,10 @@ function handleEvent(event) {
   }
   if (kind === "task.step") {
     const agent = state.agents.find((a) => a.id === payload.agent_id);
-    if (agent) state.activity[agent.department] = payload.text;
+    if (agent) {
+      state.activity[agent.department] = payload.text;
+      window.dispatchEvent(new CustomEvent("office:activity", { detail: { department: agent.department, text: payload.text } }));
+    }
     renderFloor();
     return;
   }
@@ -248,6 +257,7 @@ async function boot() {
   renderKpis();
   setInterval(renderKpis, 15000);
   connectStream();
+  startOffice3D();
 
   $("run").onclick = runAgents;
   $("add").onclick = () => $("modal").classList.remove("hidden");
@@ -324,3 +334,52 @@ async function endMeeting() {
 $("meet") && ($("meet").onclick = startMeeting);
 $("askForm") && ($("askForm").onsubmit = askAgent);
 $("endMeeting") && ($("endMeeting").onclick = endMeeting);
+
+
+async function startOffice3D() {
+  const canvas = $("office3d");
+  if (!canvas) return;
+  try {
+    const mod = await import("/office3d.js");
+    window.__office = mod.initOffice3D({
+      canvas,
+      departments: state.departments,
+      agents: state.agents,
+      onAgentClick: (id) => openDrawer(id),
+    });
+    window.__office.sync(state.agents, state.activity);
+    paintBubbles();
+  } catch (err) {
+    console.error("3D office failed", err);
+  }
+}
+
+function paintBubbles() {
+  const box = $("bubbles");
+  if (!box || !window.__office) return;
+  const seen = new Set();
+  state.agents.forEach((agent) => {
+    const anchor = window.__office.anchorFor(agent.id);
+    if (!anchor || !anchor.text) return;
+    let el = box.querySelector('[data-agent="' + agent.id + '"]');
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "bubble3d";
+      el.dataset.agent = agent.id;
+      box.appendChild(el);
+    }
+    el.textContent = anchor.text;
+    el.style.left = anchor.x + "px";
+    el.style.top = anchor.y + "px";
+    el.classList.add("on");
+    seen.add(agent.id);
+  });
+  box.querySelectorAll(".bubble3d").forEach((el) => {
+    if (!seen.has(el.dataset.agent)) el.classList.remove("on");
+  });
+  requestAnimationFrame(paintBubbles);
+}
+
+window.addEventListener("office:activity", (e) => {
+  if (window.__office) window.__office.setActivity(e.detail.department, e.detail.text);
+});
