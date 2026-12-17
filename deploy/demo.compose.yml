@@ -13,10 +13,10 @@ services:
     volumes:
       - appdata:/data
     ports:
-      - "127.0.0.1:8090:8000"
+      - "127.0.0.1:8090:8080"
     mem_limit: 512m
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/api/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
