@@ -1,0 +1,24 @@
+# Pilot stack. Runs beside the existing sites on the server and touches nothing else.
+# Published only on loopback; the edge proxy forwards demo.softwarehub.tech here.
+services:
+  api:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      DEMO_MODE: "true"
+      DEMO_TENANT_SLUG: "ghar-leads"
+      ENABLED_PACKS: "real_estate"
+      DATABASE_URL: "sqlite:////data/app.db"
+    volumes:
+      - appdata:/data
+    ports:
+      - "127.0.0.1:8090:8000"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  appdata:
