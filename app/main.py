@@ -18,6 +18,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
+from .decisions.engine import DecisionEngine, DecisionValidationError
+from .decisions.policies import DEFAULT_POLICIES
+from .decisions.store import DecisionMetric, DecisionPolicy
 from .db import SessionLocal, get_db, init_db
 from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskRun, Tenant,
                      User, WorkflowRun, utcnow)
@@ -48,6 +51,20 @@ class AgentRequest(BaseModel):
     department: str
     role: str = ""
     connector: str = ""
+
+
+class DecideRequest(BaseModel):
+    decision_type: str
+    input: Any
+    state: dict | None = None
+    high_impact: bool = False
+    workflow: str | None = None
+
+
+class DecisionPolicyRequest(BaseModel):
+    provider: str = "auto"
+    threshold: float = 0.7
+    enabled: bool = True
 
 
 class RunRequest(BaseModel):
@@ -286,6 +303,43 @@ def create_app() -> FastAPI:
         tasks = db.scalars(select(TaskRun).where(TaskRun.run_id == run.id)).all()
         return {"id": run.id, "status": run.status, "workflow": run.workflow_key,
                 "tasks": [{"step": t.step, "status": t.status, "attempts": t.attempts} for t in tasks]}
+
+    # ---- decision layer (Jev optional, rules fallback)
+    @app.post("/api/decide")
+    def decide_endpoint(req: DecideRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_id = resolve_tenant(user, db)
+        engine = DecisionEngine(db=db, tenant_id=tenant_id)
+        try:
+            result = engine.decide(__import__("app.decisions.types", fromlist=["DecisionRequest"]).DecisionRequest(
+                decision_type=req.decision_type, input=req.input, questions=__import__("app.decisions.policies", fromlist=["QUESTION_SETS"]).QUESTION_SETS.get(req.decision_type, []), 
+                state=req.state, high_impact=req.high_impact, tenant_id=tenant_id, workflow=req.workflow))
+        except DecisionValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"decision_type": result.decision_type, "answers": result.answers, "provider": result.provider, "confidence": result.confidence, "human_review": result.human_review, "fallback_used": result.fallback_used, "latency_ms": result.latency_ms}
+
+    @app.get("/api/admin/decisions")
+    def decision_admin(user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_id = resolve_tenant(user, db)
+        overrides = {p.decision_type: p for p in db.scalars(select(DecisionPolicy).where(DecisionPolicy.tenant_id == tenant_id)).all()}
+        policies = {k: {"threshold": v["threshold"], "high_impact": v["high_impact"], "provider": overrides[k].provider if k in overrides else "auto", "enabled": overrides[k].enabled if k in overrides else True} for k, v in DEFAULT_POLICIES.items()}
+        metrics = db.scalars(select(DecisionMetric).where(DecisionMetric.tenant_id == tenant_id).order_by(DecisionMetric.id.desc()).limit(200)).all()
+        summary = {"total": len(metrics), "fallback": sum(1 for m in metrics if m.fallback_used), "human_review": sum(1 for m in metrics if m.human_review), "avg_latency_ms": int(sum(m.latency_ms for m in metrics) / len(metrics)) if metrics else 0, "avg_confidence": round(sum(m.confidence for m in metrics) / len(metrics), 3) if metrics else 0}
+        return {"policies": policies, "jev_configured": bool(__import__("os").getenv("JEV_API_KEY")), "metrics": summary}
+
+    @app.put("/api/admin/decisions/{decision_type}")
+    def decision_policy_update(decision_type: str, req: DecisionPolicyRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        tenant_id = resolve_tenant(user, db)
+        if req.provider not in ("auto", "jev", "rules"):
+            raise HTTPException(status_code=400, detail="provider must be auto, jev or rules")
+        policy = db.scalar(select(DecisionPolicy).where(DecisionPolicy.tenant_id == tenant_id, DecisionPolicy.decision_type == decision_type))
+        if policy is None:
+            policy = DecisionPolicy(tenant_id=tenant_id, decision_type=decision_type)
+            db.add(policy)
+        policy.provider, policy.threshold, policy.enabled = req.provider, req.threshold, req.enabled
+        audit(db, tenant_id, user.email, "decision.policy.updated", decision_type, req.model_dump())
+        db.commit()
+        return {"decision_type": decision_type, "provider": policy.provider, "threshold": policy.threshold, "enabled": policy.enabled}
+
 
     app.mount("/", StaticFiles(directory="web", html=True), name="web")
     return app
