@@ -1,0 +1,5 @@
+livekit>=1.0
+livekit-agents>=1.2
+livekit-plugins-deepgram>=1.2
+livekit-plugins-google>=1.2
+livekit-plugins-silero>=1.2
