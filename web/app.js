@@ -243,6 +243,27 @@ async function runAgents() {
   });
 }
 
+async function renderKpis() {
+  try {
+    const k = await (await fetch("/api/kpis")).json();
+    const set = (id, v, fallback) => { const el = $(id); if (el) el.textContent = (v === null || v === undefined) ? fallback : v; };
+    set("kpi-leads", k.leads_today, "0");
+    set("kpi-reply", k.first_reply_seconds === null || k.first_reply_seconds === undefined ? null : k.first_reply_seconds + "s", "—");
+    set("kpi-visits", k.visits_booked, "0");
+    set("kpi-cpl", k.cost_per_lead === null || k.cost_per_lead === undefined ? null : "₹" + k.cost_per_lead, "—");
+  } catch (err) {
+    console.warn("kpis unavailable", err);
+  }
+}
+function showBootError(err) {
+  const badge = $("live");
+  if (badge) { badge.textContent = "error: " + (err && err.message ? err.message : err); badge.classList.remove("on"); }
+  const box = $("bubbles");
+  if (box) box.innerHTML = '<div style="position:absolute;left:12px;top:12px;background:#fff3f3;border:1px solid #ffc9c9;border-radius:10px;padding:8px 10px;font-size:12px;color:#8a1c1c;max-width:70%">' + (err && err.message ? err.message : err) + "</div>";
+}
+window.addEventListener("error", (e) => showBootError(e.error || e.message));
+window.addEventListener("unhandledrejection", (e) => showBootError(e.reason || "promise failed"));
+
 async function boot() {
   const data = await (await fetch("/api/bootstrap")).json();
   state.departments = data.departments;
@@ -267,7 +288,6 @@ async function boot() {
   $("agentForm").onsubmit = submitAgent;
 }
 
-boot();
 
 // ---- meeting room
 const meeting = { id: null, agent: null };
@@ -383,3 +403,5 @@ function paintBubbles() {
 window.addEventListener("office:activity", (e) => {
   if (window.__office) window.__office.setActivity(e.detail.department, e.detail.text);
 });
+
+boot();
