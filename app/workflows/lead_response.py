@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from .. import orchestrator
 from ..orchestrator import APPROVAL_STEPS
 
-STEPS: List[str] = ["validate", "decide", "reply", "qualify", "book", "notify_human"]
+STEPS: List[str] = ["validate", "decide", "reply", "match", "qualify", "book", "notify_human"]
 
 REQUIRED_FIELDS = ("phone", "source", "message")
 HIGH_IMPACT_HINTS = ("refund", "discount", "legal", "payment", "booking confirm")
@@ -78,6 +78,19 @@ def draft_prompt(lead: Dict[str, Any]) -> str:
     )
 
 
+def match_step(lead: Dict[str, Any], listings: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Rank the inventory against the lead. No match means we say so."""
+    from ..listings import Listing, Requirement, match, whatsapp_text
+
+    req = Requirement(budget=lead.get("budget") or None,
+                      bhk=lead.get("bhk") or None,
+                      locality=lead.get("locality") or lead.get("city") or "",
+                      must_have=list(lead.get("must_have") or []))
+    rows = [Listing(**row) for row in listings]
+    found = match(req, rows)
+    return {"matches": found, "match_text": whatsapp_text(found)}
+
+
 def handle(db, task, deps) -> Dict[str, Any]:
     """Execute one step. `deps` supplies decider, provider and agent lookup."""
     import json
@@ -99,6 +112,10 @@ def handle(db, task, deps) -> Dict[str, Any]:
         text = deps.provider.run(deps.agent_for("leads"), "draft", {"prompt": draft_prompt(lead)})
         body = text.get("text", "") if isinstance(text, dict) else str(text)
         return {"reply": body, "needs_human": needs_human(body)}
+
+    if step == "match":
+        lead = payload.get("lead", payload)
+        return match_step(lead, payload.get("listings") or [])
 
     if step == "qualify":
         return {"qualified": True}
