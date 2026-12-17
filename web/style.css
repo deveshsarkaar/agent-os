@@ -104,3 +104,13 @@ input,select{background:#fff;border:1px solid var(--line);border-radius:10px;col
 .turn.agent{background:#fff;border:1px solid var(--line)}
 .ask{display:flex;gap:8px;margin-top:12px}
 .ask input{flex:1}
+
+
+.office-canvas{aspect-ratio:16/10}
+canvas#office3d{display:block;width:100%;height:100%;touch-action:none;cursor:grabbing}
+.bubbles{position:absolute;inset:0;pointer-events:none}
+.bubble3d{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.96);
+  border:1px solid #ded6ff;border-radius:12px;padding:5px 9px;font-size:11.5px;line-height:1.25;
+  color:#2a2440;box-shadow:0 6px 18px rgba(60,40,120,.16);max-width:190px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s}
+.bubble3d.on{opacity:1}
