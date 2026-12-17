@@ -18,6 +18,7 @@
   <div class="top-right">
     <span id="live" class="live">connecting</span>
     <button id="add" class="btn ghost">Add agent</button>
+    <button id="meet" class="btn ghost">Call meeting</button>
     <button id="run" class="btn primary">Start day</button>
     <div class="avatar">DS</div>
   </div>
@@ -53,6 +54,12 @@
     <div class="kpi"><span class="ic i-reply">💬</span><div><span class="kpi-label">Replies</span><b id="kpi-reply">0</b></div></div>
     <div class="kpi"><span class="ic i-visits">📍</span><div><span class="kpi-label">Visits booked</span><b id="kpi-visits">0</b></div></div>
     <div class="kpi"><span class="ic i-cpl">📈</span><div><span class="kpi-label">Cost per lead</span><b id="kpi-cpl">—</b></div></div>
+  </section>
+  <section id="meeting" class="meeting hidden">
+    <div class="meeting-head"><h2 id="meetingTopic">Meeting room</h2><button id="endMeeting" class="btn ghost">End meeting</button></div>
+    <div id="meetingAgents" class="meeting-agents"></div>
+    <div id="meetingTurns" class="meeting-turns"></div>
+    <form id="askForm" class="ask"><input id="askText" placeholder="Ask this agent anything" required/><button class="btn primary" type="submit">Ask</button></form>
   </section>
 </main>
 
