@@ -1,0 +1,25 @@
+{
+  "key": "healthcare",
+  "name": "Healthcare Clinic",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": ["appointments_booked", "no_show_rate", "first_reply_seconds", "pending_approvals"],
+  "decisions": ["appointment.urgency", "data.disclosure", "risk.classify"],
+  "policy": {"data.disclosure": {"provider": "rules", "threshold": 0.5}},
+  "departments": [
+    {"key": "frontdesk", "name": "Front desk", "agents": [
+      {"name": "Asha", "role": "Reception agent", "skills": ["appointment booking"], "tools": ["whatsapp", "calendar"]}
+    ]},
+    {"key": "nursing", "name": "Care coordination", "agents": [
+      {"name": "Neel", "role": "Care coordinator", "skills": ["reminders", "prep instructions"], "tools": ["whatsapp", "calendar", "helpdesk"]}
+    ]},
+    {"key": "billing", "name": "Billing", "agents": [
+      {"name": "Ritu", "role": "Billing agent", "skills": ["claims follow-up"], "tools": ["crm", "helpdesk"]}
+    ]}
+  ],
+  "workflows": [
+    {"key": "appointment", "description": "Book, confirm and remind an appointment",
+     "steps": ["validate", "decide", "book", "confirm", "remind", "report"]}
+  ]
+}
