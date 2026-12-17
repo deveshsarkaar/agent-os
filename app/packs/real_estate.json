@@ -1,0 +1,36 @@
+{
+  "key": "real_estate",
+  "name": "Real Estate",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": ["leads_new", "first_reply_seconds", "visits_booked", "cost_per_lead"],
+  "decisions": ["lead.intent", "lead.budget_fit", "lead.routing", "risk.classify"],
+  "policy": {"lead.intent": {"provider": "jev", "threshold": 0.65}, "risk.classify": {"provider": "rules", "threshold": 0.5}},
+  "departments": [
+    {"key": "leads", "name": "Leads", "agents": [
+      {"name": "Nia", "role": "Lead responder", "skills": ["conversation", "requirement capture"], "tools": ["whatsapp", "portal", "crm"]},
+      {"name": "Kabir", "role": "Qualifier", "skills": ["intent scoring", "budget fit"], "tools": ["portal", "crm"]}
+    ]},
+    {"key": "calling", "name": "Calling", "agents": [
+      {"name": "Sana", "role": "Calling agent", "skills": ["outbound calling"], "tools": ["voice", "calendar", "crm"]},
+      {"name": "Ravi", "role": "Calling agent", "skills": ["objection handling"], "tools": ["voice", "calendar"]}
+    ]},
+    {"key": "followup", "name": "Follow-up", "agents": [
+      {"name": "Isha", "role": "Follow-up agent", "skills": ["reminders", "rescheduling"], "tools": ["whatsapp", "calendar", "crm"]}
+    ]},
+    {"key": "crm", "name": "CRM", "agents": [
+      {"name": "Dev", "role": "CRM steward", "skills": ["data hygiene"], "tools": ["crm", "portal"]}
+    ]},
+    {"key": "outreach", "name": "Outreach", "agents": [
+      {"name": "Meera", "role": "Outreach agent", "skills": ["personalised messaging"], "tools": ["whatsapp", "gmail", "instagram"]}
+    ]},
+    {"key": "content", "name": "Content", "agents": [
+      {"name": "Arjun", "role": "Writer", "skills": ["copywriting", "brand voice"], "tools": ["cms", "instagram"]}
+    ]}
+  ],
+  "workflows": [
+    {"key": "lead_response", "description": "Reply to a portal lead, qualify it, book a visit",
+     "steps": ["validate", "decide", "reply", "qualify", "book", "notify_human"]}
+  ]
+}
