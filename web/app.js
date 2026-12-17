@@ -295,7 +295,7 @@ function renderMeetingAgents(agents) {
     b.onclick = () => { meeting.agent = a.id; renderMeetingAgents(agents); };
     box.appendChild(b);
   });
-  if (!agents.length) box.innerHTML = "<p class="muted">No agents yet.</p>";
+  if (!agents.length) box.innerHTML = '<p class="muted">No agents yet.</p>';
 }
 
 async function loadMeeting() {
