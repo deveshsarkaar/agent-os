@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent OS</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> Agent OS</div>
+  <div class="actions">
+    <span id="live" class="pill">connecting</span>
+    <button id="run" class="btn primary">Run agents</button>
+    <button id="add" class="btn">+ Add team member</button>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="stage">
+    <div class="floor" id="floor"></div>
+  </section>
+  <aside class="side">
+    <h2>Approval queue</h2>
+    <div id="approvals" class="stack"><p class="muted">Nothing waiting.</p></div>
+    <h2>Live leads</h2>
+    <div id="leads" class="stack"><p class="muted">No leads yet.</p></div>
+  </aside>
+</main>
+
+<section id="drawer" class="drawer hidden">
+  <button id="closeDrawer" class="close">x</button>
+  <div id="drawerBody"></div>
+</section>
+
+<div id="modal" class="modal hidden">
+  <form id="agentForm" class="card">
+    <h2>Add team member</h2>
+    <label>Name <input name="name" required placeholder="Riya" /></label>
+    <label>Department <select name="department" id="dept"></select></label>
+    <label>Role <select name="role" id="role"></select></label>
+    <label>Connect account <select name="connector" id="connector"></select></label>
+    <p class="hint">The agent joins with the tools of the account you connect.</p>
+    <div class="row">
+      <button type="button" id="cancelModal" class="btn">Cancel</button>
+      <button type="submit" class="btn primary">Create agent</button>
+    </div>
+  </form>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>
