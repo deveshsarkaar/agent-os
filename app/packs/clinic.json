@@ -1,0 +1,96 @@
+{
+  "key": "clinic",
+  "version": "1.0.0",
+  "label": "Clinic",
+  "name": "Clinic",
+  "roles": [
+    {
+      "id": "front_desk_agent",
+      "name": "Asha",
+      "title": "Front Desk Agent",
+      "station": "front_desk",
+      "goal": "Handle appointment scheduling and approved administrative messages. Give no medical advice. Send emergencies and clinical, billing, refund or legal questions to clinic staff."
+    }
+  ],
+  "departments": [
+    {
+      "key": "front_desk",
+      "name": "Front Desk",
+      "agents": [
+        {
+          "name": "Asha",
+          "role": "Front Desk Agent",
+          "skills": ["appointment scheduling", "administrative follow-up", "human handoff"],
+          "tools": ["whatsapp"]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "clinic_appointment_booking",
+      "name": "Appointment booking",
+      "description": "Check availability and require staff approval before booking. Use the confirmation only after the booking succeeds.",
+      "steps": ["validate", "decide", "book", "draft", "send"],
+      "approval_steps": ["book", "send"],
+      "template": "appointment_confirmation"
+    },
+    {
+      "id": "clinic_follow_up",
+      "name": "Administrative follow-up",
+      "description": "Follow up on scheduling only. Refer treatment and recovery questions to clinic staff.",
+      "steps": ["validate", "decide", "draft", "send"],
+      "approval_steps": ["send"],
+      "template": "appointment_follow_up"
+    },
+    {
+      "id": "clinic_review_ask",
+      "name": "Optional review request",
+      "description": "Ask for honest feedback only after a completed visit and with permission to contact the recipient. Do not filter recipients by expected rating or offer incentives.",
+      "steps": ["validate", "decide", "draft", "send"],
+      "approval_steps": ["send"],
+      "template": "review_request"
+    },
+    {
+      "id": "clinic_human_escalation",
+      "name": "Human escalation",
+      "description": "Stop automated handling and notify clinic staff. Prioritize emergencies immediately ahead of routine review queues.",
+      "steps": ["validate", "notify_human"],
+      "approval_steps": []
+    }
+  ],
+  "kpis": [
+    {
+      "id": "clinic_appointment_workflows_completed",
+      "label": "Completed appointment booking workflows",
+      "formula": "Count workflow_runs for the current tenant where workflow_key = clinic_appointment_booking and status = completed."
+    },
+    {
+      "id": "clinic_pending_escalations",
+      "label": "Pending clinic escalations",
+      "formula": "Count distinct workflow_runs.id for the current tenant where workflow_key = clinic_human_escalation and an approvals row for that run and tenant has status = pending."
+    }
+  ],
+  "templates": {
+    "appointment_confirmation": "Your appointment is booked. Please contact the front desk if you need to change it.",
+    "appointment_follow_up": "This is the front desk following up on scheduling. Please contact us if you need to confirm or change your appointment.",
+    "review_request": "If you would like to share feedback, we welcome an honest review. Leaving a review is optional. Please avoid sharing medical or other private details."
+  },
+  "compliance": {
+    "forbidden_claims": [
+      "medical advice, diagnosis, triage or symptom interpretation",
+      "treatment, medication or dosing recommendations",
+      "promises or guarantees about health outcomes",
+      "refund, payment, legal or insurance commitments"
+    ],
+    "escalate_keywords": [
+      "legal", "court", "refund", "fraud", "police", "payment",
+      "emergency", "can't breathe", "chest pain", "unconscious", "severe bleeding",
+      "medical advice", "diagnosis", "side effect", "dosage"
+    ],
+    "escalation_workflow": "clinic_human_escalation",
+    "emergency_keywords": ["emergency", "can't breathe", "chest pain", "unconscious", "severe bleeding"],
+    "emergency_staff_instruction": "Notify clinic staff immediately. Do not triage or ask the person to wait for a callback. Staff should direct the person to local emergency services rather than waiting for the clinic."
+  },
+  "connectors": ["whatsapp"]
+}
