@@ -191,12 +191,15 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
         mesh.userData.home = new THREE.Vector3(x, 0, z);
         mesh.userData.phase = Math.random() * 6.28;
         scene.add(mesh);
+        mesh.userData.room = room;
         entry = { mesh, agent, walking: true, t: 0 };
         charByAgent.set(agent.id, entry);
         pickable.push(mesh);
       }
       entry.agent = agent;
       entry.mesh.userData.target = new THREE.Vector3(x, 0, z);
+      entry.mesh.userData.room = room;
+      entry.mesh.userData.home = new THREE.Vector3(x, 0, z);
       entry.mesh.userData.working = agent.status === "working";
       entry.mesh.userData.activity = activity[agent.department] || entry.mesh.userData.activity;
     });
@@ -236,40 +239,165 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
   window.addEventListener("resize", resize);
   resize();
 
+  const CHAI_MS = 60000;          // demo hour; real schedule stays hourly
+  let chaiAt = performance.now() + 12000;
+  let chai = null;                 // {mesh, path, i, wait}
+
+  function makeChaiWallah() {
+    const g = new THREE.Group();
+    const apron = new THREE.MeshStandardMaterial({ color: "#8fd3c7", roughness: 0.8 });
+    const skin = new THREE.MeshStandardMaterial({ color: "#e2b48c", roughness: 0.9 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.5, 6, 14), apron);
+    body.position.y = 0.7;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 14), skin);
+    head.position.y = 1.24;
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 14),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6 }));
+    tray.position.set(0, 1.0, 0.34);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10),
+      new THREE.MeshStandardMaterial({ color: "#f6e0c8" }));
+    cup.position.set(0, 1.09, 0.34);
+    g.add(body, head, tray, cup);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+
+  function startChaiRound() {
+    if (chai) return;
+    const mesh = makeChaiWallah();
+    mesh.position.set(-8.6, 0, 5.6);
+    scene.add(mesh);
+    const path = [];
+    charByAgent.forEach((entry) => {
+      if (path.length >= 6) return;
+      const p = entry.mesh.userData.home || entry.mesh.position;
+      path.push(new THREE.Vector3(p.x + 0.9, 0, p.z + 0.75));
+    });
+    path.push(new THREE.Vector3(-8.6, 0, 5.6));
+    chai = { mesh, path, i: 0, wait: 0, serving: null };
+  }
+
+  function roamTarget(entry) {
+    const home = entry.mesh.userData.home || new THREE.Vector3();
+    const room = entry.mesh.userData.room;
+    const base = room ? room : { x: home.x, z: home.z };
+    const angle = Math.random() * Math.PI * 2;
+    const r = 0.8 + Math.random() * 1.9;
+    return new THREE.Vector3(
+      THREE.MathUtils.clamp(base.x + Math.cos(angle) * r, -9.4, 9.4),
+      0,
+      THREE.MathUtils.clamp(base.z + Math.sin(angle) * r * 0.7, -5.4, 5.4)
+    );
+  }
+
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
+    const now = performance.now();
+
+    if (!chai && now > chaiAt) startChaiRound();
 
     charByAgent.forEach((entry) => {
       const m = entry.mesh;
       const u = m.userData;
-      const target = u.target || u.home;
+      if (!u.next) {
+        u.next = now + 6000 + Math.random() * 14000;
+        u.mode = "work";
+      }
+      if (!u.target) u.target = u.home;
+
+      // chai wallah served this desk: stand up, take cup, sit back
+      if (u.servedAt && now - u.servedAt < 2200) {
+        u.target = new THREE.Vector3(
+          (u.home ? u.home.x : m.position.x) + 0.55,
+          0,
+          (u.home ? u.home.z : m.position.z) + 0.95
+        );
+      } else if (u.servedAt && now - u.servedAt >= 2200 && now - u.servedAt < 2400) {
+        u.target = u.home;
+      }
+
+      if (u.mode === "work" && now > u.next && !u.servedAt) {
+        u.mode = Math.random() < 0.75 ? "roam" : "stretch";
+        u.target = u.mode === "roam" ? roamTarget(entry) : u.home;
+        u.next = now + 4000 + Math.random() * 6000;
+      }
+      if (u.mode !== "work" && now > u.next) {
+        u.mode = "work";
+        u.target = u.home;
+        u.next = now + 8000 + Math.random() * 16000;
+      }
+
+      const target = u.target;
       const d = target.distanceTo(m.position);
-      if (d > 0.06) {
+      if (d > 0.07) {
         const dir = target.clone().sub(m.position).normalize();
-        m.position.addScaledVector(dir, Math.min(dt * 1.5, d));
+        m.position.addScaledVector(dir, Math.min(dt * 1.25, d));
         m.rotation.y = Math.atan2(dir.x, dir.z);
-        m.position.y = Math.abs(Math.sin(t * 9 + u.phase)) * 0.05;
-        u.armL.rotation.x = Math.sin(t * 12 + u.phase) * 0.6;
-        u.armR.rotation.x = -Math.sin(t * 12 + u.phase) * 0.6;
+        m.position.y = Math.abs(Math.sin(t * 8 + u.phase)) * 0.045;
+        u.armL.rotation.x = Math.sin(t * 8 + u.phase) * 0.55;
+        u.armR.rotation.x = -Math.sin(t * 8 + u.phase) * 0.55;
+        u.armL.rotation.z = 0.35;
+        u.armR.rotation.z = -0.35;
+        u.head.rotation.y = Math.sin(t * 2 + u.phase) * 0.15;
       } else {
-        m.rotation.y = Math.PI;
-        m.position.y = Math.sin(t * 1.6 + u.phase) * 0.012;
-        if (u.working) {
-          u.armL.rotation.x = -0.9 + Math.sin(t * 10 + u.phase) * 0.35;
-          u.armR.rotation.x = -0.9 - Math.sin(t * 10 + u.phase) * 0.35;
+        const home = u.home || m.position;
+        m.rotation.y = Math.atan2(home.x - m.position.x || 0.0001, home.z - m.position.z || 0.0001) + Math.PI;
+        if (Math.abs(m.position.x - home.x) < 0.2) m.rotation.y = Math.PI;
+        m.position.y = Math.sin(t * 1.4 + u.phase) * 0.012;
+        if (u.mode === "stretch") {
+          // stands, one arm up, looks around, then back to work
+          u.armL.rotation.x = -2.1 + Math.sin(t * 2) * 0.15;
+          u.armR.rotation.x = -0.3;
+          u.head.rotation.y = Math.sin(t * 1.5) * 0.5;
+          u.head.rotation.x = 0;
+        } else if (u.working) {
+          u.armL.rotation.x = -0.95 + Math.sin(t * 11 + u.phase) * 0.4;
+          u.armR.rotation.x = -0.95 - Math.sin(t * 11 + u.phase) * 0.4;
           u.head.rotation.x = 0.18 + Math.sin(t * 3 + u.phase) * 0.05;
+          u.head.rotation.y = Math.sin(t * 0.8 + u.phase) * 0.1;
         } else {
-          u.armL.rotation.x *= 0.9;
-          u.armR.rotation.x *= 0.9;
-          u.head.rotation.x = Math.sin(t * 1.2 + u.phase) * 0.04;
+          u.armL.rotation.x *= 0.92;
+          u.armR.rotation.x *= 0.92;
+          u.head.rotation.x = Math.sin(t * 1.1 + u.phase) * 0.05;
+          u.head.rotation.y = Math.sin(t * 0.7 + u.phase) * 0.2;
         }
       }
-      if (u.bubbleUntil && u.bubbleUntil < performance.now()) {
+      if (u.bubbleUntil && u.bubbleUntil < now) {
         u.bubble = null;
         u.bubbleUntil = 0;
       }
     });
+
+    // chai wallah walks the round, pauses at each desk, then leaves
+    if (chai) {
+      const m = chai.mesh;
+      if (chai.wait > 0) {
+        chai.wait -= dt;
+        m.position.y = Math.sin(t * 3) * 0.02;
+        if (chai.serving) {
+          const e = charByAgent.get(chai.serving);
+          if (e) e.mesh.userData.servedAt = performance.now();
+        }
+      } else if (chai.i < chai.path.length) {
+        const goal = chai.path[chai.i];
+        const d = goal.distanceTo(m.position);
+        if (d < 0.12) {
+          chai.wait = 0.8;
+          chai.serving = null;
+          chai.i += 1;
+        } else {
+          const dir = goal.clone().sub(m.position).normalize();
+          m.position.addScaledVector(dir, Math.min(dt * 0.95, d));
+          m.rotation.y = Math.atan2(dir.x, dir.z);
+          m.position.y = Math.abs(Math.sin(t * 7)) * 0.04;
+        }
+      } else {
+        scene.remove(m);
+        chai = null;
+        chaiAt = performance.now() + CHAI_MS;
+      }
+    }
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
