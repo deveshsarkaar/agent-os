@@ -1,0 +1,103 @@
+{
+  "key": "coaching",
+  "name": "Coaching Centre",
+  "label": "Coaching Centre",
+  "version": "1.0.0",
+  "departments": [
+    {
+      "key": "counselling",
+      "name": "Counselling",
+      "agents": [
+        {
+          "name": "Asha",
+          "role": "Counsellor",
+          "skills": ["course enquiries", "demo scheduling", "fee follow-up", "parent communication"],
+          "tools": ["calendar", "crm", "whatsapp"]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "counsellor",
+      "name": "Asha",
+      "title": "Counsellor",
+      "station": "counselling",
+      "goal": "Answer course enquiries, arrange demo classes only after availability and the preferred slot are confirmed, draft fee reminders without quoting or changing fees, and prepare updates for authorised parents or guardians. Escalate discount and admission decisions to a human."
+    }
+  ],
+  "workflows": [
+    {
+      "id": "demo_class_booking",
+      "key": "demo_class_booking",
+      "name": "Demo class booking",
+      "steps": ["validate", "qualify", "book", "draft", "send"],
+      "approval_steps": ["book", "send"]
+    },
+    {
+      "id": "fee_follow_up",
+      "key": "fee_follow_up",
+      "name": "Fee follow-up",
+      "steps": ["validate", "draft", "send"],
+      "approval_steps": ["send"]
+    },
+    {
+      "id": "parent_updates",
+      "key": "parent_updates",
+      "name": "Parent updates",
+      "steps": ["validate", "draft", "send"],
+      "approval_steps": ["send"]
+    }
+  ],
+  "kpis": [
+    {
+      "id": "demo_requests",
+      "label": "Demo class requests",
+      "formula": {
+        "aggregate": "count",
+        "source": "workflow_runs",
+        "scope": "tenant_id",
+        "workflow_key": "demo_class_booking"
+      }
+    },
+    {
+      "id": "fee_follow_up_drafts",
+      "label": "Fee follow-up drafts completed",
+      "formula": {
+        "aggregate": "count",
+        "source": "task_runs",
+        "scope": "tenant_id",
+        "workflow_key": "fee_follow_up",
+        "step": "draft",
+        "status": "completed"
+      }
+    },
+    {
+      "id": "pending_parent_update_approvals",
+      "label": "Parent updates awaiting approval",
+      "formula": {
+        "aggregate": "count",
+        "source": "task_runs",
+        "scope": "tenant_id",
+        "workflow_key": "parent_updates",
+        "step": "send",
+        "status": "waiting_approval"
+      }
+    }
+  ],
+  "templates": {
+    "demo_class_booking": "Thanks for your interest in a demo class. Please reply if you have any questions about the class or need to change your preferred time.",
+    "fee_follow_up": "This is a reminder to check your fee status with the coaching centre. If you have already paid or have a question, please contact the office so the team can check your record.",
+    "parent_updates": "The coaching centre has a class update for you. Please contact the office to review it privately."
+  },
+  "compliance": {
+    "forbidden_claims": [
+      "Fee discount offered or applied without explicit human approval",
+      "Admission promised, guaranteed, or confirmed without explicit human approval",
+      "Demo booking confirmed before availability and the agreed slot are verified",
+      "Student details shared with an unverified recipient"
+    ],
+    "escalate_keywords": ["legal", "court", "payment", "refund", "fraud", "police", "discount", "admission"]
+  },
+  "connectors": ["whatsapp"]
+}
