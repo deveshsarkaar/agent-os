@@ -372,6 +372,11 @@ def create_app() -> FastAPI:
         return {"decision_type": decision_type, "provider": policy.provider, "threshold": policy.threshold, "enabled": policy.enabled}
 
 
+    @app.get("/", include_in_schema=False)
+    def dashboard():
+        from fastapi.responses import FileResponse
+        return FileResponse("web/index.html")
+
     app.mount("/", StaticFiles(directory="web", html=True), name="web")
     return app
 
