@@ -1,0 +1,41 @@
+# SECURITY CHECKLIST
+
+Legend: [x] implemented in code, [ ] pending, [~] partially.
+
+## Identity and access
+- [x] Password hashing with PBKDF2-HMAC-SHA256, per-user salt, 240k iterations
+- [x] Signed session tokens (HS256), expiry enforced server-side
+- [x] Tenant membership verified on every protected request, never trusted from payload
+- [ ] MFA / SSO
+- [ ] Session revocation list
+
+## Data isolation
+- [x] `tenant_id` on every business table, indexed
+- [x] Query helpers always scope by `tenant_id`
+- [ ] Row-level security in PostgreSQL (defence in depth)
+- [ ] Cross-tenant access tests in CI against PostgreSQL (SQLite in unit tests)
+
+## Agent and tool safety
+- [x] Agents hold explicit action allowlists; unlisted action calls are refused
+- [x] Read and write actions separated; write actions carry `requires_approval`
+- [x] High-impact action classes (payments, bulk send, publish, delete, sign) require approval
+- [ ] Prompt-injection corpus in evaluation suite
+- [ ] Tool output schema validation on every connector response
+
+## Secrets
+- [x] No secrets in source, prompts or logs
+- [x] Credentials referenced by id, resolved at call time
+- [ ] Vault/KMS integration for self-hosted deployments
+
+## Application
+- [x] Input validation via Pydantic models
+- [x] SQL access only through parameterised ORM queries
+- [ ] Rate limiting per tenant and per token
+- [~] Security headers (set in app middleware; verify in staging)
+- [ ] CSRF protection for cookie-based sessions (token auth today)
+
+## Operations
+- [ ] Encrypted backups with restore drill
+- [ ] Dependency scanning in CI
+- [ ] Log redaction review
+- [ ] Incident runbook
