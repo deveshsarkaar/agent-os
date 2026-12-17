@@ -6,7 +6,7 @@ from app.workflows.lead_response import (
 
 
 def test_steps_are_ordered():
-    assert STEPS == ["validate", "decide", "reply", "qualify", "book", "notify_human"]
+    assert STEPS == ["validate", "decide", "reply", "match", "qualify", "book", "notify_human"]
 
 
 def test_validate_requires_phone_and_message():
@@ -44,3 +44,24 @@ def test_decision_request_shape():
 
 def test_prompt_mentions_lead_text():
     assert "3BHK" in draft_prompt({"message": "3BHK chahiye"})
+
+
+def test_workflow_has_match_before_qualify():
+    from app.workflows.lead_response import STEPS
+    assert STEPS.index("match") < STEPS.index("qualify")
+
+
+def test_match_step_returns_text_for_buyer():
+    from app.workflows.lead_response import match_step
+    result = match_step({"budget": 10000000, "bhk": 3, "locality": "Sector 150"},
+                        [{"id": "l1", "title": "3BHK Sector 150", "locality": "Sector 150",
+                          "price": 9500000, "bhk": 3}])
+    assert result["matches"][0]["id"] == "l1"
+    assert "option" in result["match_text"]
+
+
+def test_match_step_is_honest_when_empty():
+    from app.workflows.lead_response import match_step
+    result = match_step({"budget": 1000000, "bhk": 5, "locality": "Gurgaon"}, [])
+    assert result["matches"] == []
+    assert "nahi hai" in result["match_text"]
