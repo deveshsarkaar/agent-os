@@ -258,3 +258,69 @@ async function boot() {
 }
 
 boot();
+
+// ---- meeting room
+const meeting = { id: null, agent: null };
+
+async function startMeeting() {
+  const res = await fetch("/api/meetings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "Daily review" }) });
+  if (!res.ok) { alert((await res.json()).detail || "Meeting could not start"); return; }
+  const data = await res.json();
+  meeting.id = data.id;
+  meeting.agent = data.agents.length ? data.agents[0].id : null;
+  $("meeting").classList.remove("hidden");
+  $("meetingTopic").textContent = "Meeting: " + data.topic;
+  $("meetingTurns").innerHTML = "";
+  renderMeetingAgents(data.agents);
+  loadMeeting();
+}
+
+function renderMeetingAgents(agents) {
+  const box = $("meetingAgents");
+  box.innerHTML = "";
+  agents.forEach((a) => {
+    const b = document.createElement("button");
+    b.className = "btn" + (a.id === meeting.agent ? " primary" : " ghost");
+    b.textContent = a.name;
+    b.onclick = () => { meeting.agent = a.id; renderMeetingAgents(agents); };
+    box.appendChild(b);
+  });
+  if (!agents.length) box.innerHTML = "<p class="muted">No agents yet.</p>";
+}
+
+async function loadMeeting() {
+  if (!meeting.id) return;
+  const data = await (await fetch("/api/meetings/" + meeting.id)).json();
+  const box = $("meetingTurns");
+  box.innerHTML = "";
+  data.turns.forEach((t) => {
+    const el = document.createElement("div");
+    el.className = "turn " + (t.speaker === "owner" ? "owner" : "agent");
+    el.innerHTML = "<b>" + t.speaker + "</b><span>" + t.text + "</span>";
+    box.appendChild(el);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+async function askAgent(e) {
+  e.preventDefault();
+  const text = $("askText").value.trim();
+  if (!text || !meeting.id || !meeting.agent) return;
+  $("askText").value = "";
+  await fetch("/api/meetings/" + meeting.id + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent_id: meeting.agent, question: text }) });
+  loadMeeting();
+}
+
+async function endMeeting() {
+  if (!meeting.id) return;
+  await fetch("/api/meetings/" + meeting.id + "/end", { method: "POST" });
+  $("meeting").classList.add("hidden");
+  meeting.id = null;
+  const fresh = await (await fetch("/api/bootstrap")).json();
+  state.agents = fresh.agents;
+  renderFloor();
+}
+
+$("meet") && ($("meet").onclick = startMeeting);
+$("askForm") && ($("askForm").onsubmit = askAgent);
+$("endMeeting") && ($("endMeeting").onclick = endMeeting);
