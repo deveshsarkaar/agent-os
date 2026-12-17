@@ -1,0 +1,57 @@
+{
+  "key": "car_dealer",
+  "name": "Car Dealership",
+  "label": "Car Dealership",
+  "version": "1.0.0",
+  "departments": [
+    {
+      "key": "sales",
+      "name": "Sales",
+      "agents": [
+        {"name": "Nia", "role": "Vehicle enquiry adviser", "skills": ["model enquiry intake"], "tools": ["whatsapp"]},
+        {"name": "Kabir", "role": "Test-drive coordinator", "skills": ["availability checks", "test-drive scheduling"], "tools": ["calendar", "whatsapp"]}
+      ]
+    },
+    {
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {"name": "Meera", "role": "Finance intake coordinator", "skills": ["customer consent checks", "human hand-off"], "tools": []}
+      ]
+    },
+    {
+      "key": "service",
+      "name": "Service",
+      "agents": [
+        {"name": "Isha", "role": "Service reminder adviser", "skills": ["service due checks", "reminder drafting"], "tools": ["whatsapp"]}
+      ]
+    }
+  ],
+  "roles": [
+    {"id": "enquiry_adviser", "name": "Nia", "title": "Vehicle enquiry adviser", "station": "sales", "goal": "Ask which model the customer is interested in and route price requests to staff without quoting an on-road price."},
+    {"id": "test_drive_coordinator", "name": "Kabir", "title": "Test-drive coordinator", "station": "sales", "goal": "Check dealership availability, get staff approval before booking, and do not confirm a drive until a real slot is reserved."},
+    {"id": "finance_intake", "name": "Meera", "title": "Finance intake coordinator", "station": "finance", "goal": "Route consented finance enquiries to a human adviser without collecting financial documents or promising loan approval."},
+    {"id": "service_adviser", "name": "Isha", "title": "Service reminder adviser", "station": "service", "goal": "Draft a reminder only when a service record shows that service is due and the customer has agreed to reminders."}
+  ],
+  "workflows": [
+    {"id": "enquiry_reply", "key": "enquiry_reply", "name": "Enquiry reply", "steps": ["validate", "draft", "send"], "approval_steps": ["send"]},
+    {"id": "test_drive_booking", "key": "test_drive_booking", "name": "Test-drive booking", "steps": ["validate", "qualify", "book", "draft", "send"], "approval_steps": ["book", "send"]},
+    {"id": "finance_handoff", "key": "finance_handoff", "name": "Finance hand-off", "steps": ["validate", "qualify", "draft", "notify_human"], "approval_steps": ["notify_human"]},
+    {"id": "service_reminder", "key": "service_reminder", "name": "Service reminder", "steps": ["validate", "draft", "send"], "approval_steps": ["send"]}
+  ],
+  "kpis": [
+    {"id": "completed_workflows", "label": "Completed dealership workflows", "formula": "Count workflow_runs rows for the current tenant with status = 'completed' and workflow_key in this pack's workflow IDs."},
+    {"id": "pending_approvals", "label": "Pending dealership approvals", "formula": "Count approvals rows for the current tenant with status = 'pending' joined to workflow_runs on tenant_id and run_id = id, for workflow keys in this pack."}
+  ],
+  "templates": {
+    "enquiry_reply": "Thanks for getting in touch. Which model would you like to know more about?",
+    "test_drive_booking": "Thanks for your test-drive request. The dealership will confirm your appointment separately.",
+    "finance_handoff": "Please review this finance enquiry and confirm that the customer agreed to be contacted before assigning it to a finance adviser. Do not request financial documents over chat.",
+    "service_reminder": "Your vehicle is due for service. If you would like help arranging a service visit, please reply with a day that works for you."
+  },
+  "compliance": {
+    "forbidden_claims": ["on-road price", "loan approval"],
+    "escalate_keywords": ["legal", "court", "payment", "refund", "fraud", "police", "on-road price", "on road price", "loan", "financing"]
+  },
+  "connectors": ["whatsapp"]
+}
