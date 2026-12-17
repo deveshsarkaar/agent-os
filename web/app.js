@@ -20,43 +20,43 @@ function agentColor(agent) {
   return dept ? dept.color : "#cdbcff";
 }
 
+const SPOTS = {
+  leads: [12, 70], calling: [40, 42], followup: [90, 22],
+  crm: [88, 86], outreach: [46, 64], content: [72, 58],
+};
+
 function renderFloor() {
   const floor = $("floor");
   floor.innerHTML = "";
-  state.departments.forEach((dept) => {
-    const room = document.createElement("div");
-    room.className = "room";
-    room.dataset.dept = dept.id;
-    room.style.setProperty("--tint", dept.color || "#cdbcff");
+  state.departments.forEach((dept, i) => {
+    const spot = SPOTS[dept.id] || [18 + (i % 3) * 30, 55 + Math.floor(i / 3) * 28];
+    const agents = state.agents.filter((a) => a.department === dept.id);
+    const busy = agents.some((a) => a.status === "working");
+    const station = document.createElement("button");
+    station.className = "station" + (busy ? " working" : "");
+    station.style.left = spot[0] + "%";
+    station.style.top = spot[1] + "%";
+    station.title = dept.name + " - " + agents.length + " agents";
+    station.addEventListener("click", () => agents.length && openDrawer(agents[0].id));
 
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = dept.name;
-    room.appendChild(label);
-
-    const desks = document.createElement("div");
-    desks.className = "desks";
-    state.agents
-      .filter((a) => a.department === dept.id)
-      .forEach((agent) => {
-        const button = document.createElement("button");
-        button.className = "agent" + (agent.status === "working" ? " working" : "");
-        button.style.background = agentColor(agent);
-        button.textContent = initials(agent.name);
-        button.title = agent.name + " - " + agent.role;
-        button.addEventListener("click", () => openDrawer(agent.id));
-        desks.appendChild(button);
-      });
-    room.appendChild(desks);
-
-    const last = state.activity[dept.id];
-    if (last) {
-      const bubble = document.createElement("div");
+    const bubbleText = state.activity[dept.id];
+    if (bubbleText) {
+      const bubble = document.createElement("span");
       bubble.className = "bubble";
-      bubble.textContent = last;
-      room.appendChild(bubble);
+      bubble.textContent = bubbleText;
+      station.appendChild(bubble);
     }
-    floor.appendChild(room);
+
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    const who = document.createElement("span");
+    who.className = "who";
+    who.style.background = dept.color || "#cdbcff";
+    who.textContent = agents.length ? initials(agents[0].name) : "+";
+    chip.appendChild(who);
+    chip.appendChild(document.createTextNode(dept.name + " · " + agents.length));
+    station.appendChild(chip);
+    floor.appendChild(station);
   });
 }
 
