@@ -1,7 +1,7 @@
 """Industry packs: versioned config that turns the one platform engine into a vertical.
 
-No industry logic lives in code paths. A pack declares departments, agents, the tools
-they may use, the KPIs the dashboard shows, and which Jev decision types are enabled.
+Only enabled packs are offered during onboarding. We start with real estate alone
+(`ENABLED_PACKS=real_estate`) and add verticals by config, never by new code paths.
 """
 import json
 import os
@@ -41,14 +41,29 @@ def validate(pack: Dict[str, Any]) -> Dict[str, Any]:
     return pack
 
 
+def _all_pack_keys() -> List[str]:
+    return sorted(f[:-5] for f in os.listdir(PACK_DIR) if f.endswith(".json"))
+
+
+@lru_cache(maxsize=64)
+def list_packs() -> List[str]:
+    """Packs offered to new tenants, filtered by ENABLED_PACKS when it is set."""
+    available = _all_pack_keys()
+    configured = os.getenv("ENABLED_PACKS", "").strip()
+    if not configured:
+        return available
+    wanted = [item.strip() for item in configured.split(",") if item.strip()]
+    return [key for key in wanted if key in available]
+
+
+def default_pack() -> str:
+    """The pack used when a request does not name one. Real estate is the pilot."""
+    return os.getenv("DEFAULT_PACK", "real_estate")
+
+
 def load_pack(key: str) -> Dict[str, Any]:
     path = os.path.join(PACK_DIR, "%s.json" % key)
     if not os.path.exists(path):
         raise PackError("unknown pack: %s" % key)
     with open(path, "r", encoding="utf-8") as handle:
         return validate(json.load(handle))
-
-
-@lru_cache(maxsize=64)
-def list_packs() -> List[str]:
-    return sorted(f[:-5] for f in os.listdir(PACK_DIR) if f.endswith(".json"))
