@@ -116,7 +116,7 @@ function renderFloor() {
     who.style.background = dept.color || "#cdbcff";
     who.textContent = agents.length ? initials(agents[0].name) : "+";
     chip.appendChild(who);
-    chip.appendChild(document.createTextNode(dept.name + " · " + agents.length));
+    chip.appendChild(document.createTextNode(dept.name + " Â· " + agents.length));
     station.appendChild(chip);
     floor.appendChild(station);
   });
@@ -263,7 +263,7 @@ function renderLeads() {
   state.leads.slice(0, 8).forEach((lead) => {
     const el = document.createElement("div");
     el.className = "item";
-    el.innerHTML = `<b>${lead.name || "Owner"}</b><span class="meta">${lead.company || ""} ${lead.interest ? "· " + lead.interest : ""} · ${lead.channel || "whatsapp"}</span>`;
+    el.innerHTML = `<b>${lead.name || "Owner"}</b><span class="meta">${lead.company || ""} ${lead.interest ? "Â· " + lead.interest : ""} Â· ${lead.channel || "whatsapp"}</span>`;
     box.appendChild(el);
   });
 }
@@ -638,7 +638,7 @@ $("endMeeting") && ($("endMeeting").onclick = endMeeting);
 
 
 async function startOffice3D() {
-  return; // photo backdrop is the office now
+  document.body.classList.add("office-3d-on");
   const canvas = $("office3d");
   if (!canvas) return;
   try {
@@ -653,6 +653,8 @@ async function startOffice3D() {
     paintBubbles();
   } catch (err) {
     console.error("3D office failed", err);
+    document.body.classList.remove("office-3d-on");
+    document.body.classList.add("office-fallback");
   }
 }
 
@@ -713,21 +715,21 @@ function renderSheet(title, bodyHtml) {
 function openSection(name) {
   if (name === "Leads") {
     const rows = (state.leads || []).map((l) => sheetRow(
-      "<b>" + (l.name || "Lead") + "</b><span>" + (l.phone || "") + " · " + (l.source || "source") + "</span>"
+      "<b>" + (l.name || "Lead") + "</b><span>" + (l.phone || "") + " Â· " + (l.source || "source") + "</span>"
     )).join("");
     renderSheet("Leads", rows || '<p class="muted">No leads yet. Send one through the intake API and it appears here.</p>');
     return;
   }
   if (name === "AI Workforce") {
     const rows = (state.agents || []).map((a) => sheetRow(
-      '<b>' + a.name + "</b><span>" + a.department + " · " + (a.role || "agent") + " · " + a.status + "</span>"
+      '<b>' + a.name + "</b><span>" + a.department + " Â· " + (a.role || "agent") + " Â· " + a.status + "</span>"
     )).join("");
     renderSheet("AI Workforce", rows || '<p class="muted">No agents loaded.</p>');
     return;
   }
   if (name === "Followup") {
     const rows = (state.approvals || []).map((a) => sheetRow(
-      "<b>" + (a.step || "approval") + "</b><span>" + (a.status || "pending") + " · run " + (a.run_id || "-") + "</span>"
+      "<b>" + (a.step || "approval") + "</b><span>" + (a.status || "pending") + " Â· run " + (a.run_id || "-") + "</span>"
     )).join("");
     renderSheet("Followup and approvals", rows || '<p class="muted">Nothing waiting for you.</p>');
     return;
@@ -737,7 +739,7 @@ function openSection(name) {
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => {
         const days = (d.days || []).map((x) => sheetRow(
-          "<b>" + x.day + "</b><span>leads " + x.leads + " · runs " + x.runs + " · approvals " + x.approvals + "</span>"
+          "<b>" + x.day + "</b><span>leads " + x.leads + " Â· runs " + x.runs + " Â· approvals " + x.approvals + "</span>"
         )).join("");
         renderSheet("Last 7 days", days || '<p class="muted">No activity yet.</p>');
       })
@@ -792,3 +794,6 @@ document.querySelectorAll(".nav-item").forEach(function (item) {
   document.querySelectorAll('.nav-item').forEach(function(a){ a.addEventListener('click',close); });
   window.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();
+
+/* start the moving office once bootstrap has data */
+setTimeout(function () { startOffice3D(); }, 900);
