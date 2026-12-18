@@ -10,7 +10,8 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
@@ -191,6 +192,16 @@ def create_app() -> FastAPI:
     app.include_router(agents_router)
     from .leads.routes import router as leads_router
     app.include_router(leads_router)
+
+    from .budgets.routes import router as budgets_router
+    from .budgets.service import BudgetExceededError, audit_exceeded
+    app.include_router(budgets_router)
+
+    @app.exception_handler(BudgetExceededError)
+    def budget_exceeded(request: Request, exc: BudgetExceededError) -> JSONResponse:
+        with SessionLocal() as audit_db:
+            audit_exceeded(audit_db, exc, actor="api")
+        return JSONResponse(status_code=402, content={"detail": exc.detail()})
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
