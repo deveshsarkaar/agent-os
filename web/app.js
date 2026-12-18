@@ -724,6 +724,13 @@ $("endMeeting") && ($("endMeeting").onclick = endMeeting);
 
 
 async function startOffice3D() {
+  var small = window.innerWidth < 820 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  var gl = (function () { try { var c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+  if (small || !gl) {
+    document.body.classList.remove("office-3d-on");
+    document.body.classList.add("office-fallback");
+    return;
+  }
   document.body.classList.add("office-3d-on");
   const canvas = $("office3d");
   if (!canvas) return;
