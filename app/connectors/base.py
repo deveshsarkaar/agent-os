@@ -7,11 +7,21 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Dict, List, Protocol
+from typing import Dict, List, Optional, Protocol
 
 
 class ChannelError(RuntimeError):
-    """Raised when a channel refuses a message. The message is never silently dropped."""
+    """Raised when a channel refuses a message. The message is never silently dropped.
+
+    ``code`` is an optional machine-readable reason (e.g. ``invalid_phone``,
+    ``http_401``) so callers can branch without parsing the message text.
+    It defaults to None, keeping existing ``ChannelError("...")`` raises
+    working unchanged.
+    """
+
+    def __init__(self, message: str, code: Optional[str] = None) -> None:
+        super().__init__(message)
+        self.code: Optional[str] = code
 
 
 @dataclass
@@ -24,11 +34,11 @@ class OutboundMessage:
 
     def validate(self) -> None:
         if not self.to.strip():
-            raise ChannelError("recipient is empty")
+            raise ChannelError("recipient is empty", code="empty_recipient")
         if not self.text.strip():
-            raise ChannelError("body is empty")
+            raise ChannelError("body is empty", code="empty_body")
         if len(self.text) > 4000:
-            raise ChannelError("body too long for one message")
+            raise ChannelError("body too long for one message", code="body_too_long")
 
 
 class Transport(Protocol):
@@ -46,7 +56,7 @@ def get_transport(channel: str) -> Transport:
     table = {"telegram": TelegramTransport, "whatsapp": WhatsAppTransport,
              "email": EmailTransport}
     if channel not in table:
-        raise ChannelError("unknown channel: %s" % channel)
+        raise ChannelError("unknown channel: %s" % channel, code="unknown_channel")
     return table[channel]()
 
 

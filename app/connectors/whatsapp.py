@@ -21,8 +21,17 @@ def message_id(tenant_id: Any, to: str, text: str) -> str:
 def _validate_phone(to: str) -> str:
     digits = re.sub(r"\D", "", to or "")
     if not 10 <= len(digits) <= 15:
-        raise ChannelError("whatsapp recipient phone must be 10-15 digits")
+        raise ChannelError("whatsapp recipient phone must be 10-15 digits",
+                           code="invalid_phone")
     return digits
+
+
+def _validate_text(text: str, template: Optional[str] = None) -> None:
+    if len(text) > MAX_TEXT:
+        raise ChannelError("whatsapp text too long: %d > %d chars" % (len(text), MAX_TEXT),
+                           code="whatsapp_too_long")
+    if not text.strip() and not template:
+        raise ChannelError("whatsapp text is empty", code="empty_text")
 
 
 class WhatsAppTransport:
@@ -51,15 +60,37 @@ class WhatsAppTransport:
             return self._send_message(message)
         return self._send_tenant(message, to or "", text or "", template)
 
+    def _request(self, body: Dict[str, Any]) -> Any:
+        """POST one message body; every failure is a ChannelError with a code.
+
+        Shared by both send paths so not_configured / request_failed /
+        http_<status> behave identically whichever entry point is used.
+        """
+        if not self.configured():
+            raise ChannelError("whatsapp is not configured", code="not_configured")
+        url = "%s/%s/messages" % (GRAPH, os.environ["WHATSAPP_PHONE_ID"])
+        try:
+            res = self._post(url, body)
+        except ChannelError:
+            raise
+        except Exception as exc:
+            raise ChannelError("whatsapp request failed: %s" % exc,
+                               code="request_failed") from exc
+        if res.status_code >= 300:
+            data = {}
+            try:
+                data = res.json() or {}
+            except Exception:
+                pass
+            detail = (data.get("error") or {}).get("message") or ""
+            raise ChannelError("whatsapp refused: HTTP %d %s" % (res.status_code, detail),
+                               code="http_%d" % res.status_code)
+        return res
+
     def _send_tenant(self, tenant_id: Any, to: str, text: str,
                      template: Optional[str] = None) -> str:
         digits = _validate_phone(to)
-        if len(text) > MAX_TEXT:
-            raise ChannelError("whatsapp text too long: %d > %d chars" % (len(text), MAX_TEXT))
-        if not text.strip() and not template:
-            raise ChannelError("whatsapp text is empty")
-        if not self.configured():
-            raise ChannelError("whatsapp is not configured")
+        _validate_text(text, template)
         if template:
             body: Dict[str, Any] = {"messaging_product": "whatsapp", "to": digits,
                                     "type": "template",
@@ -67,39 +98,28 @@ class WhatsAppTransport:
         else:
             body = {"messaging_product": "whatsapp", "to": digits,
                     "type": "text", "text": {"body": text}}
-        url = "%s/%s/messages" % (GRAPH, os.environ["WHATSAPP_PHONE_ID"])
-        try:
-            res = self._post(url, body)
-        except ChannelError:
-            raise
-        except Exception as exc:
-            raise ChannelError("whatsapp request failed: %s" % exc) from exc
-        if res.status_code >= 300:
-            data = {}
-            try:
-                data = res.json()
-            except Exception:
-                pass
-            detail = (data.get("error") or {}).get("message") or ""
-            raise ChannelError("whatsapp refused: HTTP %d %s" % (res.status_code, detail))
+        self._request(body)
         return message_id(tenant_id, digits, text)
 
     def _send_message(self, message: OutboundMessage) -> Dict[str, str]:
+        # Same phone/cap/empty rules (and codes) as the tenant path, checked
+        # first so validate()'s generic codes never leak through WhatsApp.
+        digits = _validate_phone(message.to)
+        _validate_text(message.text)
         message.validate()
-        _validate_phone(message.to)
-        if not self.configured():
-            raise ChannelError("whatsapp is not configured")
-        url = "%s/%s/messages" % (GRAPH, os.environ["WHATSAPP_PHONE_ID"])
         if message.media_url:
-            body = {"messaging_product": "whatsapp", "to": message.to, "type": "image",
+            body = {"messaging_product": "whatsapp", "to": digits, "type": "image",
                     "image": {"link": message.media_url, "caption": message.text}}
         else:
-            body = {"messaging_product": "whatsapp", "to": message.to,
+            body = {"messaging_product": "whatsapp", "to": digits,
                     "type": "text", "text": {"body": message.text}}
-        res = self._post(url, body)
-        data = res.json() if res.headers.get("content-type", "").startswith("application/json") else {}
-        if res.status_code >= 300:
-            detail = (data.get("error") or {}).get("message") or res.status_code
-            raise ChannelError("whatsapp refused: HTTP %s %s" % (res.status_code, detail))
+        res = self._request(body)
+        headers = getattr(res, "headers", None) or {}
+        data = {}
+        if headers.get("content-type", "").startswith("application/json"):
+            try:
+                data = res.json() or {}
+            except Exception:
+                data = {}
         ids = data.get("messages") or [{}]
         return {"channel": "whatsapp", "id": str(ids[0].get("id", ""))}
