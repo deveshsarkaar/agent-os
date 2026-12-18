@@ -96,13 +96,6 @@ def ensure_demo(db: Session) -> None:
         db.add(user)
         db.flush()
         db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
-    if db.scalar(select(Agent).where(Agent.tenant_id == tenant.id)) is None:
-        seed = [("Nia", "leads", "Lead responder"), ("Sana", "outreach", "Outreach agent"),
-                ("Kabir", "calling", "Calling agent"), ("Isha", "followup", "Follow-up agent"),
-                ("Dev", "crm", "CRM steward"), ("Meera", "content", "Writer")]
-        for name, dept, role in seed:
-            db.add(Agent(tenant_id=tenant.id, name=name, department=dept, role=role,
-                         skills="conversation, follow-up"))
     db.commit()
 
 
