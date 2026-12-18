@@ -447,3 +447,5 @@ body.office-fallback .shell{position:relative;z-index:2}
 .drawer,.modal,.live-panel{z-index:80}
 
 .bubble3d,.bubble{display:none!important}
+
+.station,.floor,#floor{display:none!important}
