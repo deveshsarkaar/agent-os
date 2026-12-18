@@ -532,6 +532,24 @@ const meeting = { id: null, agent: null };
 
 async function startMeeting() {
   const res = await fetch("/api/meetings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "Daily review" }) });
+  if (res.status === 409) {
+    const live = await fetch("/api/meetings/live");
+    if (live.ok) {
+      const d = await live.json();
+      const m = d.meeting || d;
+      if (m && m.id) {
+        meeting.id = m.id;
+        meeting.agent = (m.agents && m.agents.length) ? m.agents[0].id : null;
+        $("meeting").classList.remove("hidden");
+        $("meetingTopic").textContent = "Meeting: " + (m.topic || "Daily review");
+        renderMeetingAgents(m.agents || []);
+        loadMeeting();
+        return;
+      }
+    }
+    alert("A meeting is already live on the server. It opens here once the live-meeting endpoint is deployed.");
+    return;
+  }
   if (!res.ok) { alert((await res.json()).detail || "Meeting could not start"); return; }
   const data = await res.json();
   meeting.id = data.id;
@@ -570,12 +588,14 @@ async function loadMeeting() {
   box.scrollTop = box.scrollHeight;
 }
 
+function agentId(v) { return Number(String(v || "").replace(/\D/g, "")) || null; }
+
 async function askAgent(e) {
   e.preventDefault();
   const text = $("askText").value.trim();
   if (!text || !meeting.id || !meeting.agent) return;
   $("askText").value = "";
-  await fetch("/api/meetings/" + meeting.id + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent_id: meeting.agent, question: text }) });
+  await fetch("/api/meetings/" + meeting.id + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent_id: agentId(meeting.agent), question: text }) });
   loadMeeting();
 }
 
