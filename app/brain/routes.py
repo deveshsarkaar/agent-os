@@ -8,7 +8,10 @@ from ..security import current_user, resolve_tenant
 from . import store
 router=APIRouter(prefix="/api/brain",tags=["brain"])
 class DocIn(BaseModel):
-    kind:str; title:str; body:str; source:str|None=None
+    kind:str
+    title:str
+    body:str
+    source:str|None=None
 def _tenant(user,db,header): return resolve_tenant(user,db,header)
 @router.post("/documents")
 def create(req:DocIn,user:User=Depends(current_user),db:Session=Depends(get_db),x_tenant_id:str=Header(default="")):
@@ -18,5 +21,6 @@ def do_search(q:str="",user:User=Depends(current_user),db:Session=Depends(get_db
     return {"results":store.search(db,_tenant(user,db,x_tenant_id),q)}
 @router.delete("/documents/{document_id}")
 def delete(document_id:str,user:User=Depends(current_user),db:Session=Depends(get_db),x_tenant_id:str=Header(default="")):
-    if not store.delete_document(db,_tenant(user,db,x_tenant_id),document_id): raise HTTPException(404,"not found")
+    if not store.delete_document(db,_tenant(user,db,x_tenant_id),document_id):
+        raise HTTPException(404,"not found")
     return {"deleted":True}

@@ -120,7 +120,14 @@ def decide(db: Session, tenant_id: int, run_key: str, approve: bool, actor: str)
     approval = db.scalar(select(Approval).where(
         Approval.run_id == run.id, Approval.status == "pending").order_by(Approval.id.desc()))
     if approval is None:
-        return False
+        send_task = db.scalar(select(TaskRun).where(
+            TaskRun.run_id == run.id, TaskRun.step.in_(APPROVAL_STEPS)).order_by(TaskRun.id.desc()))
+        if send_task is None or send_task.status not in ("queued", "waiting_approval", "blocked"):
+            return False
+        approval = Approval(tenant_id=tenant_id, run_id=run.id, task_id=send_task.id,
+                            reason="Approval required before %s" % send_task.step)
+        db.add(approval)
+        db.flush()
     approval.status = "approved" if approve else "rejected"
     approval.decided_by = actor
     approval.decided_at = utcnow()

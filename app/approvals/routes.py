@@ -7,8 +7,13 @@ from ..models import User
 from ..security import current_user,resolve_tenant
 from . import service
 router=APIRouter(prefix="/api/approvals",tags=["approvals"])
-class Req(BaseModel): run_id:int; step:str; payload:dict={}
-class Dec(BaseModel): decision:str; note:str=""
+class Req(BaseModel):
+    run_id:int
+    step:str
+    payload:dict={}
+class Dec(BaseModel):
+    decision:str
+    note:str=""
 @router.post("")
 def create(req:Req,user:User=Depends(current_user),db:Session=Depends(get_db),x_tenant_id:str=Header(default="")):
     return {"id":service.request(db,resolve_tenant(user,db,x_tenant_id),req.run_id,req.step,req.payload,user.id)}

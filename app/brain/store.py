@@ -27,31 +27,48 @@ def upsert_document(db,tenant_id,kind,title,body,source=None):
     _ensure(db)
     doc=db.scalar(select(BrainDocument).where(BrainDocument.tenant_id==tenant_id,BrainDocument.kind==kind,BrainDocument.title==title))
     if doc is None:
-        doc=BrainDocument(tenant_id=tenant_id,kind=kind,title=title); db.add(doc)
-    doc.body=body; doc.source=source; doc.search_text=_norm(title+" "+body); doc.updated_at=_now()
-    db.commit(); db.refresh(doc); return str(doc.id)
+        doc=BrainDocument(tenant_id=tenant_id,kind=kind,title=title)
+        db.add(doc)
+    doc.body=body
+    doc.source=source
+    doc.search_text=_norm(title+" "+body)
+    doc.updated_at=_now()
+    db.commit()
+    db.refresh(doc)
+    return str(doc.id)
 def search(db,tenant_id,query,limit=5):
-    _ensure(db); tokens=set(_norm(query).split())
-    if not tokens: return []
+    _ensure(db)
+    tokens=set(_norm(query).split())
+    if not tokens:
+        return []
     docs=db.scalars(select(BrainDocument).where(BrainDocument.tenant_id==tenant_id)).all()
     out=[]
     for d in docs:
-        title_tokens=set(_norm(d.title).split()); body_tokens=set(_norm(d.body).split())
+        title_tokens=set(_norm(d.title).split())
+        body_tokens=set(_norm(d.body).split())
         score=3*len(tokens&title_tokens)+len(tokens&body_tokens)
-        if score: out.append((score,d.updated_at or d.created_at,{"id":str(d.id),"kind":d.kind,"title":d.title,"snippet":(d.body or "")[:200],"score":score}))
+        if score:
+            out.append((score,d.updated_at or d.created_at,{"id":str(d.id),"kind":d.kind,"title":d.title,"snippet":(d.body or "")[:200],"score":score}))
     out.sort(key=lambda x:(x[0],x[1]),reverse=True)
     return [x[2] for x in out[:limit]]
 def context_block(db,tenant_id,query,limit=5,max_chars=2000):
     hits=search(db,tenant_id,query,limit=limit)
-    if not hits: return ""
+    if not hits:
+        return ""
     parts=[]
     for h in hits:
         doc=db.get(BrainDocument,int(h["id"]))
-        if doc and doc.tenant_id==tenant_id: parts.append(f"[{doc.kind}] {doc.title}: {doc.body}")
+        if doc and doc.tenant_id==tenant_id:
+            parts.append(f"[{doc.kind}] {doc.title}: {doc.body}")
     return "\n".join(parts)[:max_chars]
 def delete_document(db,tenant_id,document_id):
     _ensure(db)
-    try: doc=db.get(BrainDocument,int(document_id))
-    except (TypeError,ValueError): return False
-    if doc is None or doc.tenant_id!=tenant_id: return False
-    db.delete(doc); db.commit(); return True
+    try:
+        doc=db.get(BrainDocument,int(document_id))
+    except (TypeError,ValueError):
+        return False
+    if doc is None or doc.tenant_id!=tenant_id:
+        return False
+    db.delete(doc)
+    db.commit()
+    return True

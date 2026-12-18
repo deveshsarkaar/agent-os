@@ -107,7 +107,7 @@ class DecisionEngine:
             output = provider.decide(request)  # type: ignore[attr-defined]
         answers = output.get("answers", {})
         validate_answers(request, answers)
-        confidence = min(float(output.get("confidence") or 1.0), _confidence(answers) or 1.0)
+        confidence = min(float(output.get("confidence") or 1.0), _confidence(answers))
         threshold = float(policy.get("threshold", 0.7))
         high_impact = bool(request.high_impact or policy.get("high_impact")
                            or request.decision_type in NEVER_AUTONOMOUS)
