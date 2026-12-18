@@ -267,6 +267,17 @@ function makePerson(index, seated) {
     shinL.position.set(-0.1, 0.22, 0.32);
     shinR.position.set(0.1, 0.22, 0.32);
     g.add(thighL, thighR, shinL, shinR);
+    g.userData.sitParts = [thighL, thighR, shinL, shinR];
+    const standGeo = new THREE.CapsuleGeometry(0.072, 0.42, 4, 8);
+    const standL = new THREE.Mesh(standGeo, trouser());
+    const standR = new THREE.Mesh(standGeo, trouser());
+    standL.position.set(-0.1, 0.32, 0);
+    standR.position.set(0.1, 0.32, 0);
+    standL.visible = false;
+    standR.visible = false;
+    g.add(standL, standR);
+    g.userData.legL = standL;
+    g.userData.legR = standR;
   } else {
     const legGeo = new THREE.CapsuleGeometry(0.072, 0.42, 4, 8);
     const legL = new THREE.Mesh(legGeo, trouser());
@@ -603,6 +614,44 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
     if (obj && onAgentClick) onAgentClick(obj.userData.agentId);
   });
 
+  const RISE = 0.28;
+  function setStanding(mesh, standing) {
+    const u = mesh.userData;
+    if (u.standing === standing) return;
+    u.standing = standing;
+    const dy = standing ? RISE : -RISE;
+    [u.torso, u.head, u.hair, u.armL, u.armR, u.handL, u.handR].forEach(function (o) {
+      if (o) o.position.y += dy;
+    });
+    if (u.sitParts) u.sitParts.forEach(function (o) { o.visible = !standing; });
+    if (u.legL) u.legL.visible = standing;
+    if (u.legR) u.legR.visible = standing;
+  }
+  function faceTo(mesh, x, z) {
+    const dx = x - mesh.position.x, dz = z - mesh.position.z;
+    if (Math.abs(dx) + Math.abs(dz) > 0.0001) mesh.rotation.y = Math.atan2(dx, dz);
+  }
+  function walkTo(mesh, tx, tz, dt, speed, t) {
+    const u = mesh.userData;
+    const dx = tx - mesh.position.x, dz = tz - mesh.position.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d < 0.06) return true;
+    const step = Math.min(dt * speed, d);
+    mesh.position.x += (dx / d) * step;
+    mesh.position.z += (dz / d) * step;
+    keepOut2(mesh.position);
+    faceTo(mesh, tx, tz);
+    const ph = t * 7.2 + u.phase;
+    mesh.position.y = Math.abs(Math.sin(ph)) * 0.03;
+    if (u.legL) u.legL.rotation.x = Math.sin(ph) * 0.5;
+    if (u.legR) u.legR.rotation.x = -Math.sin(ph) * 0.5;
+    u.armL.rotation.x = Math.sin(ph) * 0.36;
+    u.armR.rotation.x = -Math.sin(ph) * 0.36;
+    u.armL.rotation.z = 0.08;
+    u.armR.rotation.z = -0.08;
+    return false;
+  }
+
   const clock = new THREE.Clock();
 
   function resize() {
@@ -635,7 +684,38 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
   }
 
   const roaming = [];
-  const ROUTE = [[-4.6, -1.7], [-1.5, -1.7], [1.5, -1.7], [4.6, -1.7], [4.6, 1.7], [1.5, 1.7], [-1.5, 1.7], [-4.6, 1.7]];
+  // walkable ring: the two aisles between the cabins, outside the lounge furniture
+  const ROUTE = [[-4.1, -7.0], [-4.1, -2.6], [-4.1, 2.4], [-4.1, 7.0],
+                 [4.1, 7.0], [4.1, 2.4], [4.1, -2.6], [4.1, -7.0]];
+  // keep-out box around sofa, coffee table and the two lounge plants
+  const KEEP_OUT = { x0: -4.3, x1: 4.3, z0: -3.6, z1: 2.6 };
+  const PLANT_KEEPOUT = [{ x: -3.6, z: -1.5, r: 1.1 }, { x: 3.6, z: -1.5, r: 1.1 }];
+  function keepOut(v) {
+    if (v.x > KEEP_OUT.x0 && v.x < KEEP_OUT.x1 && v.z > KEEP_OUT.z0 && v.z < KEEP_OUT.z1) {
+      const dLeft = Math.abs(v.x - KEEP_OUT.x0), dRight = Math.abs(KEEP_OUT.x1 - v.x);
+      const dBack = Math.abs(v.z - KEEP_OUT.z0), dFront = Math.abs(KEEP_OUT.z1 - v.z);
+      const m = Math.min(dLeft, dRight, dBack, dFront);
+      if (m === dLeft) v.x = KEEP_OUT.x0 - 0.05;
+      else if (m === dRight) v.x = KEEP_OUT.x1 + 0.05;
+      else if (m === dBack) v.z = KEEP_OUT.z0 - 0.05;
+      else v.z = KEEP_OUT.z1 + 0.05;
+    }
+    PLANT_KEEPOUT.forEach(function (c) {
+      const dx = v.x - c.x, dz = v.z - c.z;
+      const d = Math.sqrt(dx * dx + dz * dz);
+      if (d < c.r && d > 0.0001) {
+        v.x = c.x + (dx / d) * c.r;
+        v.z = c.z + (dz / d) * c.r;
+      }
+    });
+    v.x = Math.max(-12.2, Math.min(12.2, v.x));
+    v.z = Math.max(-8.2, Math.min(9.0, v.z));
+    return v;
+  }
+  // seated people get out of their chair along this offset, never through the desk
+  const SEAT_EXIT_Z = 1.35;
+  let keepOut2 = function (v) { return v; };
+  keepOut2 = keepOut;
   function addRoamer(seed, tray, speed) {
     const person = makePerson(seed, false);
     person.userData.phase = Math.random() * 6.28;
@@ -659,7 +739,60 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
     charByAgent.forEach(function (entry) {
       const m = entry.mesh;
       const u = m.userData;
-      if (u.seated) {
+      if (u.seated && u.mode && u.mode !== "sit") {
+        if (u.mode === "rise") {
+          setStanding(m, true);
+          u.exitPoint = new THREE.Vector3(u.home.x, 0, u.home.z + SEAT_EXIT_Z * (u.home.z < 0 ? 1 : -1));
+          u.mode = "leave";
+        } else if (u.mode === "leave") {
+          if (walkTo(m, u.exitPoint.x, u.exitPoint.z, dt, 0.95, t)) u.mode = "toTarget";
+        } else if (u.mode === "toTarget") {
+          if (!u.target) {
+            const others = [];
+            charByAgent.forEach(function (other) {
+              if (other.mesh !== m && other.mesh.userData.mode !== "back") others.push(other.mesh);
+            });
+            const pick = others.length ? others[Math.floor(Math.random() * others.length)] : null;
+            u.target = pick
+              ? new THREE.Vector3(pick.position.x + (Math.random() - 0.5) * 0.9, 0,
+                                  pick.position.z + 1.15)
+              : new THREE.Vector3((Math.random() - 0.5) * 6, 0, 2.9);
+            keepOut2(u.target);
+          }
+          if (walkTo(m, u.target.x, u.target.z, dt, 0.95, t)) {
+            u.mode = "chat";
+            u.chatUntil = t + 5 + Math.random() * 7;
+          }
+        } else if (u.mode === "chat") {
+          m.position.y = Math.sin(t * 1.4 + u.phase) * 0.005;
+          u.head.rotation.y = Math.sin(t * 1.9 + u.phase) * 0.4;
+          u.head.rotation.x = 0.05 + Math.sin(t * 1.1 + u.phase) * 0.08;
+          u.hair.rotation.copy(u.head.rotation);
+          u.armL.rotation.x = -0.35 + Math.sin(t * 2.6 + u.phase) * 0.28;
+          u.armR.rotation.x = -0.2 - Math.sin(t * 2.1 + u.phase) * 0.22;
+          u.armL.rotation.z = 0.16;
+          u.armR.rotation.z = -0.16;
+          if (u.legL) u.legL.rotation.x = 0;
+          if (u.legR) u.legR.rotation.x = 0;
+          if (t > u.chatUntil) {
+            u.mode = "back";
+            u.target = null;
+            u.exitPoint = new THREE.Vector3(u.home.x, 0, u.home.z + SEAT_EXIT_Z * (u.home.z < 0 ? 1 : -1));
+          }
+        } else if (u.mode === "back") {
+          if (walkTo(m, u.exitPoint.x, u.exitPoint.z, dt, 1.0, t)) {
+            if (walkTo(m, u.home.x, u.home.z, dt, 1.0, t)) {
+              m.position.y = 0;
+              setStanding(m, false);
+              u.mode = "sit";
+              u.target = null;
+              u.breakAt = t + 45 + Math.random() * 90;
+            }
+          }
+        }
+      } else if (u.seated) {
+        if (u.breakAt === undefined) u.breakAt = t + 18 + Math.random() * 55;
+        if (t > u.breakAt) u.mode = "rise";
         const typing = u.working !== false;
         const speed = typing ? 14 : 4;
         const amp = typing ? 0.5 : 0.1;
@@ -725,6 +858,7 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
       }
       const dir = target.clone().sub(person.position).normalize();
       person.position.addScaledVector(dir, Math.min(dt * u.speed, d));
+      keepOut(person.position);
       const want = Math.atan2(dir.x, dir.z);
       let diff = want - person.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
