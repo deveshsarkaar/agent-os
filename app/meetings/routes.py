@@ -6,17 +6,21 @@ dashboard reads the same rows. Nothing here invents a conversation.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..db import get_db
-from ..models import Agent, EventOutbox, Meeting, MeetingTurn, Tenant, utcnow
-from ..runtime import get_provider
+from ..db import bind_tenant, get_db
+from ..leads import Lead
+from ..models import (Agent, AgentPermission, Approval, EventOutbox, Meeting,
+                      MeetingTurn, Tenant, Tool, ToolAction, User, WorkflowRun,
+                      utcnow)
+from ..security import current_user, resolve_tenant
 
 router = APIRouter(prefix="/api/meetings", tags=["meetings"])
 
@@ -30,9 +34,23 @@ class AskAgent(BaseModel):
     question: str
 
 
-def _tenant(db: Session) -> int:
+def _tenant(authorization: str = Header(default=""),
+            x_tenant_id: str = Header(default=""),
+            db: Session = Depends(get_db)) -> int:
+    """Tenant for this request: authenticated membership when a bearer token
+    is sent; the explicit demo tenant only in demo mode (the web room sends
+    no token there). Outside demo mode a token is required."""
+    if authorization.startswith("Bearer "):
+        user: User = current_user(authorization, db)
+        return resolve_tenant(user, db, x_tenant_id)
+    if authorization:
+        raise HTTPException(status_code=401, detail="invalid authorization")
+    if not settings.demo_mode:
+        raise HTTPException(status_code=401, detail="missing bearer token")
     row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-    return row.id if row else 1
+    if row is None:
+        raise HTTPException(status_code=404, detail="demo tenant not found")
+    return bind_tenant(db, row.id)
 
 
 def _publish(db: Session, tenant_id: int, kind: str, payload: Dict[str, Any]) -> None:
@@ -41,8 +59,8 @@ def _publish(db: Session, tenant_id: int, kind: str, payload: Dict[str, Any]) ->
 
 
 @router.post("")
-def start(req: StartMeeting, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    tenant_id = _tenant(db)
+def start(req: StartMeeting, tenant_id: int = Depends(_tenant),
+          db: Session = Depends(get_db)) -> Dict[str, Any]:
     live = db.scalar(select(Meeting).where(Meeting.tenant_id == tenant_id,
                                            Meeting.status == "live"))
     if live is not None:
@@ -61,9 +79,28 @@ def start(req: StartMeeting, db: Session = Depends(get_db)) -> Dict[str, Any]:
             "agents": [{"id": a.id, "name": a.name, "department": a.department} for a in agents]}
 
 
+
+def _meeting_payload(db: Session, meeting: Meeting) -> Dict[str, Any]:
+    agents = db.scalars(select(Agent).where(Agent.tenant_id == meeting.tenant_id)
+                        .order_by(Agent.id)).all()
+    return {"id": meeting.id, "topic": meeting.topic, "status": meeting.status,
+            "agents": [{"id": a.id, "name": a.name, "department": a.department,
+                        "role": a.role} for a in agents]}
+
+
+@router.get("/live")
+def live(tenant_id: int = Depends(_tenant),
+         db: Session = Depends(get_db)) -> Dict[str, Any]:
+    meeting = db.scalar(select(Meeting).where(Meeting.tenant_id == tenant_id,
+                                              Meeting.status == "live")
+                        .order_by(Meeting.id.desc()))
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="no live meeting")
+    return _meeting_payload(db, meeting)
+
 @router.get("/{meeting_id}")
-def detail(meeting_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    tenant_id = _tenant(db)
+def detail(meeting_id: int, tenant_id: int = Depends(_tenant),
+           db: Session = Depends(get_db)) -> Dict[str, Any]:
     meeting = db.get(Meeting, meeting_id)
     if meeting is None or meeting.tenant_id != tenant_id:
         raise HTTPException(status_code=404, detail="meeting not found")
@@ -75,9 +112,50 @@ def detail(meeting_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
                        "at": t.created_at.isoformat()} for t in turns]}
 
 
+
+def _today_count(db: Session, model: Any, tenant_id: int, start: datetime) -> int:
+    return int(db.scalar(select(func.count()).select_from(model).where(
+        model.tenant_id == tenant_id, model.created_at >= start)) or 0)
+
+
+def _agent_tools(db: Session, tenant_id: int, agent_id: int) -> list:
+    rows = db.execute(
+        select(Tool.name, ToolAction.action)
+        .join(ToolAction, ToolAction.tool_id == Tool.id)
+        .join(AgentPermission, AgentPermission.action_id == ToolAction.id)
+        .where(AgentPermission.tenant_id == tenant_id,
+               AgentPermission.agent_id == agent_id)).all()
+    return sorted({"%s (%s)" % (name, action) for name, action in rows})
+
+
+def _honest_answer(db: Session, tenant_id: int, agent: Agent, question: str) -> str:
+    """Short Hinglish answer built only from real tenant rows — no invention."""
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0,
+                                               microsecond=0)
+    leads = _today_count(db, Lead, tenant_id, today)
+    runs = _today_count(db, WorkflowRun, tenant_id, today)
+    approvals = _today_count(db, Approval, tenant_id, today)
+    pending = int(db.scalar(select(func.count()).select_from(Approval).where(
+        Approval.tenant_id == tenant_id, Approval.status == "pending")) or 0)
+    tools = _agent_tools(db, tenant_id, agent.id)
+    role = agent.role or "specialist"
+    intro = "Main %s hoon, %s department me %s." % (agent.name, agent.department, role)
+    if not leads and not runs and not approvals and not pending:
+        return (intro + " Sach ye hai ki aaj ka koi data nahi hai — aaj 0 leads, "
+                "0 runs aur 0 approvals aaye hain, isliye isse zyada main kuch "
+                "invent nahi karunga.")
+    parts = [intro,
+             "Aaj ke asli numbers: %d leads, %d runs, %d approvals "
+             "(%d abhi pending)." % (leads, runs, approvals, pending)]
+    if tools:
+        parts.append("Mere paas ye tools hain: %s." % ", ".join(tools[:5]))
+    else:
+        parts.append("Mere naam koi tool permission nahi hai, ye bhi saaf bol raha hoon.")
+    return " ".join(parts)
+
 @router.post("/{meeting_id}/ask")
-def ask(meeting_id: int, req: AskAgent, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    tenant_id = _tenant(db)
+def ask(meeting_id: int, req: AskAgent, tenant_id: int = Depends(_tenant),
+        db: Session = Depends(get_db)) -> Dict[str, Any]:
     meeting = db.get(Meeting, meeting_id)
     if meeting is None or meeting.tenant_id != tenant_id:
         raise HTTPException(status_code=404, detail="meeting not found")
@@ -88,12 +166,7 @@ def ask(meeting_id: int, req: AskAgent, db: Session = Depends(get_db)) -> Dict[s
         raise HTTPException(status_code=404, detail="agent not found")
     db.add(MeetingTurn(meeting_id=meeting.id, tenant_id=tenant_id,
                        speaker="owner", text=req.question.strip()))
-    try:
-        result = get_provider().run(agent, "meeting", {"question": req.question,
-                                                       "topic": meeting.topic})
-        answer = (result or {}).get("text", "").strip() or "No answer produced."
-    except Exception as exc:  # noqa: BLE001 - the room must not crash mid conversation
-        answer = "I could not answer that right now: %s" % exc
+    answer = _honest_answer(db, tenant_id, agent, req.question)
     db.add(MeetingTurn(meeting_id=meeting.id, tenant_id=tenant_id, agent_id=agent.id,
                        speaker=agent.name, text=answer))
     agent.current_task = "Answering in meeting"
@@ -104,14 +177,19 @@ def ask(meeting_id: int, req: AskAgent, db: Session = Depends(get_db)) -> Dict[s
 
 
 @router.post("/{meeting_id}/end")
-def end(meeting_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    tenant_id = _tenant(db)
+def end(meeting_id: int, tenant_id: int = Depends(_tenant),
+        db: Session = Depends(get_db)) -> Dict[str, Any]:
     meeting = db.get(Meeting, meeting_id)
     if meeting is None or meeting.tenant_id != tenant_id:
         raise HTTPException(status_code=404, detail="meeting not found")
     if meeting.status == "live":
-        meeting.status = "ended"
-        meeting.ended_at = utcnow()
+        # Clear every live meeting of this tenant so a new one can start
+        # even if a stale live row was left behind.
+        stale = db.scalars(select(Meeting).where(
+            Meeting.tenant_id == tenant_id, Meeting.status == "live")).all()
+        for row in stale:
+            row.status = "ended"
+            row.ended_at = utcnow()
         agents = db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()
         for agent in agents:
             if agent.status == "meeting":
