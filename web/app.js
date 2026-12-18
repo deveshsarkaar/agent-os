@@ -439,3 +439,14 @@ window.addEventListener("office:activity", (e) => {
 });
 
 boot();
+
+
+/* ---------- mobile navigation ---------- */
+(function(){
+  var t=document.getElementById('navToggle'), sb=document.querySelector('.sidebar'), ov=document.getElementById('sbOverlay');
+  function close(){ if(sb) sb.classList.remove('open'); if(ov) ov.classList.remove('on'); }
+  if(t&&sb){ t.addEventListener('click',function(){ sb.classList.toggle('open'); if(ov) ov.classList.toggle('on'); }); }
+  if(ov) ov.addEventListener('click',close);
+  document.querySelectorAll('.nav-item').forEach(function(a){ a.addEventListener('click',close); });
+  window.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
