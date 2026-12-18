@@ -49,7 +49,7 @@ def test_digest_empty_zeros_and_hinglish_text(client):
     assert body["approvals_created_today"] == 0
     assert body["approvals_pending"] == 0
     assert body["conversions_today"] == 0
-    assert "converted/won" in body["conversions_note"]
+    assert body["conversions_note"] == ""
     assert "Aaj" in body["text"]
     assert "naye leads" in body["text"]
     assert "pending" in body["text"]
