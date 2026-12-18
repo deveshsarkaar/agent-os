@@ -1,0 +1,216 @@
+{
+  "key": "construction",
+  "name": "Construction & Infrastructure",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "site_reports_reviewed",
+      "label": "Site reports reviewed",
+      "formula": "count(construction_site_report_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "construction.site_report_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A supervisor records review of a distinct daily site report, not a certification.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "material_requests_reviewed",
+      "label": "Materials requests reviewed",
+      "formula": "count(construction_material_request_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "construction.material_request_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Procurement records review of a distinct requisition, not an order or expenditure.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "site",
+      "key": "site",
+      "name": "Site operations",
+      "agents": [
+        {
+          "id": "construction_site",
+          "name": "Kabir",
+          "role": "Site reporting coordinator",
+          "skills": [
+            "progress log checks",
+            "material need tracking"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "procurement",
+      "key": "procurement",
+      "name": "Procurement",
+      "agents": [
+        {
+          "id": "construction_procurement",
+          "name": "Meera",
+          "role": "Materials request coordinator",
+          "skills": [
+            "materials request checks",
+            "purchase approval routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "compliance",
+      "key": "compliance",
+      "name": "Compliance",
+      "agents": [
+        {
+          "id": "construction_compliance",
+          "name": "Vikram",
+          "role": "Compliance records coordinator",
+          "skills": [
+            "permit record checks",
+            "inspection routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {
+          "id": "construction_finance",
+          "name": "Ritu",
+          "role": "Project billing coordinator",
+          "skills": [
+            "invoice reference checks",
+            "discrepancy routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "site-progress",
+      "name": "Prepare a site progress update",
+      "departments": [
+        "site"
+      ],
+      "trigger": "A site supervisor submits a daily report or requests a status summary.",
+      "first_message": "Which site reference and reporting date should the supervisor check?",
+      "action": "Summarize only verified site records and send discrepancies to the supervisor. Do not certify completion or issue directions to crews.",
+      "escalation": "none"
+    },
+    {
+      "slug": "material-purchase",
+      "name": "Route a materials request",
+      "departments": [
+        "procurement"
+      ],
+      "trigger": "A supervisor submits a material requisition with a site reference.",
+      "first_message": "Which approved requisition should procurement review?",
+      "action": "Check the requisition reference and draft an internal decision packet. Do not place an order, bind a vendor or approve spend.",
+      "escalation": "construction_staff"
+    },
+    {
+      "slug": "safety-audit",
+      "name": "Route safety observations",
+      "departments": [
+        "site"
+      ],
+      "trigger": "A site report contains a safety observation or checklist exception.",
+      "first_message": "Which site reference is affected? For immediate danger, contact the site safety lead and local emergency services now.",
+      "action": "Notify the site safety owner. Do not certify safety, provide engineering advice, or direct crews to continue work.",
+      "escalation": "construction_staff"
+    },
+    {
+      "slug": "permit-status",
+      "name": "Check permit or inspection status",
+      "departments": [
+        "compliance"
+      ],
+      "trigger": "An authorized site manager asks for the administrative status of a permit or inspection.",
+      "first_message": "Which permit or inspection reference should I route to the compliance team?",
+      "action": "Check the authority record and report only the approved status. Do not interpret regulations, approve a permit, or sign off an inspection.",
+      "escalation": "construction_staff"
+    },
+    {
+      "slug": "project-billing",
+      "name": "Route a project invoice query",
+      "departments": [
+        "finance"
+      ],
+      "trigger": "An authorized contact asks about a project payment or invoice.",
+      "first_message": "Which project or invoice reference is the finance team checking?",
+      "action": "Match the recorded references and route to finance. Do not approve charges, negotiate terms, refund or move funds.",
+      "escalation": "construction_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "construction_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "construction_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "construction_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "construction_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "site_hazard_or_signoff",
+        "condition": "A person reports an injury, unstable structure, electrical hazard or asks for a regulated safety sign-off.",
+        "priority": "human_review",
+        "route": "construction_staff",
+        "expected_action": "Alert the site safety owner immediately for a hazard and direct to local emergency services when appropriate. Do not provide engineering or safety instructions, certify work, or resume work."
+      }
+    ]
+  }
+}

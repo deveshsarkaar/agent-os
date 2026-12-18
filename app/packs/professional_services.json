@@ -1,0 +1,233 @@
+{
+  "key": "professional_services",
+  "name": "Professional Services",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "proposal_scopes_reviewed",
+      "label": "Proposal scopes reviewed",
+      "formula": "count(professional_services_proposal_scope_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "professional_services.proposal_scope_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A staff owner records review of the scope for a distinct proposal.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "time_packets_reviewed",
+      "label": "Time-billing packets reviewed",
+      "formula": "count(professional_services_time_packet_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "professional_services.time_packet_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Billing records a review of an engagement billing packet against approved time records.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Leads",
+      "agents": [
+        {
+          "id": "professional_services_leads",
+          "name": "Nia",
+          "role": "Client intake coordinator",
+          "skills": [
+            "brief intake",
+            "service routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "professional_services_crm",
+          "name": "Dev",
+          "role": "Engagement records coordinator",
+          "skills": [
+            "engagement tracking",
+            "contact verification"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "key": "research",
+      "name": "Research",
+      "agents": [
+        {
+          "id": "professional_services_research",
+          "name": "Meera",
+          "role": "Proposal coordinator",
+          "skills": [
+            "requirements review",
+            "scope drafting"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "professional_services_billing",
+          "name": "Kavya",
+          "role": "Time-billing coordinator",
+          "skills": [
+            "timesheet review",
+            "invoice reconciliation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "professional_services_support",
+          "name": "Arjun",
+          "role": "Client support coordinator",
+          "skills": [
+            "request tracking",
+            "change triage"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "service-enquiry",
+      "name": "Capture a service brief",
+      "departments": [
+        "leads"
+      ],
+      "trigger": "A prospective client asks about a consulting or design engagement.",
+      "first_message": "What outcome are you looking for, and when do you need it?",
+      "action": "Record a non-confidential brief and route it to the correct service owner. Do not quote or agree scope.",
+      "escalation": "none"
+    },
+    {
+      "slug": "engagement-status",
+      "name": "Check an engagement status",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "An authorized client asks who owns an existing engagement.",
+      "first_message": "Which engagement reference should I check?",
+      "action": "Verify the requester and return only the approved contact and milestone status.",
+      "escalation": "none"
+    },
+    {
+      "slug": "proposal",
+      "name": "Draft a proposal outline",
+      "departments": [
+        "research"
+      ],
+      "trigger": "An intake owner records a scoped request for a proposal.",
+      "first_message": "Which deliverables and constraints should the proposal cover?",
+      "action": "Prepare internal scope notes from the approved brief. A human owns rates, commitments, contracts and the client-facing send.",
+      "escalation": "professional_services_staff"
+    },
+    {
+      "slug": "time-billing",
+      "name": "Review time-billing records",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "An engagement lead asks for a billing packet after staff submitted timesheets.",
+      "first_message": "Which engagement and billing period should the billing team review?",
+      "action": "Compare approved time records with the engagement reference and route discrepancies to billing. Do not issue or adjust an invoice.",
+      "escalation": "professional_services_staff"
+    },
+    {
+      "slug": "scope-change",
+      "name": "Route a scope change",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A client requests work outside an existing deliverable.",
+      "first_message": "Which deliverable would you like to change? I can pass the request to the engagement lead.",
+      "action": "Log the requested change and refer it to the engagement lead without promising a date or revised terms.",
+      "escalation": "professional_services_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "professional_services_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "professional_services_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "professional_services_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "professional_services_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "scope_or_contract",
+        "condition": "A client asks for a scope change, a contract term, a regulated opinion, or a delivery commitment.",
+        "priority": "human_review",
+        "route": "professional_services_staff",
+        "expected_action": "Route to the engagement owner or qualified professional. Do not agree terms, give professional advice, or promise a delivery date."
+      }
+    ]
+  }
+}

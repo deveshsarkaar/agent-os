@@ -1,0 +1,233 @@
+{
+  "key": "travel",
+  "name": "Travel & Tourism",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "itinerary_briefs_reviewed",
+      "label": "Itinerary briefs reviewed",
+      "formula": "count(travel_itinerary_brief_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "travel.itinerary_brief_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A staff adviser records review of a distinct itinerary brief.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "disruption_cases_resolved",
+      "label": "Disruption cases resolved",
+      "formula": "count(travel_disruption_case_resolved)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "travel.disruption_case_resolved",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A staff owner records resolution of a verified travel disruption case.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Leads",
+      "agents": [
+        {
+          "id": "travel_leads",
+          "name": "Nia",
+          "role": "Itinerary intake coordinator",
+          "skills": [
+            "trip brief capture",
+            "date and route checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "id": "travel_outreach",
+          "name": "Sana",
+          "role": "Trip enquiry follow-up coordinator",
+          "skills": [
+            "consent checks",
+            "quote follow-up"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "key": "followup",
+      "name": "Follow-up",
+      "agents": [
+        {
+          "id": "travel_followup",
+          "name": "Meera",
+          "role": "Travel document coordinator",
+          "skills": [
+            "checklist routing",
+            "secure document handling"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "travel_billing",
+          "name": "Ritu",
+          "role": "Travel billing coordinator",
+          "skills": [
+            "booking reference review",
+            "charge routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "travel_support",
+          "name": "Isha",
+          "role": "Disruption support coordinator",
+          "skills": [
+            "supplier status checks",
+            "urgent case routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "itinerary",
+      "name": "Prepare an itinerary brief",
+      "departments": [
+        "leads"
+      ],
+      "trigger": "A traveller asks for a trip plan, quote, or route.",
+      "first_message": "What destination and dates are you considering, and how many people are travelling?",
+      "action": "Capture dates, route and passenger count; draft options for staff review. Do not quote unverified fares or confirm availability.",
+      "escalation": "travel_staff"
+    },
+    {
+      "slug": "trip-enquiry-followup",
+      "name": "Check in on an open enquiry",
+      "departments": [
+        "outreach"
+      ],
+      "trigger": "An open trip enquiry reaches its approved follow-up date and contact consent is present.",
+      "first_message": "Are you still considering the trip, or would you like us to close the enquiry?",
+      "action": "Confirm consent and enquiry state, then queue a single staff-approved draft. Do not send after opt-out.",
+      "escalation": "none"
+    },
+    {
+      "slug": "visa-docs",
+      "name": "Route a visa checklist request",
+      "departments": [
+        "followup"
+      ],
+      "trigger": "A traveller asks how to send documents for an existing visa support case.",
+      "first_message": "Which trip reference is this for? Please do not send passport or visa documents in chat.",
+      "action": "Route to the authorized travel specialist and point only to an approved secure channel. Do not assess eligibility or promise visa approval.",
+      "escalation": "travel_staff"
+    },
+    {
+      "slug": "booking-payment",
+      "name": "Route a travel payment enquiry",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A traveller asks for total price, an exception or a refund for an itinerary.",
+      "first_message": "Which booking or itinerary reference should billing check?",
+      "action": "Refer to staff for current fares, charges and cancellation terms. Do not charge, quote, refund or change an itinerary.",
+      "escalation": "travel_staff"
+    },
+    {
+      "slug": "trip-disruption",
+      "name": "Route a disrupted booking",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A traveller reports a schedule disruption or cancelled itinerary.",
+      "first_message": "Which booking reference is affected? I can route this to the travel support team.",
+      "action": "Verify the booking and check official supplier status. Escalate urgent disruptions; do not rebook or promise compensation.",
+      "escalation": "travel_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "travel_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "travel_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "travel_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "travel_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "visa_booking_or_stranded",
+        "condition": "A person requests immigration advice or approval, or reports being stranded or unsafe while travelling.",
+        "priority": "human_review",
+        "route": "travel_staff",
+        "expected_action": "Route to staff with appropriate urgency; for immediate danger direct the traveller to local emergency services. Do not give immigration advice, guarantee entry, or make a booking."
+      }
+    ]
+  }
+}

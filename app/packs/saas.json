@@ -1,0 +1,233 @@
+{
+  "key": "saas",
+  "name": "SaaS / Technology",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "trial_checkins_sent",
+      "label": "Trial check-ins sent",
+      "formula": "count(saas_trial_checkin_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "saas.trial_checkin_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved and consented trial check-in receives a confirmed send reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "support_cases_closed",
+      "label": "Support cases closed",
+      "formula": "count(saas_support_case_closed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "saas.support_case_closed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Staff records a distinct verified support case as resolved.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Leads",
+      "agents": [
+        {
+          "id": "saas_leads",
+          "name": "Nia",
+          "role": "Product enquiry coordinator",
+          "skills": [
+            "use-case intake",
+            "demo routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "id": "saas_outreach",
+          "name": "Sana",
+          "role": "Trial onboarding coordinator",
+          "skills": [
+            "trial onboarding",
+            "consent checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "saas_support",
+          "name": "Meera",
+          "role": "Product support coordinator",
+          "skills": [
+            "help centre lookup",
+            "issue triage"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "saas_crm",
+          "name": "Dev",
+          "role": "Account records coordinator",
+          "skills": [
+            "account verification",
+            "handoff tracking"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "key": "content",
+      "name": "Content",
+      "agents": [
+        {
+          "id": "saas_content",
+          "name": "Kavya",
+          "role": "Release notes editor",
+          "skills": [
+            "release record checks",
+            "release note drafting"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "demo-enquiry",
+      "name": "Capture a demo enquiry",
+      "departments": [
+        "leads"
+      ],
+      "trigger": "A lead asks whether the product can support a particular use case.",
+      "first_message": "What are you trying to do with the product? Please leave out customer data and credentials.",
+      "action": "Capture the use case and refer unverified capabilities to product staff. Do not commit to a feature or date.",
+      "escalation": "none"
+    },
+    {
+      "slug": "trial-nurture",
+      "name": "Prepare a trial check-in",
+      "departments": [
+        "outreach"
+      ],
+      "trigger": "An active trial reaches its check-in date and opted in to onboarding messages.",
+      "first_message": "How is setup going? Is there a particular step you would like help with?",
+      "action": "Verify opt-in and trial state and draft one approved check-in; stop if opted out. Do not upgrade or charge an account.",
+      "escalation": "none"
+    },
+    {
+      "slug": "product-support",
+      "name": "Handle a product support request",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A user reports a routine product issue or asks how a documented feature works.",
+      "first_message": "Which product screen or feature is affected? Please omit credentials, customer records and private files.",
+      "action": "Use approved help articles, draft a reply for approval, and route security, access, or incident reports to the product owner.",
+      "escalation": "none"
+    },
+    {
+      "slug": "account-handoff",
+      "name": "Route an account handoff",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "A support or sales request needs a named account owner.",
+      "first_message": "Which account reference should I use to find the right team?",
+      "action": "Verify the requester and account before assigning it to the owner. Do not change plan, access or ownership.",
+      "escalation": "saas_staff"
+    },
+    {
+      "slug": "release-notes",
+      "name": "Draft release notes",
+      "departments": [
+        "content"
+      ],
+      "trigger": "A release owner marks a release as shipped and asks for notes.",
+      "first_message": "Which shipped version should the notes cover?",
+      "action": "Draft notes from the approved release record. Remove unreleased claims and route publication for approval.",
+      "escalation": "saas_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "saas_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "saas_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "saas_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "saas_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "account_security",
+        "condition": "A report involves unauthorized access, an outage, suspicious activity or a possible data exposure.",
+        "priority": "human_review",
+        "route": "saas_staff",
+        "expected_action": "Stop routine troubleshooting and route to authorized security or incident staff. Do not request credentials or reveal other users\u2019 data."
+      }
+    ]
+  }
+}

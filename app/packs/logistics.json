@@ -1,0 +1,205 @@
+{
+  "key": "logistics",
+  "name": "Logistics & Transport",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "load_assignments_confirmed",
+      "label": "Load assignments confirmed",
+      "formula": "count(logistics_load_assignment_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "logistics.load_assignment_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Dispatch confirms the vehicle assignment for a distinct load in the transport record.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "delivery_exceptions_resolved",
+      "label": "Delivery exceptions resolved",
+      "formula": "count(logistics_delivery_exception_resolved)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "logistics.delivery_exception_resolved",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An authorized operator records resolution of a distinct delivery exception.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "dispatch",
+      "key": "dispatch",
+      "name": "Dispatch",
+      "agents": [
+        {
+          "id": "logistics_dispatch",
+          "name": "Kabir",
+          "role": "Load planning coordinator",
+          "skills": [
+            "load matching",
+            "dispatch exception checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "logistics_support",
+          "name": "Isha",
+          "role": "Shipment tracking coordinator",
+          "skills": [
+            "tracking checks",
+            "delivery exception routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "logistics_billing",
+          "name": "Ritu",
+          "role": "Freight billing coordinator",
+          "skills": [
+            "invoice matching",
+            "charge discrepancy routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "logistics_crm",
+          "name": "Meera",
+          "role": "Shipment records coordinator",
+          "skills": [
+            "reference verification",
+            "proof-of-delivery routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "load-assignment",
+      "name": "Prepare a load assignment",
+      "departments": [
+        "dispatch"
+      ],
+      "trigger": "An approved load is awaiting a vehicle recommendation.",
+      "first_message": "Which load reference and pickup window should dispatch check?",
+      "action": "Check capacity and the approved movement record, and send a proposed assignment to dispatch. Do not dispatch a vehicle.",
+      "escalation": "logistics_staff"
+    },
+    {
+      "slug": "shipment-tracking",
+      "name": "Check shipment tracking",
+      "departments": [
+        "support"
+      ],
+      "trigger": "An authorized shipper or recipient requests a shipment update.",
+      "first_message": "What is the shipment reference? I can look up its latest recorded status.",
+      "action": "Verify the requester and relay the latest timestamped scan only after approval; do not invent a delivery time or share driver details.",
+      "escalation": "none"
+    },
+    {
+      "slug": "freight-invoice",
+      "name": "Route a freight invoice query",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "An authorized billing contact asks about a freight charge or invoice.",
+      "first_message": "Which invoice or shipment reference is the billing team checking?",
+      "action": "Match the reference internally and refer the request. Do not quote, adjust charges, or agree a refund.",
+      "escalation": "logistics_staff"
+    },
+    {
+      "slug": "delivery-proof",
+      "name": "Route a delivery proof request",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "An authorized contact asks for existing proof of delivery.",
+      "first_message": "Which shipment reference should we check for proof of delivery?",
+      "action": "Match the verified contact and shipment, then route to staff for secure delivery. Do not send signatures or contact details in chat.",
+      "escalation": "logistics_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "logistics_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "logistics_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "logistics_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "logistics_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "transport_safety",
+        "condition": "A report involves an accident, dangerous material, unsafe transport, a missing driver or a missing load.",
+        "priority": "human_review",
+        "route": "logistics_staff",
+        "expected_action": "Route to the incident duty officer immediately when safety is at risk. Do not instruct personnel to move cargo or resume the trip."
+      }
+    ]
+  }
+}
