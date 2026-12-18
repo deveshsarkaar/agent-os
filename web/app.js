@@ -219,12 +219,30 @@ async function sendAgentAsk(agentId, text) {
   if (box) box.innerHTML = '<div class="voice-q">' + text + '</div>' +
     '<div class="voice-ans">' + (data.answer || "Kuch jawab nahi mila.") + '</div>' +
     (data.audio_base64 ? '' : '<p class="muted">Awaaz abhi available nahi hai, sirf likha jawab.</p>');
-  if (data.audio_base64) {
+  speakAnswer(data.answer || "", data.audio_base64, data.audio_mime);
+}
+
+function speakAnswer(text, b64, mime) {
+  if (b64) {
     try {
-      const audio = new Audio("data:" + (data.audio_mime || "audio/wav") + ";base64," + data.audio_base64);
-      await audio.play();
-    } catch (err) { /* autoplay blocked: text already shown */ }
+      const audio = new Audio("data:" + (mime || "audio/wav") + ";base64," + b64);
+      audio.play().catch(function () { browserSpeak(text); });
+      return;
+    } catch (err) { /* fall through to the browser voice */ }
   }
+  browserSpeak(text);
+}
+
+function browserSpeak(text) {
+  try {
+    if (!("speechSynthesis" in window) || !text) return;
+    const say = new SpeechSynthesisUtterance(text);
+    say.lang = "hi-IN";
+    say.rate = 0.98;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(say);
+  } catch (err) {}
+}
 }
 
 function listenOnce(agentId) {
