@@ -1,8 +1,6 @@
-"""Aaj ka digest: leads, runs, approvals — tenant scoped, Hinglish text ke saath.
+"""Aaj ka digest: leads, runs, approvals, conversions — tenant scoped.
 
-Conversions honestly 0 rehte hain: Lead model me koi status/converted/won
-field nahi hai aur WorkflowRun me bhi conversion outcome store nahi hota,
-isliye number invent karne ke bajaye note ke saath 0 dikhaya jata hai.
+Conversions asli hain: aaj status_changed_at ke saath won hue leads ka count.
 """
 from __future__ import annotations
 
@@ -16,11 +14,7 @@ from ..db import Base, engine
 from ..leads import Lead
 from ..models import Approval, WorkflowRun
 
-CONVERSIONS_NOTE = (
-    "Conversions abhi count nahi hote: lead me status/converted/won field "
-    "nahi hai aur run me conversion outcome store nahi hota, "
-    "isliye conversions 0 dikhaya hai."
-)
+CONVERSIONS_NOTE = ""
 
 
 def _count_today(db: Session, model: Any, tenant_id: int,
@@ -42,6 +36,12 @@ def build_digest(db: Session, tenant_id: int) -> Dict[str, Any]:
     approvals_created_today = _count_today(db, Approval, tenant_id, start, end)
     # Pending = abhi decision baaki hai, chahe approval kabhi bhi bana ho;
     # ye aaj-bane approvals se alag number hai.
+    conversions_today = int(db.scalar(
+        select(func.count()).select_from(Lead).where(
+            Lead.tenant_id == tenant_id,
+            Lead.status == "won",
+            Lead.status_changed_at >= start,
+            Lead.status_changed_at < end)) or 0)
     approvals_pending = int(db.scalar(
         select(func.count()).select_from(Approval).where(
             Approval.tenant_id == tenant_id,
@@ -49,9 +49,10 @@ def build_digest(db: Session, tenant_id: int) -> Dict[str, Any]:
     text = (
         "Aaj (%s) %d naye leads aaye aur %d workflow runs chale. "
         "Aaj %d approvals bane, aur abhi kul %d approvals pending hain "
-        "jinpar decision lena baaki hai. %s"
+        "jinpar decision lena baaki hai. "
+        "Aaj %d conversions (won leads) hue."
         % (today.isoformat(), leads_today, runs_today,
-           approvals_created_today, approvals_pending, CONVERSIONS_NOTE))
+           approvals_created_today, approvals_pending, conversions_today))
     return {
         "tenant_id": tenant_id,
         "date": today.isoformat(),
@@ -59,7 +60,7 @@ def build_digest(db: Session, tenant_id: int) -> Dict[str, Any]:
         "runs_today": runs_today,
         "approvals_created_today": approvals_created_today,
         "approvals_pending": approvals_pending,
-        "conversions_today": 0,
+        "conversions_today": conversions_today,
         "conversions_note": CONVERSIONS_NOTE,
         "text": text,
     }
