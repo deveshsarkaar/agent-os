@@ -33,8 +33,34 @@ from sqlalchemy.sql import visitors
 
 from .config import settings
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args=connect_args)
+
+def normalize_database_url(url: str) -> str:
+    """Return a SQLAlchemy URL with an explicit driver.
+
+    Hosted Postgres providers hand out ``postgres://`` / ``postgresql://``
+    URLs with no driver; SQLAlchemy would then pick the legacy psycopg2
+    dialect, which is not installed. Pin those to psycopg (v3) instead —
+    install it with ``pip install "psycopg[binary]"`` when moving to
+    Postgres (see docs/POSTGRES_MIGRATION.md). SQLite and already-explicit
+    URLs pass through unchanged.
+    """
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
+def make_engine(url: str):
+    """Create an engine for SQLite (default) or Postgres, same code path."""
+    normalized = normalize_database_url(url)
+    if normalized.startswith("sqlite"):
+        return create_engine(normalized, pool_pre_ping=True,
+                             connect_args={"check_same_thread": False})
+    return create_engine(normalized, pool_pre_ping=True)
+
+
+engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
