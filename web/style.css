@@ -389,3 +389,16 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   .topbar .loc,.topbar .btn.ghost{display:none}
   .zone-pill{font-size:10.5px;padding:5px 10px}
 }
+
+/* fit: allow scroll, no cut cards */
+html,body{min-height:100%;height:auto}
+.app,.main{min-height:100vh;height:auto}
+.shell{padding-bottom:24px}
+.card{min-height:0}
+@media (max-height:760px){
+  .topbar .welcome p{display:none}
+  .shell{padding-top:74px;gap:10px}
+  .card{padding:12px 12px 10px}
+  .kpis .kpi{padding:11px}
+  .big-row b{font-size:28px}
+}
