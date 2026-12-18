@@ -1,0 +1,214 @@
+{
+  "key": "manufacturing",
+  "name": "Manufacturing",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "batch_plans_approved",
+      "label": "Batch plans approved",
+      "formula": "count(manufacturing_batch_plan_approved)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "manufacturing.batch_plan_approved",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A planner approves and records a batch plan for the first time.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "inspections_recorded",
+      "label": "Inspections recorded",
+      "formula": "count(manufacturing_inspection_recorded)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "manufacturing.inspection_recorded",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An inspection record is entered against a batch reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "production",
+      "key": "production",
+      "name": "Production",
+      "agents": [
+        {
+          "id": "manufacturing_production",
+          "name": "Arjun",
+          "role": "Production planning assistant",
+          "skills": [
+            "order sequencing",
+            "capacity checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "quality",
+      "key": "quality",
+      "name": "Quality",
+      "agents": [
+        {
+          "id": "manufacturing_quality",
+          "name": "Nisha",
+          "role": "Quality records assistant",
+          "skills": [
+            "inspection records",
+            "nonconformance routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "procurement",
+      "key": "procurement",
+      "name": "Procurement",
+      "agents": [
+        {
+          "id": "manufacturing_procurement",
+          "name": "Vikram",
+          "role": "Materials coordinator",
+          "skills": [
+            "stock reconciliation",
+            "supplier comparison"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "key": "dispatch",
+      "name": "Dispatch",
+      "agents": [
+        {
+          "id": "manufacturing_dispatch",
+          "name": "Kavya",
+          "role": "Dispatch desk assistant",
+          "skills": [
+            "release verification",
+            "shipment tracking"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {
+          "id": "manufacturing_finance",
+          "name": "Ritu",
+          "role": "Factory invoice coordinator",
+          "skills": [
+            "order reconciliation",
+            "invoice routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "production-plan",
+      "name": "Batch planning",
+      "departments": [
+        "production"
+      ],
+      "trigger": "A confirmed order is ready for scheduling.",
+      "first_message": "Which order reference and requested completion date should I check for the production plan?",
+      "action": "Read the order, capacity and materials; draft a batch plan for a planner to approve.",
+      "escalation": "none"
+    },
+    {
+      "slug": "quality-check",
+      "name": "Inspection recording",
+      "departments": [
+        "quality"
+      ],
+      "trigger": "A completed batch has an inspection result ready to record.",
+      "first_message": "Which batch and inspection reference should I record for the quality team?",
+      "action": "Capture the signed inspection result without interpreting it, and route any defect to quality; do not release the batch.",
+      "escalation": "quality_staff"
+    },
+    {
+      "slug": "dispatch-order",
+      "name": "Dispatch preparation",
+      "departments": [
+        "dispatch"
+      ],
+      "trigger": "A finished order has been released by quality and cleared for dispatch.",
+      "first_message": "Which order is ready for dispatch? I can check its release status and dispatch documents.",
+      "action": "Verify both releases and draft the dispatch record; do not book transport or authorize shipment.",
+      "escalation": "none"
+    },
+    {
+      "slug": "materials-shortfall",
+      "name": "Materials shortage",
+      "departments": [
+        "procurement"
+      ],
+      "trigger": "A planned batch shows materials below the approved requirement.",
+      "first_message": "Which material and planned batch are affected? I can collect the stock and supplier information.",
+      "action": "Verify the stock snapshot and draft a shortage summary for procurement; no purchase orders or material substitutions.",
+      "escalation": "procurement_staff"
+    },
+    {
+      "slug": "invoice-match",
+      "name": "Invoice matching",
+      "departments": [
+        "finance"
+      ],
+      "trigger": "An approved purchase order has a goods receipt and an invoice ready to match.",
+      "first_message": "Which purchase order should I check against the receipt and invoice?",
+      "action": "Compare records and route any mismatch; do not approve payment or change supplier details.",
+      "escalation": "finance_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "manufacturing_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "manufacturing_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "unsafe_equipment",
+        "condition": "Someone reports unsafe equipment, an incident, or a failed inspection tied to a live process.",
+        "priority": "immediate",
+        "route": "manufacturing_safety_staff",
+        "expected_action": "Stop the desk workflow and alert the safety or quality lead immediately. Never operate equipment, bypass controls, or declare a line safe."
+      }
+    ]
+  }
+}

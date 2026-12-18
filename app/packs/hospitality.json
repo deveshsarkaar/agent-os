@@ -1,0 +1,194 @@
+{
+  "key": "hospitality",
+  "name": "Hospitality & Restaurants",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "reservations_confirmed",
+      "label": "Reservations confirmed",
+      "formula": "count(hospitality_reservation_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "hospitality.reservation_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Venue staff confirm a reservation and record its distinct booking reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "guest_cases_closed",
+      "label": "Guest cases closed",
+      "formula": "count(hospitality_guest_case_closed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "hospitality.guest_case_closed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A guest-support case is marked closed with an approved resolution.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "frontdesk",
+      "key": "frontdesk",
+      "name": "Front desk",
+      "agents": [
+        {
+          "id": "hospitality_frontdesk",
+          "name": "Asha",
+          "role": "Guest enquiries assistant",
+          "skills": [
+            "venue information",
+            "arrival coordination"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "scheduling",
+      "key": "scheduling",
+      "name": "Appointments",
+      "agents": [
+        {
+          "id": "hospitality_scheduling",
+          "name": "Kabir",
+          "role": "Reservation desk assistant",
+          "skills": [
+            "availability lookup",
+            "booking handoff"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "key": "kitchen",
+      "name": "Kitchen",
+      "agents": [
+        {
+          "id": "hospitality_kitchen",
+          "name": "Meera",
+          "role": "Kitchen planning assistant",
+          "skills": [
+            "service-volume planning",
+            "staff handoff"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "key": "inventory",
+      "name": "Inventory",
+      "agents": [
+        {
+          "id": "hospitality_inventory",
+          "name": "Neel",
+          "role": "Stock records assistant",
+          "skills": [
+            "stock reconciliation",
+            "reorder preparation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "hospitality_support",
+          "name": "Kavya",
+          "role": "Guest feedback coordinator",
+          "skills": [
+            "complaint intake",
+            "service recovery routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "table-booking",
+      "name": "Reservation enquiry",
+      "departments": [
+        "scheduling",
+        "frontdesk"
+      ],
+      "trigger": "A guest asks about a table reservation.",
+      "first_message": "Which venue, date, time and party size should I check? I can look up availability before anything is confirmed.",
+      "action": "Check the venue calendar and confirm the party size and slot. Route deposits, cancellation charges and final booking to authorized staff.",
+      "escalation": "reservations_staff"
+    },
+    {
+      "slug": "menu-stock",
+      "name": "Prep and stock check",
+      "departments": [
+        "kitchen",
+        "inventory"
+      ],
+      "trigger": "A shift lead asks for a prep plan or reports a stock gap.",
+      "first_message": "Which venue and service shift should I check? I can collect the stock figures for the kitchen lead.",
+      "action": "Compare recorded stock and reservations to draft the prep summary. Do not declare ingredient safety or place a purchase order.",
+      "escalation": "none"
+    },
+    {
+      "slug": "guest-support",
+      "name": "Guest support",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A guest sends routine feedback or asks an administrative question.",
+      "first_message": "Thanks for getting in touch. Which venue were you visiting so I can connect you with the right team?",
+      "action": "Use verified venue information for simple administrative questions. Route complaints privately and never publish feedback or promise compensation.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "hospitality_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "hospitality_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "food_safety",
+        "condition": "Someone reports a food allergy, possible contamination or a food-safety concern.",
+        "priority": "immediate",
+        "route": "hospitality_staff",
+        "expected_action": "Do not make an allergen-free, ingredient or health guarantee. Route immediately to the venue lead; escalate medical emergencies without routine handling."
+      }
+    ]
+  }
+}

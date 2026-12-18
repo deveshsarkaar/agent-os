@@ -1,0 +1,214 @@
+{
+  "key": "ecommerce",
+  "name": "E-commerce",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "order_enquiries_resolved",
+      "label": "Order enquiries resolved",
+      "formula": "count(ecommerce_order_enquiry_resolved)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "ecommerce.order_enquiry_resolved",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A customer order case is marked resolved after its verified status was provided.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "stock_discrepancies_corrected",
+      "label": "Stock discrepancies corrected",
+      "formula": "count(ecommerce_stock_discrepancy_corrected)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "ecommerce.stock_discrepancy_corrected",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A reviewed inventory correction is persisted for a unique stock discrepancy.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "ecommerce_support",
+          "name": "Asha",
+          "role": "Order support assistant",
+          "skills": [
+            "order lookup",
+            "return routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "key": "inventory",
+      "name": "Inventory",
+      "agents": [
+        {
+          "id": "ecommerce_inventory",
+          "name": "Neel",
+          "role": "Catalogue operations assistant",
+          "skills": [
+            "stock checks",
+            "listing discrepancy triage"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "ads",
+      "key": "ads",
+      "name": "Ads",
+      "agents": [
+        {
+          "id": "ecommerce_ads",
+          "name": "Kavya",
+          "role": "Campaign review assistant",
+          "skills": [
+            "consent checks",
+            "message draft review"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "ecommerce_crm",
+          "name": "Arjun",
+          "role": "Customer preferences steward",
+          "skills": [
+            "contact preference records",
+            "duplicate detection"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "ecommerce_billing",
+          "name": "Ritu",
+          "role": "Store billing assistant",
+          "skills": [
+            "receipt lookup",
+            "billing escalation"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "order-support",
+      "name": "Order support",
+      "departments": [
+        "support"
+      ],
+      "trigger": "An order owner asks about delivery status.",
+      "first_message": "What is your order reference? Please do not share card details.",
+      "action": "Verify ownership and cite only tracked order milestones; do not promise an unconfirmed date.",
+      "escalation": "none"
+    },
+    {
+      "slug": "stock-sync",
+      "name": "Stock discrepancy review",
+      "departments": [
+        "inventory"
+      ],
+      "trigger": "The listing count differs from the confirmed inventory count.",
+      "first_message": "Which SKU has different stock figures? I can prepare the discrepancy for inventory review.",
+      "action": "Compare confirmed counts and draft a corrected record for approval; do not publish or promise availability.",
+      "escalation": "inventory_staff"
+    },
+    {
+      "slug": "cart-recovery",
+      "name": "Cart recovery review",
+      "departments": [
+        "ads"
+      ],
+      "trigger": "An abandoned cart qualifies and a valid promotional opt-in is present.",
+      "first_message": "Would you like help finding the items you were looking at? You can opt out of these reminders at any time.",
+      "action": "Recheck the opt-in, current basket and product availability; queue one approved reminder without a discount promise.",
+      "escalation": "none"
+    },
+    {
+      "slug": "contact-opt-out",
+      "name": "Record an opt-out",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "A person opts out of promotional messages.",
+      "first_message": "Understood. I can help record your preference to stop promotional messages.",
+      "action": "Record the verified preference, suppress queued campaigns, and confirm only after the change is saved.",
+      "escalation": "none"
+    },
+    {
+      "slug": "invoice-copy",
+      "name": "Invoice copy request",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "The order owner requests an invoice copy.",
+      "first_message": "I can help locate your invoice. Which order reference should billing verify?",
+      "action": "Route delivery of a copy to billing after identity verification. Never ask for payment credentials.",
+      "escalation": "billing_staff"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "ecommerce_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "ecommerce_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "order_dispute",
+        "condition": "A customer reports a chargeback, suspected fraud, a refund demand or an unsafe product.",
+        "priority": "human_review",
+        "route": "ecommerce_staff",
+        "expected_action": "Stop automated handling and route to a staff member. Do not issue a refund, promise a remedy or request card or bank details."
+      }
+    ]
+  }
+}
