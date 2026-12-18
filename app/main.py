@@ -185,6 +185,8 @@ def create_app() -> FastAPI:
     app.include_router(packs_router)
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
+    from .agents.routes import router as agents_router
+    app.include_router(agents_router)
     from .leads.routes import router as leads_router
     app.include_router(leads_router)
 
