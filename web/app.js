@@ -193,15 +193,28 @@ function openDrawer(agentId) {
   };
 }
 
+function resolveAgentId(value) {
+  const parsed = Number(String(value == null ? "" : value).replace(/\D/g, ""));
+  if (parsed) return parsed;
+  if (state.activeAgent) return state.activeAgent;
+  const first = (state.agents || [])[0];
+  return first ? first.id : null;
+}
+
 async function sendAgentAsk(agentId, text) {
   const box = $("voiceBox");
+  const resolved = resolveAgentId(agentId);
+  if (!resolved) {
+    if (box) box.innerHTML = '<p class="muted">Pehle office mein kisi agent par click kijiye.</p>';
+    return;
+  }
   if (box) box.innerHTML = '<p class="muted">Soch raha hoon\u2026</p>';
   const token = await apiToken();
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
   let res;
   try {
-    res = await fetch("/api/agents/" + Number(agentId) + "/ask", {
+    res = await fetch("/api/agents/" + resolved + "/ask", {
       method: "POST", headers: headers,
       body: JSON.stringify({ text: text, language: "hi" }),
     });
