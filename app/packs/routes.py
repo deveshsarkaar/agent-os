@@ -1,4 +1,4 @@
-"""GET /api/packs — industry pack catalogue, auth required."""
+"""GET /api/packs — industry pack catalogue (demo-readable in demo mode)."""
 from __future__ import annotations
 
 from typing import Any, Dict
@@ -6,14 +6,14 @@ from typing import Any, Dict
 from fastapi import APIRouter, Depends, HTTPException
 
 from ..models import User
-from ..security import current_user
+from ..security import current_user, demo_read_tenant_id
 from . import PackError, list_packs, load_pack
 
 router = APIRouter(prefix="/api/packs", tags=["packs"])
 
 
 @router.get("")
-def packs(user: User = Depends(current_user)) -> Dict[str, Any]:
+def packs(tenant_id: int = Depends(demo_read_tenant_id)) -> Dict[str, Any]:
     rows = []
     for key in list_packs():
         pack = load_pack(key)

@@ -24,7 +24,12 @@ def seed(tenant_id, name, phone):
 
 
 def test_leads_requires_auth(client):
-    assert client.get("/api/leads").status_code == 401
+    from app.config import settings
+    object.__setattr__(settings, "demo_mode", False)
+    try:
+        assert client.get("/api/leads").status_code == 401
+    finally:
+        object.__setattr__(settings, "demo_mode", True)
 
 
 def test_leads_only_own_tenant_newest_first(client):

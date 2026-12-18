@@ -6,14 +6,14 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import Base, engine, get_db
-from ..models import Tenant, User, WorkflowRun
-from ..security import current_user, resolve_tenant
+from ..models import Tenant, WorkflowRun
+from ..security import demo_read_tenant_id
 from ..orchestrator import enqueue
 from ..workflows import lead_response
 from . import Lead
@@ -75,11 +75,9 @@ def create_lead(req: LeadRequest, db: Session = Depends(get_db)) -> Dict[str, An
 
 @router.get("")
 def list_leads(limit: int = Query(default=50, ge=1, le=200),
-               user: User = Depends(current_user),
-               x_tenant_id: str = Header(default=""),
+               tenant_id: int = Depends(demo_read_tenant_id),
                db: Session = Depends(get_db)) -> Dict[str, Any]:
-    """Own tenant's leads only, newest first."""
-    tenant_id = resolve_tenant(user, db, x_tenant_id)
+    """Own tenant's leads only, newest first (demo tenant in demo mode)."""
     Base.metadata.create_all(bind=engine, tables=[Lead.__table__])
     rows = db.scalars(select(Lead).where(Lead.tenant_id == tenant_id)
                       .order_by(Lead.id.desc()).limit(limit)).all()

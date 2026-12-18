@@ -128,30 +128,54 @@ def _agent_tools(db: Session, tenant_id: int, agent_id: int) -> list:
     return sorted({"%s (%s)" % (name, action) for name, action in rows})
 
 
+_ROLE_WORDS = ("kaam", "role", "skill", "kya karte", "kya karta", "kya karti",
+               "job", "responsibility", "zimmedari", "department", "kaun ho",
+               "parichay", "intro", "expertise", "specialist")
+_NUMBER_WORDS = ("lead", "run", "approval", "number", "count", "kitne", "kitna",
+                 "aaj", "haal", "status", "report", "pending", "data", "batao")
+
+
 def _honest_answer(db: Session, tenant_id: int, agent: Agent, question: str) -> str:
-    """Short Hinglish answer built only from real tenant rows — no invention."""
-    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0,
-                                               microsecond=0)
-    leads = _today_count(db, Lead, tenant_id, today)
-    runs = _today_count(db, WorkflowRun, tenant_id, today)
-    approvals = _today_count(db, Approval, tenant_id, today)
-    pending = int(db.scalar(select(func.count()).select_from(Approval).where(
-        Approval.tenant_id == tenant_id, Approval.status == "pending")) or 0)
-    tools = _agent_tools(db, tenant_id, agent.id)
+    """Short Hinglish answer to the question actually asked, from real rows.
+
+    Role/kaam sawaal -> role + skills (+ tools). Numbers sawaal -> aaj ke
+    counts. Dono -> dono. Kuch invent nahi hota; data na ho to saaf bolta hai.
+    """
+    q = (question or "").lower()
+    wants_role = any(word in q for word in _ROLE_WORDS)
+    wants_numbers = any(word in q for word in _NUMBER_WORDS)
+    if not wants_role and not wants_numbers:
+        wants_numbers = True
     role = agent.role or "specialist"
-    intro = "Main %s hoon, %s department me %s." % (agent.name, agent.department, role)
-    if not leads and not runs and not approvals and not pending:
-        return (intro + " Sach ye hai ki aaj ka koi data nahi hai — aaj 0 leads, "
-                "0 runs aur 0 approvals aaye hain, isliye isse zyada main kuch "
-                "invent nahi karunga.")
-    parts = [intro,
-             "Aaj ke asli numbers: %d leads, %d runs, %d approvals "
-             "(%d abhi pending)." % (leads, runs, approvals, pending)]
-    if tools:
-        parts.append("Mere paas ye tools hain: %s." % ", ".join(tools[:5]))
-    else:
-        parts.append("Mere naam koi tool permission nahi hai, ye bhi saaf bol raha hoon.")
+    parts = ["Main %s hoon, %s department me %s." % (agent.name, agent.department, role)]
+    if wants_role:
+        skills = [x.strip() for x in (agent.skills or "").split(",") if x.strip()]
+        if skills:
+            parts.append("Mera kaam aur skills: %s." % ", ".join(skills))
+        else:
+            parts.append("Meri skills record me nahi hain, ye saaf bol raha hoon.")
+        tools = _agent_tools(db, tenant_id, agent.id)
+        if tools:
+            parts.append("Mere paas ye tools hain: %s." % ", ".join(tools[:5]))
+        else:
+            parts.append("Mere naam koi tool permission nahi hai.")
+    if wants_numbers:
+        today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0,
+                                                   microsecond=0)
+        leads = _today_count(db, Lead, tenant_id, today)
+        runs = _today_count(db, WorkflowRun, tenant_id, today)
+        approvals = _today_count(db, Approval, tenant_id, today)
+        pending = int(db.scalar(select(func.count()).select_from(Approval).where(
+            Approval.tenant_id == tenant_id, Approval.status == "pending")) or 0)
+        if not leads and not runs and not approvals and not pending:
+            parts.append("Numbers ki baat karein to sach ye hai ki aaj ka koi "
+                         "data nahi hai — aaj 0 leads, 0 runs aur 0 approvals "
+                         "aaye hain, isliye main kuch invent nahi karunga.")
+        else:
+            parts.append("Aaj ke asli numbers: %d leads, %d runs, %d approvals "
+                         "(%d abhi pending)." % (leads, runs, approvals, pending))
     return " ".join(parts)
+
 
 @router.post("/{meeting_id}/ask")
 def ask(meeting_id: int, req: AskAgent, tenant_id: int = Depends(_tenant),
