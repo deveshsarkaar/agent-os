@@ -224,6 +224,9 @@ def create_app() -> FastAPI:
         db.commit()
         return {"token": issue_token(user.id), "tenant_id": tenant.id}
 
+    from .connectors.webhook import router as whatsapp_webhook_router
+    app.include_router(whatsapp_webhook_router)
+
     @app.post("/api/auth/login")
     def login(req: LoginRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
         user = db.scalar(select(User).where(User.email == req.email))
