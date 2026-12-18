@@ -21,7 +21,7 @@ from .config import settings
 from .decisions.engine import DecisionEngine, DecisionValidationError
 from .decisions.policies import DEFAULT_POLICIES
 from .decisions.store import DecisionMetric, DecisionPolicy
-from .db import SessionLocal, get_db, init_db
+from .db import SessionLocal, engine, get_db, init_db
 from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskRun, Tenant,
                      User, WorkflowRun, utcnow)
 from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail, request_approval
@@ -162,6 +162,8 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         seed_taxonomy(db)
         ensure_demo(db)
+        from .migrations.lead_status import apply as apply_lead_status
+        apply_lead_status(engine)
         from .demo.seed import seed_demo
         seed_demo(db)
     from .workflows import lead_response, missed_call
