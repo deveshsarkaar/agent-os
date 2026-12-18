@@ -58,28 +58,29 @@
     </header>
 
     <main class="shell">
-      <section class="stage">
+      <section class="hero">
         <div class="office-card">
           <div class="office-head">
             <h1>Your office</h1>
-            <span class="hint">Tap an agent to see the work</span>
+            <span class="hint">Tap any person, desk or cabin to open that agent</span>
+            <button id="fsBtn" class="fs" type="button" title="Full screen">&#9974;</button>
           </div>
           <div class="office-canvas">
             <canvas id="office3d"></canvas>
             <div id="bubbles" class="bubbles"></div>
           </div>
         </div>
+      </section>
 
-        <aside class="side">
-          <div class="panel">
-            <h2>Live leads</h2>
-            <div id="leads" class="list"><p class="muted">No leads yet.</p></div>
-          </div>
-          <div class="panel">
-            <h2>Waiting for you</h2>
-            <div id="approvals" class="list"><p class="muted">Nothing waiting.</p></div>
-          </div>
-        </aside>
+      <section class="panels">
+        <div class="panel wide">
+          <div class="panel-head"><h2>Live Leads</h2><span class="pill">Auto-refresh</span></div>
+          <div id="leads" class="list"><p class="muted">No leads yet.</p></div>
+        </div>
+        <div class="panel wide">
+          <div class="panel-head"><h2>Waiting for you</h2><span id="approvalCount" class="pill">0</span></div>
+          <div id="approvals" class="list"><p class="muted">Nothing waiting.</p></div>
+        </div>
       </section>
 
       <section class="kpis">
