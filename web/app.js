@@ -66,6 +66,12 @@ function renderFloor() {
 }
 
 function openDrawer(agentId) {
+  const drawerEl = $("drawer");
+  if (state.activeAgent === agentId && drawerEl && !drawerEl.classList.contains("hidden")) {
+    drawerEl.classList.add("hidden");
+    state.activeAgent = null;
+    return;
+  }
   const agent = state.agents.find((a) => a.id === agentId);
   if (!agent) return;
   state.activeAgent = agentId;
@@ -317,7 +323,9 @@ async function boot() {
   $("run").onclick = runAgents;
   $("add").onclick = () => $("modal").classList.remove("hidden");
   $("cancelModal").onclick = () => $("modal").classList.add("hidden");
-  $("closeDrawer").onclick = () => $("drawer").classList.add("hidden");
+  $("closeDrawer").onclick = () => { $("drawer").classList.add("hidden"); state.activeAgent = null; };
+  const drawerBg = $("drawer");
+  if (drawerBg) drawerBg.addEventListener("click", (ev) => { if (ev.target === drawerBg) { drawerBg.classList.add("hidden"); state.activeAgent = null; } });
   $("dept").onchange = fillRoles;
   $("agentForm").onsubmit = submitAgent;
 }
