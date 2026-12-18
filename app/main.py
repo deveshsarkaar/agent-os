@@ -181,6 +181,8 @@ def create_app() -> FastAPI:
         app.state.voice_available = False
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
+    from .visits.routes import router as visits_router
+    app.include_router(visits_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
