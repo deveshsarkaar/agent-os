@@ -1,0 +1,225 @@
+{
+  "key": "media_entertainment",
+  "name": "Media & Entertainment",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "research",
+      "key": "research",
+      "name": "Research",
+      "agents": [
+        {
+          "id": "media_entertainment_research",
+          "name": "Riya",
+          "role": "Editorial researcher",
+          "skills": [
+            "source checking",
+            "brief preparation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "key": "content",
+      "name": "Content",
+      "agents": [
+        {
+          "id": "media_entertainment_content",
+          "name": "Kabir",
+          "role": "Production coordinator",
+          "skills": [
+            "editorial scheduling",
+            "release checklist"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "key": "design",
+      "name": "Design",
+      "agents": [
+        {
+          "id": "media_entertainment_design",
+          "name": "Diya",
+          "role": "Visual asset coordinator",
+          "skills": [
+            "asset review",
+            "rights tracking"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "id": "media_entertainment_outreach",
+          "name": "Arjun",
+          "role": "Sponsorship coordinator",
+          "skills": [
+            "sponsor intake",
+            "proposal drafting"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "seo",
+      "key": "seo",
+      "name": "SEO",
+      "agents": [
+        {
+          "id": "media_entertainment_seo",
+          "name": "Neha",
+          "role": "Metadata coordinator",
+          "skills": [
+            "metadata drafting",
+            "catalogue records"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "episode-pipeline",
+      "name": "Prepare an episode for review",
+      "departments": [
+        "research",
+        "content",
+        "design"
+      ],
+      "trigger": "A producer opens an episode brief or requests release review.",
+      "first_message": "Which episode brief and release window should the production team review?",
+      "action": "Prepare script and asset review, verify source notes and clearances, and send to the producer. Do not publish before editorial and rights approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "sponsor-outreach",
+      "name": "Draft sponsorship outreach",
+      "departments": [
+        "outreach"
+      ],
+      "trigger": "An approved sponsor prospect is ready for first contact.",
+      "first_message": "Which sponsor and approved campaign brief should I use for the outreach draft?",
+      "action": "Prepare a draft from verified audience figures and the approved brief. Do not send without approval or promise audience size, exclusivity or rates.",
+      "escalation": "none"
+    },
+    {
+      "slug": "metadata-review",
+      "name": "Review release metadata",
+      "departments": [
+        "seo",
+        "content"
+      ],
+      "trigger": "An approved release needs a title, description or credits.",
+      "first_message": "Which release needs metadata review? Please share its internal reference.",
+      "action": "Draft metadata from the production record. Verify credits and references before requesting editor approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "rights-clearance",
+      "name": "Route a rights or consent concern",
+      "departments": [
+        "design"
+      ],
+      "trigger": "An asset has unclear licensing, attribution, performer consent or a takedown request.",
+      "first_message": "I will pass this to the rights team. Which release or asset reference should they review?",
+      "action": "Pause the affected release and send the internal asset reference to rights staff. Do not decide ownership, admit liability or republish.",
+      "escalation": "media_entertainment_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "episodes_published",
+      "label": "Episodes published",
+      "formula": "count(media_entertainment_episode_published)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "media_entertainment.episode_published",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A producer records an approved public release and its distinct episode publication ID.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "sponsor_messages_sent",
+      "label": "Sponsor messages sent",
+      "formula": "count(media_entertainment_sponsor_message_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "media_entertainment.sponsor_message_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A provider accepts an approved sponsor message and its distinct send reference is recorded.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "media_entertainment_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "media_entertainment_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "media_entertainment_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "media_entertainment_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "rights_or_consent",
+        "condition": "A person disputes a right, requests a takedown or reports missing participant consent.",
+        "priority": "human_review",
+        "route": "media_entertainment_staff",
+        "expected_action": "Pause release or outreach and route to editorial rights staff. Do not interpret licenses or remove, release or reuse content automatically."
+      }
+    ]
+  }
+}

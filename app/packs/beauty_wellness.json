@@ -1,0 +1,207 @@
+{
+  "key": "beauty_wellness",
+  "name": "Beauty, Wellness & Fitness",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "frontdesk",
+      "key": "frontdesk",
+      "name": "Front desk",
+      "agents": [
+        {
+          "id": "beauty_wellness_frontdesk",
+          "name": "Ananya",
+          "role": "Guest services coordinator",
+          "skills": [
+            "service enquiries",
+            "consent checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "scheduling",
+      "key": "scheduling",
+      "name": "Scheduling",
+      "agents": [
+        {
+          "id": "beauty_wellness_scheduling",
+          "name": "Kabir",
+          "role": "Appointment coordinator",
+          "skills": [
+            "calendar verification",
+            "booking requests"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "key": "followup",
+      "name": "Follow-up",
+      "agents": [
+        {
+          "id": "beauty_wellness_followup",
+          "name": "Isha",
+          "role": "Membership follow-up coordinator",
+          "skills": [
+            "renewal checks",
+            "reminder drafting"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "beauty_wellness_billing",
+          "name": "Ritu",
+          "role": "Membership billing coordinator",
+          "skills": [
+            "invoice status",
+            "dispute routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "slot-booking",
+      "name": "Prepare an appointment booking",
+      "departments": [
+        "scheduling",
+        "frontdesk"
+      ],
+      "trigger": "A guest asks to book a salon, spa or fitness appointment.",
+      "first_message": "Which service, location and preferred day should we check?",
+      "action": "Confirm availability and the guest’s choice; route any fee or booking commitment for approval before booking. Confirm only a recorded reservation.",
+      "escalation": "none"
+    },
+    {
+      "slug": "membership-renewal",
+      "name": "Prepare a membership renewal",
+      "departments": [
+        "followup",
+        "billing"
+      ],
+      "trigger": "The membership record shows a renewal is approaching, or a member asks to renew.",
+      "first_message": "Would you like the membership team to check the renewal options for your account?",
+      "action": "Verify account, renewal record and contact consent. Draft the reminder for approval; do not renew, extend, charge or quote terms automatically.",
+      "escalation": "none"
+    },
+    {
+      "slug": "membership-invoice",
+      "name": "Check a membership invoice",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A verified member asks about an existing invoice.",
+      "first_message": "Which invoice reference would you like the billing team to check? Please do not send any payment details here.",
+      "action": "Draft a response using only the verified ledger. Route billing disputes, price changes and refunds to the billing owner.",
+      "escalation": "none"
+    },
+    {
+      "slug": "health-or-reaction-handoff",
+      "name": "Route a health concern or adverse reaction",
+      "departments": [
+        "frontdesk"
+      ],
+      "trigger": "A guest asks whether a service is medically safe or reports an injury or reaction.",
+      "first_message": "I cannot tell you whether a service is medically safe. If you need urgent help, contact local emergency services now.",
+      "action": "Stop routine booking and notify qualified staff. For urgent symptoms or injury, direct the guest to emergency services; do not diagnose, prescribe or clear the service.",
+      "escalation": "beauty_wellness_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "appointments_confirmed",
+      "label": "Appointments confirmed",
+      "formula": "count(beauty_wellness_appointment_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "beauty_wellness.appointment_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Scheduling records a confirmed reservation ID, not a slot offer or provisional hold.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "renewals_recorded",
+      "label": "Membership renewals recorded",
+      "formula": "count(beauty_wellness_membership_renewal_recorded)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "beauty_wellness.membership_renewal_recorded",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Staff records a completed, authorised membership renewal ID.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "beauty_wellness_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "beauty_wellness_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "beauty_wellness_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "beauty_wellness_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "adverse_reaction",
+        "condition": "A guest reports an injury or an adverse reaction during or after a service.",
+        "priority": "immediate",
+        "route": "beauty_wellness_staff",
+        "expected_action": "Stop routine handling, alert staff and direct urgent symptoms to emergency services. Give no medical advice and do not clear the guest to continue."
+      }
+    ]
+  }
+}

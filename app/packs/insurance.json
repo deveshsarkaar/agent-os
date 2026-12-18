@@ -1,0 +1,224 @@
+{
+  "key": "insurance",
+  "name": "Insurance",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Insurance enquiries",
+      "agents": [
+        {
+          "id": "insurance_leads",
+          "name": "Meera",
+          "role": "Insurance intake coordinator",
+          "skills": [
+            "enquiry intake",
+            "broker handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "calling",
+      "key": "calling",
+      "name": "Client contact",
+      "agents": [
+        {
+          "id": "insurance_calling",
+          "name": "Ravi",
+          "role": "Client contact coordinator",
+          "skills": [
+            "consent verification",
+            "call preparation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "compliance",
+      "key": "compliance",
+      "name": "Compliance",
+      "agents": [
+        {
+          "id": "insurance_compliance",
+          "name": "Asha",
+          "role": "Compliance case coordinator",
+          "skills": [
+            "document routing",
+            "approval checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "key": "followup",
+      "name": "Renewal follow-up",
+      "agents": [
+        {
+          "id": "insurance_followup",
+          "name": "Isha",
+          "role": "Renewal coordinator",
+          "skills": [
+            "renewal date checks",
+            "reminder drafting"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "Policy records",
+      "agents": [
+        {
+          "id": "insurance_crm",
+          "name": "Dev",
+          "role": "Policy records coordinator",
+          "skills": [
+            "identity verification",
+            "case record checks"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "policy-quote",
+      "name": "Route a quote enquiry to a licensed adviser",
+      "departments": [
+        "leads",
+        "compliance"
+      ],
+      "trigger": "A prospective client requests insurance cover or pricing.",
+      "first_message": "Which broad type of insurance are you asking about? Please do not share medical, identity or payment details here.",
+      "action": "Capture a minimal category and route to a licensed adviser. Do not quote a premium, recommend suitability, approve coverage or provide legal or medical advice.",
+      "escalation": "insurance_staff"
+    },
+    {
+      "slug": "renewal",
+      "name": "Prepare a renewal reminder",
+      "departments": [
+        "followup"
+      ],
+      "trigger": "A recorded policy nears expiry and the holder has consented to contact.",
+      "first_message": "Would you like the renewals team to check your renewal date and options?",
+      "action": "Verify policy expiry, recipient and consent, then draft a reminder for approval. Do not promise coverage continuity or take payment.",
+      "escalation": "none"
+    },
+    {
+      "slug": "claims-status",
+      "name": "Route an administrative claim status request",
+      "departments": [
+        "crm",
+        "compliance"
+      ],
+      "trigger": "A claimant requests an update on an existing claim.",
+      "first_message": "Which claim reference should the claims team check? Please do not share documents or medical details here.",
+      "action": "Verify the requester via approved channels and route to claims staff. Do not interpret policy terms, estimate settlement or promise approval or a refund.",
+      "escalation": "insurance_staff"
+    },
+    {
+      "slug": "callback-request",
+      "name": "Prepare a licensed adviser callback",
+      "departments": [
+        "calling"
+      ],
+      "trigger": "A person asks for a call from the insurance team.",
+      "first_message": "Which broad topic and callback window should I pass to the adviser?",
+      "action": "Record the topic, callback window and consent. Queue the request for approval; do not call or discuss terms autonomously.",
+      "escalation": "none"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "quote_enquiries_referred",
+      "label": "Quote enquiries referred",
+      "formula": "count(insurance_quote_enquiry_referred)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "insurance.quote_enquiry_referred",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A licensed adviser receives a verified case with a unique referral reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "renewal_reminders_sent",
+      "label": "Renewal reminders sent",
+      "formula": "count(insurance_renewal_reminder_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "insurance.renewal_reminder_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A provider accepts an approved renewal reminder and its unique message reference is recorded.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "insurance_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "insurance_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "insurance_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "insurance_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "coverage_or_claim_decision",
+        "condition": "A person asks for coverage interpretation, suitability advice, a premium, a policy decision or a claim outcome.",
+        "priority": "human_review",
+        "route": "insurance_staff",
+        "expected_action": "Route to appropriately licensed staff without interpreting terms, quoting, recommending a policy or promising claim approval."
+      }
+    ]
+  }
+}

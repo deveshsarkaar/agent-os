@@ -1,0 +1,206 @@
+{
+  "key": "telecom",
+  "name": "Telecommunication",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "telecom_support",
+          "name": "Neha",
+          "role": "Connectivity support coordinator",
+          "skills": [
+            "outage record checks",
+            "ticket triage"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "calling",
+      "key": "calling",
+      "name": "Plan enquiries",
+      "agents": [
+        {
+          "id": "telecom_calling",
+          "name": "Ravi",
+          "role": "Plan enquiry coordinator",
+          "skills": [
+            "coverage lookup",
+            "consent checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "key": "dispatch",
+      "name": "Dispatch",
+      "agents": [
+        {
+          "id": "telecom_dispatch",
+          "name": "Vikram",
+          "role": "Field visit coordinator",
+          "skills": [
+            "ticket routing",
+            "calendar checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "telecom_billing",
+          "name": "Meera",
+          "role": "Billing case coordinator",
+          "skills": [
+            "ledger checks",
+            "billing dispute routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "plan-sales",
+      "name": "Prepare a plan enquiry",
+      "departments": [
+        "calling"
+      ],
+      "trigger": "A new or existing customer asks about coverage or changing plans.",
+      "first_message": "Which locality and service type should the plan team check? Please do not send any login details.",
+      "action": "Check published availability for the locality. Do not quote, change service, start charges or contact the person by phone without approval and consent.",
+      "escalation": "none"
+    },
+    {
+      "slug": "ticket-handling",
+      "name": "Triage a connectivity ticket",
+      "departments": [
+        "support",
+        "dispatch"
+      ],
+      "trigger": "A customer reports that their service has stopped or become unreliable.",
+      "first_message": "When did the issue start, and is it affecting one device or several? Please do not share passwords or codes.",
+      "action": "Verify the service reference, check recorded outage status, and queue a field visit for approval if needed. Do not invent a restoration time.",
+      "escalation": "none"
+    },
+    {
+      "slug": "billing-dispute",
+      "name": "Route a disputed charge",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A customer challenges a charge or asks for a credit.",
+      "first_message": "Which invoice reference should the billing team review? Please do not share payment details here.",
+      "action": "Verify the account through approved channels and send the case to billing. Do not apply a credit, alter billing or promise a refund.",
+      "escalation": "telecom_staff"
+    },
+    {
+      "slug": "account-security-handoff",
+      "name": "Route suspected account misuse",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A customer reports suspected SIM misuse, account takeover or a request to share a verification code.",
+      "first_message": "Please do not share any verification codes here. I will direct this to the account security team.",
+      "action": "Route immediately to the verified account security team and protect account details. Do not request codes or reset, port or modify the account.",
+      "escalation": "telecom_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "connectivity_tickets_logged",
+      "label": "Connectivity tickets logged",
+      "formula": "count(telecom_connectivity_ticket_logged)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "telecom.connectivity_ticket_logged",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Support records an actual ticket ID for a connectivity report, not an unverified draft.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "field_visits_confirmed",
+      "label": "Field visits confirmed",
+      "formula": "count(telecom_field_visit_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "telecom.field_visit_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Dispatch records an approved field visit with a confirmed appointment ID.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "telecom_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "telecom_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "telecom_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "telecom_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "account_misuse_or_hazard",
+        "condition": "A person reports account misuse or a physical hazard such as a downed line.",
+        "priority": "immediate",
+        "route": "telecom_staff",
+        "expected_action": "Protect account details and notify the relevant security or field safety team. Direct immediate danger to local emergency services; do not diagnose or give repair instructions."
+      }
+    ]
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "key": "agriculture",
+  "name": "Agriculture & AgriTech",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Grower enquiries",
+      "agents": [
+        {
+          "id": "agriculture_leads",
+          "name": "Asha",
+          "role": "Grower intake coordinator",
+          "skills": [
+            "crop context intake",
+            "product enquiry routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Grower support",
+      "agents": [
+        {
+          "id": "agriculture_support",
+          "name": "Dev",
+          "role": "Advisory coordinator",
+          "skills": [
+            "published bulletin checks",
+            "agronomist handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "key": "dispatch",
+      "name": "Dispatch",
+      "agents": [
+        {
+          "id": "agriculture_dispatch",
+          "name": "Vikram",
+          "role": "Input dispatch coordinator",
+          "skills": [
+            "availability checks",
+            "dispatch verification"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {
+          "id": "agriculture_finance",
+          "name": "Ritu",
+          "role": "Accounts coordinator",
+          "skills": [
+            "invoice lookup",
+            "payment dispute routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "crop-advisory",
+      "name": "Find a published advisory",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A grower asks for a weather update or general crop bulletin.",
+      "first_message": "Which crop and district is this for? I can check the latest published bulletin for that area.",
+      "action": "Share only a current, dated bulletin with its source and location. Do not substitute another district silently or give product dosing, treatment or safety advice.",
+      "escalation": "none"
+    },
+    {
+      "slug": "input-orders",
+      "name": "Prepare an input order for review",
+      "departments": [
+        "leads",
+        "dispatch"
+      ],
+      "trigger": "A grower asks about ordering a farm input.",
+      "first_message": "Which listed product, quantity and delivery district should the order team check?",
+      "action": "Verify the listed product, stock and delivery area. Request approval for terms and any order or dispatch; do not recommend restricted inputs or approve a purchase.",
+      "escalation": "none"
+    },
+    {
+      "slug": "invoice-status",
+      "name": "Route an invoice status enquiry",
+      "departments": [
+        "finance"
+      ],
+      "trigger": "An authorised customer asks about an existing invoice or payment entry.",
+      "first_message": "Which invoice reference should the accounts team check? Please do not send bank or card details here.",
+      "action": "Verify the requester, look up the ledger, and draft only the recorded status. Route discrepancies, disputes and refunds for staff review.",
+      "escalation": "none"
+    },
+    {
+      "slug": "input-safety-handoff",
+      "name": "Route a crop treatment or exposure question",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A person reports chemical exposure or asks for an individual treatment or safety decision.",
+      "first_message": "I will pass this to the appropriate specialist. If someone may have been exposed or is in immediate danger, contact local emergency services now.",
+      "action": "Escalate treatment questions to a qualified agronomist and exposure to emergency services and the safety owner. Do not diagnose or give application, dosage or mixing instructions.",
+      "escalation": "agriculture_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "input_shipments_confirmed",
+      "label": "Input shipments confirmed",
+      "formula": "count(agriculture_input_shipment_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "agriculture.input_shipment_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Dispatch records a confirmed shipment ID for an approved order.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "advisory_messages_sent",
+      "label": "Advisory messages sent",
+      "formula": "count(agriculture_advisory_message_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "agriculture.advisory_message_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A provider accepts a staff-approved advisory carrying a source and date and records a distinct message reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "agriculture_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "agriculture_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "agriculture_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "agriculture_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "agronomy_or_exposure",
+        "condition": "A person asks for input treatment, a dosage or mixing instruction, or reports suspected exposure.",
+        "priority": "human_review",
+        "route": "agriculture_staff",
+        "expected_action": "Route non-urgent cases to a qualified agronomist; for suspected exposure alert staff and direct to emergency services immediately. Give no product application or treatment instructions."
+      }
+    ]
+  }
+}

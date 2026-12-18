@@ -1,0 +1,224 @@
+{
+  "key": "fmcg",
+  "name": "FMCG & Food Brands",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "production",
+      "key": "production",
+      "name": "Production",
+      "agents": [
+        {
+          "id": "fmcg_production",
+          "name": "Nikhil",
+          "role": "Production planner",
+          "skills": [
+            "batch planning",
+            "production record checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "quality",
+      "key": "quality",
+      "name": "Quality",
+      "agents": [
+        {
+          "id": "fmcg_quality",
+          "name": "Kavya",
+          "role": "Quality intake coordinator",
+          "skills": [
+            "lot traceability",
+            "complaint triage"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "key": "dispatch",
+      "name": "Dispatch",
+      "agents": [
+        {
+          "id": "fmcg_dispatch",
+          "name": "Arjun",
+          "role": "Dispatch coordinator",
+          "skills": [
+            "stock checks",
+            "dispatch records"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "ads",
+      "key": "ads",
+      "name": "Brand marketing",
+      "agents": [
+        {
+          "id": "fmcg_ads",
+          "name": "Meera",
+          "role": "Brand campaign coordinator",
+          "skills": [
+            "draft review",
+            "claim checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "Distributor desk",
+      "agents": [
+        {
+          "id": "fmcg_crm",
+          "name": "Isha",
+          "role": "Distributor coordinator",
+          "skills": [
+            "order intake",
+            "account verification"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "distributor-orders",
+      "name": "Prepare a distributor order",
+      "departments": [
+        "dispatch",
+        "crm"
+      ],
+      "trigger": "A distributor submits a proposed order.",
+      "first_message": "Which account reference, product codes and quantities should we check?",
+      "action": "Verify the account and stock, then prepare the order for staff approval. Do not confirm stock allocation, quote terms or submit the order before approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "brand-campaign",
+      "name": "Prepare a brand campaign",
+      "departments": [
+        "ads"
+      ],
+      "trigger": "The brand team requests a campaign for an approved product.",
+      "first_message": "Which product and campaign brief should the brand team review?",
+      "action": "Draft from approved product facts, avoiding unverified health or performance claims. Route spend, publication and proposed claims for staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "batch-record-review",
+      "name": "Review a production batch record",
+      "departments": [
+        "production",
+        "quality"
+      ],
+      "trigger": "A production lead submits a batch record for verification.",
+      "first_message": "Which batch reference and production date need review?",
+      "action": "Check the record against the lot register, flag gaps for the quality owner, and do not release, relabel or certify a batch.",
+      "escalation": "none"
+    },
+    {
+      "slug": "food-safety-complaint",
+      "name": "Route a food safety complaint",
+      "departments": [
+        "quality"
+      ],
+      "trigger": "A customer reports illness, an allergen problem, a foreign object or possible contamination.",
+      "first_message": "I will alert the quality team. If anyone needs urgent medical help, contact local emergency services now.",
+      "action": "Immediately route to the quality lead using the minimum relevant facts. Do not diagnose, give disposal or treatment advice, or claim a recall has started.",
+      "escalation": "fmcg_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "distributor_orders_confirmed",
+      "label": "Distributor orders confirmed",
+      "formula": "count(fmcg_distributor_order_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "fmcg.distributor_order_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Staff records a confirmed distributor order ID, not a draft or quote.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "quality_cases_routed",
+      "label": "Quality cases routed",
+      "formula": "count(fmcg_quality_case_routed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "fmcg.quality_case_routed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A confirmed handoff to the quality team records a distinct case ID.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or an immediate threat to safety.",
+        "priority": "immediate",
+        "route": "fmcg_staff",
+        "expected_action": "Stop routine activity, alert authorised staff and direct the person to local emergency services when appropriate; do not tell them to wait."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person requests a price, quote, discount, commitment, approval or refund.",
+        "priority": "human_review",
+        "route": "fmcg_staff",
+        "expected_action": "Route to authorised staff. Do not quote, negotiate, approve, commit, charge, credit or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "fmcg_staff",
+        "expected_action": "Do not answer or interpret the question. Refer to qualified staff without requesting sensitive details in chat."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports suspected fraud, a dispute, a refund demand, a court issue or police matter.",
+        "priority": "human_review",
+        "route": "fmcg_staff",
+        "expected_action": "Route to authorised staff without disclosing protected records, interpreting an obligation or settling the matter."
+      },
+      {
+        "key": "food_safety",
+        "condition": "A person reports illness, allergen exposure, contamination or an unsafe product.",
+        "priority": "immediate",
+        "route": "fmcg_staff",
+        "expected_action": "Alert the quality owner immediately and direct the person to local emergency services when needed. Do not give medical advice or promise a recall."
+      }
+    ]
+  }
+}
