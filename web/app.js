@@ -243,7 +243,6 @@ function browserSpeak(text) {
     window.speechSynthesis.speak(say);
   } catch (err) {}
 }
-}
 
 function listenOnce(agentId) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
