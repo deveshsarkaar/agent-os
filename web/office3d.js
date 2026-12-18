@@ -619,6 +619,39 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
   for (let i = -3; i <= 3; i++) walkTargets.push(new THREE.Vector3(i * 2.2, 0, -2.1));
   for (let i = -3; i <= 3; i++) walkTargets.push(new THREE.Vector3(i * 2.2, 0, 2.1));
 
+
+  // ---------- roaming staff: people walking the floor, chai round every cycle ----------
+  function trayMesh() {
+    const g = new THREE.Group();
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, 0.24), metalDark());
+    tray.position.set(0, 0.02, 0.26);
+    g.add(tray);
+    for (let i = 0; i < 3; i++) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.06, 10), white());
+      cup.position.set(-0.1 + i * 0.1, 0.06, 0.26);
+      g.add(cup);
+    }
+    return g;
+  }
+
+  const roaming = [];
+  const ROUTE = [[-4.6, -1.7], [-1.5, -1.7], [1.5, -1.7], [4.6, -1.7], [4.6, 1.7], [1.5, 1.7], [-1.5, 1.7], [-4.6, 1.7]];
+  function addRoamer(seed, tray, speed) {
+    const person = makePerson(seed, false);
+    person.userData.phase = Math.random() * 6.28;
+    if (tray) person.add(trayMesh());
+    person.userData.route = ROUTE.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); });
+    person.userData.i = Math.floor(Math.random() * ROUTE.length);
+    person.userData.speed = speed;
+    person.userData.pauseUntil = 0;
+    person.position.copy(person.userData.route[person.userData.i]);
+    scene.add(person);
+    roaming.push(person);
+    return person;
+  }
+  addRoamer(3, true, 0.62);
+  addRoamer(6, false, 0.85);
+
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
@@ -628,19 +661,36 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
       const u = m.userData;
       if (u.seated) {
         const typing = u.working !== false;
-        const speed = typing ? 12 : 3;
-        const amp = typing ? 0.34 : 0.06;
-        u.armL.rotation.x = -0.95 + Math.sin(t * speed + u.phase) * amp;
-        u.armR.rotation.x = -0.95 - Math.sin(t * speed + u.phase + 0.6) * amp;
-        u.armL.rotation.z = 0.12;
-        u.armR.rotation.z = -0.12;
-        u.handL.position.set(-0.2, u.armL.position.y - 0.2 + Math.sin(t * speed + u.phase) * 0.03, 0.2);
-        u.handR.position.set(0.2, u.armR.position.y - 0.2 - Math.sin(t * speed + u.phase + 0.6) * 0.03, 0.2);
-        u.head.rotation.x = 0.14 + Math.sin(t * 1.7 + u.phase) * 0.05;
-        u.head.rotation.y = Math.sin(t * 0.6 + u.phase) * 0.16;
+        const speed = typing ? 14 : 4;
+        const amp = typing ? 0.5 : 0.1;
+        if (u.stretchAt === undefined) u.stretchAt = t + 14 + Math.random() * 26;
+        const stretching = t > u.stretchAt && t < u.stretchAt + 2.6;
+        if (t > u.stretchAt + 2.6) u.stretchAt = t + 20 + Math.random() * 30;
+        if (stretching) {
+          const k = Math.sin((t - u.stretchAt) / 2.6 * Math.PI);
+          u.armL.rotation.x = -0.95 - k * 1.5;
+          u.armR.rotation.x = -0.95 - k * 1.5;
+          u.armL.rotation.z = 0.12 + k * 0.35;
+          u.armR.rotation.z = -0.12 - k * 0.35;
+          u.head.rotation.x = 0.14 - k * 0.35;
+          u.head.rotation.y = Math.sin(t * 0.7 + u.phase) * 0.05;
+        } else {
+          u.armL.rotation.x = -0.95 + Math.sin(t * speed + u.phase) * amp;
+          u.armR.rotation.x = -0.95 - Math.sin(t * speed + u.phase + 0.6) * amp;
+          u.armL.rotation.z = 0.12;
+          u.armR.rotation.z = -0.12;
+          u.head.rotation.x = 0.14 + Math.sin(t * 1.7 + u.phase) * 0.08;
+          u.head.rotation.y = Math.sin(t * 0.55 + u.phase) * 0.3;
+        }
+        u.handL.position.set(-0.2, u.armL.position.y - 0.2 + Math.sin(t * speed + u.phase) * 0.05,
+          0.2 + Math.cos(t * speed + u.phase) * 0.05);
+        u.handR.position.set(0.2, u.armR.position.y - 0.2 - Math.sin(t * speed + u.phase + 0.6) * 0.05,
+          0.2 - Math.cos(t * speed + u.phase + 0.6) * 0.05);
         u.hair.rotation.copy(u.head.rotation);
         u.hair.position.copy(u.head.position);
-        m.position.y = Math.sin(t * 1.2 + u.phase) * 0.006;
+        u.torso.rotation.z = Math.sin(t * 1.1 + u.phase) * 0.03;
+        u.torso.rotation.x = (typing ? 0.06 : 0) + Math.sin(t * 0.9 + u.phase) * 0.02;
+        m.position.y = Math.sin(t * 1.3 + u.phase) * 0.008;
       } else {
         if (!u.target || u.target.distanceTo(m.position) < 0.25) {
           u.target = walkTargets[Math.floor(Math.random() * walkTargets.length)].clone();
@@ -657,6 +707,39 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
           u.armR.rotation.x = -Math.sin(t * 7 + u.phase) * 0.4;
         }
       }
+    });
+
+    // people walking the floor
+    roaming.forEach(function (person) {
+      const u = person.userData;
+      if (t < u.pauseUntil) {
+        person.position.y = Math.sin(t * 1.6 + u.phase) * 0.004;
+        return;
+      }
+      const target = u.route[u.i];
+      const d = target.distanceTo(person.position);
+      if (d < 0.08) {
+        u.i = (u.i + 1) % u.route.length;
+        if (Math.random() < 0.45) u.pauseUntil = t + 2 + Math.random() * 6;
+        return;
+      }
+      const dir = target.clone().sub(person.position).normalize();
+      person.position.addScaledVector(dir, Math.min(dt * u.speed, d));
+      const want = Math.atan2(dir.x, dir.z);
+      let diff = want - person.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      person.rotation.y += diff * Math.min(1, dt * 6);
+      const step = t * 6.5 + u.phase;
+      person.position.y = Math.abs(Math.sin(step)) * 0.035;
+      if (u.legL) u.legL.rotation.x = Math.sin(step) * 0.5;
+      if (u.legR) u.legR.rotation.x = -Math.sin(step) * 0.5;
+      u.armL.rotation.x = Math.sin(step) * 0.35;
+      u.armR.rotation.x = -Math.sin(step) * 0.35;
+      u.armL.rotation.z = 0.1;
+      u.armR.rotation.z = -0.1;
+      u.head.rotation.y = Math.sin(t * 0.5 + u.phase) * 0.25;
+      u.hair.rotation.copy(u.head.rotation);
     });
 
     renderer.render(scene, camera);
