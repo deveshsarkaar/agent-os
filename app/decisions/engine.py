@@ -87,7 +87,7 @@ class DecisionEngine:
         provider = policy.get("provider", "auto")
         if provider == "rules" or policy.get("enabled") is False:
             return self.fallback, False
-        if provider in ("auto", "jev") and self.jev.configured:
+        if provider in ("auto", "jev") and getattr(self.jev, "configured", True):
             return self.jev, False
         return self.fallback, provider == "jev"
 
@@ -107,7 +107,7 @@ class DecisionEngine:
             output = provider.decide(request)  # type: ignore[attr-defined]
         answers = output.get("answers", {})
         validate_answers(request, answers)
-        confidence = float(output.get("confidence") or _confidence(answers))
+        confidence = min(float(output.get("confidence") or 1.0), _confidence(answers))
         threshold = float(policy.get("threshold", 0.7))
         high_impact = bool(request.high_impact or policy.get("high_impact")
                            or request.decision_type in NEVER_AUTONOMOUS)

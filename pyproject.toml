@@ -1,0 +1,6 @@
+[tool.ruff]
+# The codebase uses a compact one-line style in places; E401/E701/E702 only
+# flag that layout, so they are not enforced. All other default rules
+# (pyflakes F, pycodestyle E4/E7/E9) stay on.
+[tool.ruff.lint]
+ignore = ["E401", "E701", "E702"]

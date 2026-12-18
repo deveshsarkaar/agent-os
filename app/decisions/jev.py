@@ -5,10 +5,9 @@ with body {model, state, questions:{id:{type,instructions,criteria}}}. Noul answ
 return a probability, Choice returns choice + probabilities + confidence, Score returns
 a position + probabilities + confidence.
 """
-import json
 import os
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import httpx
 

@@ -9,10 +9,9 @@ Design rules:
 - Every state change goes through the orchestrator, so the dashboard can only show events
   that actually happened.
 """
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from .. import orchestrator
-from ..orchestrator import APPROVAL_STEPS
 
 STEPS: List[str] = ["validate", "decide", "reply", "match", "qualify", "book", "notify_human"]
 

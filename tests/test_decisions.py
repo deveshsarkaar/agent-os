@@ -4,7 +4,7 @@ from app.db import SessionLocal
 from app.decisions.engine import DecisionEngine, DecisionValidationError
 from app.decisions.rules import RuleProvider
 from app.decisions.store import DecisionPolicy
-from app.decisions.types import DecisionProvider, DecisionRequest, Question, QuestionType
+from app.decisions.types import DecisionRequest, Question, QuestionType
 from app.models import Tenant
 from sqlalchemy import select
 

@@ -4,7 +4,9 @@ Only enabled packs are offered during onboarding. We start with real estate alon
 (`ENABLED_PACKS=real_estate`) and add verticals by config, never by new code paths.
 """
 import json
+import logging as _logging
 import os
+import re as _re
 from functools import lru_cache
 from typing import Any, Dict, List
 
@@ -69,8 +71,6 @@ def load_pack(key: str) -> Dict[str, Any]:
         return validate(json.load(handle))
 
 # --- Pack validation (Task 5) ---
-import logging as _logging
-import re as _re
 _log = _logging.getLogger(__name__)
 COMPLIANCE_KEYWORDS = ("legal", "court", "refund", "fraud", "police")
 KNOWN_KPIS = {"leads_new","first_reply_seconds","visits_booked","cost_per_lead","appointments_booked","no_show_rate","pending_approvals","posts_published","inbound_replies","cpl","approval_pending","leads_today","approvals_waiting"}
