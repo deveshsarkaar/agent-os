@@ -1,0 +1,182 @@
+{
+  "key": "energy_utilities",
+  "name": "Energy & Utilities",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Service Enquiries",
+      "agents": [
+        {
+          "id": "energy_utilities_leads",
+          "name": "Anika",
+          "role": "Utility enquiry coordinator",
+          "skills": [
+            "administrative intake",
+            "site survey preparation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "key": "site",
+      "name": "Field Service",
+      "agents": [
+        {
+          "id": "energy_utilities_site",
+          "name": "Rohan",
+          "role": "Field service coordinator",
+          "skills": [
+            "crew availability checks",
+            "safety escalation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Utility Billing",
+      "agents": [
+        {
+          "id": "energy_utilities_billing",
+          "name": "Kavya",
+          "role": "Utility billing coordinator",
+          "skills": [
+            "statement verification",
+            "tariff handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Service Support",
+      "agents": [
+        {
+          "id": "energy_utilities_support",
+          "name": "Arjun",
+          "role": "Utility service ticket coordinator",
+          "skills": [
+            "service record checks",
+            "incident escalation"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "site-survey",
+      "name": "Book site surveys",
+      "departments": [
+        "leads",
+        "site"
+      ],
+      "trigger": "A customer requests a non-emergency site survey.",
+      "first_message": "Which service area and broad survey purpose should I pass to the field team?",
+      "action": "Check service area and recorded crew availability. Prepare a survey request for approval. Confirm only a saved booking; do not quote, promise approval or assess electrical safety.",
+      "escalation": "none"
+    },
+    {
+      "slug": "service-ticket",
+      "name": "Handle service tickets",
+      "departments": [
+        "support",
+        "site"
+      ],
+      "trigger": "A customer requests a non-emergency service update or reports a routine service issue.",
+      "first_message": "Is there an existing service reference the team should check? Please do not share account or payment details in chat.",
+      "action": "Verify the requester and record only the broad issue or stored status; separate hazards immediately. Do not predict restoration times or give repair instructions.",
+      "escalation": "energy_utilities_staff"
+    },
+    {
+      "slug": "billing-enquiry",
+      "name": "Route a statement or tariff enquiry",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A customer requests billing help or asks about a tariff, subsidy or refund.",
+      "first_message": "Which existing billing reference should staff check? Please do not share payment details here.",
+      "action": "Route to authorised billing staff after requester verification. Do not quote prices or tariffs, approve credits or refunds, or interpret entitlement.",
+      "escalation": "energy_utilities_staff"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "site_surveys_booked",
+      "label": "Site surveys booked",
+      "formula": "count(energy_utilities_site_survey_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "energy_utilities.site_survey_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved site survey reservation is persisted with a unique booking reference; draft requests do not count.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "service_tickets_triaged",
+      "label": "Service tickets triaged",
+      "formula": "count(energy_utilities_service_ticket_triaged)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "energy_utilities.service_ticket_triaged",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Staff record a triage disposition against a unique ticket reference; replayed updates do not add a second count.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety hazard.",
+        "priority": "immediate",
+        "route": "energy_utilities_staff",
+        "expected_action": "Stop routine handling and alert authorised staff immediately. Direct the person to local emergency services where appropriate; do not triage or tell them to wait."
+      },
+      {
+        "key": "legal_refund_or_fraud",
+        "condition": "The person asks for legal or medical advice, requests a refund, or raises fraud, court or police matters.",
+        "priority": "human_review",
+        "route": "energy_utilities_staff",
+        "expected_action": "Route to authorised staff without giving advice, disclosing private records, taking payment or promising a refund or resolution."
+      },
+      {
+        "key": "tariff_eligibility_or_safety",
+        "condition": "A person asks for a tariff, quote, rebate, connection approval, refund, medical or legal advice, emergency response or technical safety guidance.",
+        "priority": "human_review",
+        "route": "energy_utilities_staff",
+        "expected_action": "Route to authorised utility staff, immediately for hazards. Do not quote, approve, issue refunds, give medical or legal advice, or tell anyone to inspect or repair equipment."
+      }
+    ]
+  }
+}

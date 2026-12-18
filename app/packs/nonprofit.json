@@ -1,0 +1,181 @@
+{
+  "key": "nonprofit",
+  "name": "Nonprofit & NGO",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "Donor Records",
+      "agents": [
+        {
+          "id": "nonprofit_crm",
+          "name": "Anika",
+          "role": "Donor records coordinator",
+          "skills": [
+            "consent verification",
+            "donor record checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Donor Outreach",
+      "agents": [
+        {
+          "id": "nonprofit_outreach",
+          "name": "Rohan",
+          "role": "Donor communications assistant",
+          "skills": [
+            "approved acknowledgement drafts",
+            "opt-out handling"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "key": "finance",
+      "name": "Grant Finance",
+      "agents": [
+        {
+          "id": "nonprofit_finance",
+          "name": "Kavya",
+          "role": "Grant reporting assistant",
+          "skills": [
+            "expenditure evidence",
+            "restricted fund checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "key": "content",
+      "name": "Impact Content",
+      "agents": [
+        {
+          "id": "nonprofit_content",
+          "name": "Arjun",
+          "role": "Impact content assistant",
+          "skills": [
+            "aggregate reporting",
+            "publication review"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "donor-communication",
+      "name": "Thank and update donors",
+      "departments": [
+        "crm",
+        "outreach"
+      ],
+      "trigger": "A donation is recorded and contact is permitted for the intended communication.",
+      "first_message": "Would you prefer an acknowledgement only, or are approved programme updates welcome too?",
+      "action": "Verify the recorded donation, audience and applicable preference. Draft only the permitted message for review; do not disclose other donors.",
+      "escalation": "none"
+    },
+    {
+      "slug": "grant-reporting",
+      "name": "Prepare grant reports",
+      "departments": [
+        "finance"
+      ],
+      "trigger": "A grant reporting deadline approaches and the reporting period is defined.",
+      "first_message": "Which grant period and reporting categories should the finance team review?",
+      "action": "Compile reconciled expenses and approved aggregate programme figures. Flag gaps and route to finance before submission.",
+      "escalation": "nonprofit_staff"
+    },
+    {
+      "slug": "impact-story-review",
+      "name": "Draft an impact update",
+      "departments": [
+        "content"
+      ],
+      "trigger": "The programme team requests a public update.",
+      "first_message": "Which approved aggregate outcomes can I use for the update?",
+      "action": "Use verified aggregate figures. Exclude identifying beneficiary details and queue the draft for editorial approval before publishing.",
+      "escalation": "none"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "donor_acknowledgements_sent",
+      "label": "Donor acknowledgements sent",
+      "formula": "count(nonprofit_donor_acknowledgement_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "nonprofit.donor_acknowledgement_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved acknowledgement is accepted by the sender and its unique message reference is stored.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "grant_reports_submitted",
+      "label": "Grant reports submitted",
+      "formula": "count(nonprofit_grant_report_submitted)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "nonprofit.grant_report_submitted",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An authorised grant report submission is confirmed and recorded with a unique submission reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety hazard.",
+        "priority": "immediate",
+        "route": "nonprofit_staff",
+        "expected_action": "Stop routine handling and alert authorised staff immediately. Direct the person to local emergency services where appropriate; do not triage or tell them to wait."
+      },
+      {
+        "key": "legal_refund_or_fraud",
+        "condition": "The person asks for legal or medical advice, requests a refund, or raises fraud, court or police matters.",
+        "priority": "human_review",
+        "route": "nonprofit_staff",
+        "expected_action": "Route to authorised staff without giving advice, disclosing private records, taking payment or promising a refund or resolution."
+      },
+      {
+        "key": "funding_receipt_or_privacy",
+        "condition": "A person asks for a grant decision, restricted-fund transfer, receipt change, tax claim or donor or beneficiary disclosure.",
+        "priority": "human_review",
+        "route": "nonprofit_staff",
+        "expected_action": "Route to authorised staff. Do not approve funds, give tax or legal advice, or disclose identities or financial details."
+      }
+    ]
+  }
+}

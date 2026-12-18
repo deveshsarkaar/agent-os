@@ -1,0 +1,209 @@
+{
+  "key": "events",
+  "name": "Events & Weddings",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Event Enquiries",
+      "agents": [
+        {
+          "id": "events_leads",
+          "name": "Anika",
+          "role": "Event intake coordinator",
+          "skills": [
+            "brief intake",
+            "requirements capture"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "Client Records",
+      "agents": [
+        {
+          "id": "events_crm",
+          "name": "Rohan",
+          "role": "Event client records coordinator",
+          "skills": [
+            "contact verification",
+            "brief tracking"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "procurement",
+      "key": "procurement",
+      "name": "Vendor Procurement",
+      "agents": [
+        {
+          "id": "events_procurement",
+          "name": "Kavya",
+          "role": "Vendor coordination assistant",
+          "skills": [
+            "vendor records",
+            "booking review"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Event Billing",
+      "agents": [
+        {
+          "id": "events_billing",
+          "name": "Arjun",
+          "role": "Event billing coordinator",
+          "skills": [
+            "invoice review",
+            "billing handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "key": "design",
+      "name": "Event Design",
+      "agents": [
+        {
+          "id": "events_design",
+          "name": "Meera",
+          "role": "Event design assistant",
+          "skills": [
+            "brief interpretation",
+            "design proposals"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "event-brief",
+      "name": "Capture brief and budget",
+      "departments": [
+        "leads",
+        "crm"
+      ],
+      "trigger": "A prospect requests event planning help.",
+      "first_message": "What kind of event are you planning, and what date, city and guest count should I record?",
+      "action": "Record budget range, date and preferences as a brief; keep capacity, availability and quotes unconfirmed.",
+      "escalation": "none"
+    },
+    {
+      "slug": "vendor-booking",
+      "name": "Book vendors",
+      "departments": [
+        "procurement"
+      ],
+      "trigger": "A planner asks to reserve a vendor for a specified event.",
+      "first_message": "Which vendor, date and service should I include in the booking request?",
+      "action": "Check the vendor record and written availability, then submit a staff booking request. Do not sign, book, pay or confirm a vendor.",
+      "escalation": "events_staff"
+    },
+    {
+      "slug": "billing-status",
+      "name": "Route a billing enquiry",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A verified event contact asks about an invoice or deposit.",
+      "first_message": "Which invoice reference should billing check? Please do not share payment details here.",
+      "action": "Verify identity and route the existing invoice record to billing. Do not request card details or promise a refund or adjustment.",
+      "escalation": "events_staff"
+    },
+    {
+      "slug": "design-review",
+      "name": "Prepare a design brief",
+      "departments": [
+        "design"
+      ],
+      "trigger": "A planner requests a design proposal for an existing event.",
+      "first_message": "Which venue constraints, theme and accessibility needs should the design brief capture?",
+      "action": "Draft options from the approved brief and venue rules. Do not publish the design or make safety or capacity claims.",
+      "escalation": "none"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "event_briefs_recorded",
+      "label": "Event briefs recorded",
+      "formula": "count(events_brief_recorded)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "events.brief_recorded",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A new event brief is saved against a unique brief reference, not a draft or duplicate update.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "vendor_reservations_recorded",
+      "label": "Vendor reservations recorded",
+      "formula": "count(events_vendor_reservation_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "events.vendor_reservation_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A staff-approved vendor reservation is verified and saved with a unique reservation reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety hazard.",
+        "priority": "immediate",
+        "route": "events_staff",
+        "expected_action": "Stop routine handling and alert authorised staff immediately. Direct the person to local emergency services where appropriate; do not triage or tell them to wait."
+      },
+      {
+        "key": "legal_refund_or_fraud",
+        "condition": "The person asks for legal or medical advice, requests a refund, or raises fraud, court or police matters.",
+        "priority": "human_review",
+        "route": "events_staff",
+        "expected_action": "Route to authorised staff without giving advice, disclosing private records, taking payment or promising a refund or resolution."
+      },
+      {
+        "key": "vendor_or_client_commitment",
+        "condition": "A client or vendor asks for a quote, contract, booking guarantee, deposit, cancellation or refund.",
+        "priority": "human_review",
+        "route": "events_staff",
+        "expected_action": "Route to authorised staff. Do not execute, approve or promise a booking, payment, price, waiver or refund."
+      }
+    ]
+  }
+}

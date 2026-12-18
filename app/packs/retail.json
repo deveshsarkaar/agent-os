@@ -1,0 +1,191 @@
+{
+  "key": "retail",
+  "name": "Retail & Wholesale",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "inventory",
+      "key": "inventory",
+      "name": "Inventory",
+      "agents": [
+        {
+          "id": "retail_inventory",
+          "name": "Anika",
+          "role": "Stock coordinator",
+          "skills": [
+            "inventory lookup",
+            "reorder preparation"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "retail_billing",
+          "name": "Rohan",
+          "role": "Billing records coordinator",
+          "skills": [
+            "receipt verification",
+            "billing handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Customer Support",
+      "agents": [
+        {
+          "id": "retail_support",
+          "name": "Kavya",
+          "role": "Order support coordinator",
+          "skills": [
+            "order status checks",
+            "customer handoffs"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "ads",
+      "key": "ads",
+      "name": "Store Campaigns",
+      "agents": [
+        {
+          "id": "retail_ads",
+          "name": "Arjun",
+          "role": "Store campaign coordinator",
+          "skills": [
+            "promotion checks",
+            "campaign drafts"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "stock-replenish",
+      "name": "Replenish stock",
+      "departments": [
+        "inventory"
+      ],
+      "trigger": "Recorded sellable stock falls below the approved reorder point.",
+      "first_message": "Which stock count and reorder threshold should I check for this item?",
+      "action": "Verify stock, open orders and reorder settings. Prepare a purchase request for approval; do not place it or change stock.",
+      "escalation": "none"
+    },
+    {
+      "slug": "offer-campaign",
+      "name": "Run local offers",
+      "departments": [
+        "ads"
+      ],
+      "trigger": "The store requests a local campaign for a documented offer.",
+      "first_message": "Which branches, products and approved offer dates should the campaign cover?",
+      "action": "Verify the approved offer and dates. Queue one campaign draft for review; do not publish, spend or promise an exception.",
+      "escalation": "none"
+    },
+    {
+      "slug": "receipt-request",
+      "name": "Route a receipt request",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A customer requests a copy of a receipt.",
+      "first_message": "Which order reference should the billing team verify? Please do not share payment details here.",
+      "action": "Route through the approved billing channel after identity verification. Do not attach receipts in chat or authorize a refund.",
+      "escalation": "retail_staff"
+    },
+    {
+      "slug": "order-status",
+      "name": "Draft an order status update",
+      "departments": [
+        "support"
+      ],
+      "trigger": "A customer asks about an existing order.",
+      "first_message": "Which order reference should the team check? Please do not send payment details.",
+      "action": "Verify the requester. Draft only the stored order status and record timestamps for approval; do not invent stock or delivery times.",
+      "escalation": "none"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "reorders_submitted_for_review",
+      "label": "Reorders submitted for review",
+      "formula": "count(retail_reorder_review_created)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "retail.reorder_review_created",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A persisted purchase review request has a unique request reference; draft and duplicate requests do not count.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "order_status_replies_sent",
+      "label": "Order status replies sent",
+      "formula": "count(retail_order_status_reply_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "retail.order_status_reply_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "The connector accepts an approved order status reply and stores its unique provider reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety hazard.",
+        "priority": "immediate",
+        "route": "retail_staff",
+        "expected_action": "Stop routine handling and alert authorised staff immediately. Direct the person to local emergency services where appropriate; do not triage or tell them to wait."
+      },
+      {
+        "key": "legal_refund_or_fraud",
+        "condition": "The person asks for legal or medical advice, requests a refund, or raises fraud, court or police matters.",
+        "priority": "human_review",
+        "route": "retail_staff",
+        "expected_action": "Route to authorised staff without giving advice, disclosing private records, taking payment or promising a refund or resolution."
+      },
+      {
+        "key": "price_payment_or_returns",
+        "condition": "A person requests a price exception, a return, a credit, or an order or billing adjustment.",
+        "priority": "human_review",
+        "route": "retail_staff",
+        "expected_action": "Route to authorised retail staff. Do not promise a discount, change a balance, approve a return or initiate payment."
+      }
+    ]
+  }
+}
