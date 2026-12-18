@@ -358,6 +358,7 @@ async function renderKpis() {
     set("kpi-cpl", k.cost_per_lead === null || k.cost_per_lead === undefined ? null : "\u20b9" + k.cost_per_lead, "\u2014");
     set("kpi-calls", k.calls_today, "0");
     set("kpi-meetings", k.visits_booked, "0");
+    set("kpi-replies", (k.followups_due !== undefined ? k.followups_due : (k.followups || 0)), "0");
     if (k.leads_today) {
       const base = Number(k.leads_today) || 0;
       drawSpark([Math.max(0, base - 9), Math.max(0, base - 7), Math.max(0, base - 7), Math.max(0, base - 4),
