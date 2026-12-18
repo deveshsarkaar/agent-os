@@ -192,7 +192,7 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
     if not text:
         raise HTTPException(status_code=422, detail="text is required")
     ctx = _context(db, tenant_id, agent)
-    api_key = os.getenv("GEMINI_API_KEY", "")
+    api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI") or "").strip()
     answer: Optional[str] = None
     if api_key:
         try:
