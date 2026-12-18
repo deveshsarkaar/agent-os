@@ -213,7 +213,7 @@ def create_app() -> FastAPI:
         industry = db.scalar(select(Industry).where(Industry.slug == req.industry))
         if industry is None:
             raise HTTPException(status_code=400, detail="unknown industry")
-        tenant = Tenant(slug="t-" + uuid.uuid4().hex[:10], name=req.company)
+        tenant = Tenant(slug="t-" + uuid.uuid4().hex[:10], name=req.company, pack_key=req.industry)
         db.add(tenant)
         db.flush()
         user = User(email=req.email, name=req.name, password_hash=hash_password(req.password))
