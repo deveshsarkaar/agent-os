@@ -458,6 +458,44 @@ function showBootError(err) {
 window.addEventListener("error", (e) => showBootError(e.error || e.message));
 window.addEventListener("unhandledrejection", (e) => showBootError(e.reason || "promise failed"));
 
+async function wirePackSwitch() {
+  const sel = $("packSelect");
+  if (!sel) return;
+  const token = await apiToken();
+  if (!token) return;
+  try {
+    const res = await fetch("/api/packs", { headers: { Authorization: "Bearer " + token } });
+    if (!res.ok) return;
+    const data = await res.json();
+    const packs = data.packs || [];
+    if (!packs.length) return;
+    sel.innerHTML = packs.map((k) => '<option value="' + k.key + '">' + k.name + "</option>").join("");
+    const me = await fetch("/api/tenants/me", { headers: { Authorization: "Bearer " + token } });
+    if (me.ok) {
+      const t = await me.json();
+      const current = (t.tenant && t.tenant.pack_key) || t.pack_key;
+      if (current) sel.value = current;
+    }
+  } catch (err) { return; }
+  sel.onchange = async () => {
+    const key = sel.value;
+    sel.disabled = true;
+    try {
+      const res = await fetch("/api/tenants/me/pack", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ pack_key: key }),
+      });
+      if (!res.ok) throw new Error("switch " + res.status);
+      location.reload();
+    } catch (err) {
+      sel.disabled = false;
+      const badge = $("live");
+      if (badge) badge.textContent = "pack switch failed";
+    }
+  };
+}
+
 async function boot() {
   const data = await (await fetch("/api/bootstrap")).json();
   state.departments = data.departments;
@@ -470,6 +508,7 @@ async function boot() {
   renderApprovals();
   renderLeads();
   loadLiveLeads();
+  wirePackSwitch();
   updateApprovalCount();
   wireQuickActions();
   fillModal();
