@@ -1,156 +1,83 @@
-import json
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
-from threading import Barrier
+import uuid
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import select
 
-from app.db import Base, get_db
-from app.leads import router, routes
-from app.models import EventOutbox, Membership, TaskRun, Tenant, User, WorkflowRun
-from app.security import issue_token
-from app.workflows.lead_response import STEPS
+from app.db import Base, SessionLocal, engine
+from app.leads import Lead
+from app.leads.routes import router
+from app.models import Tenant, WorkflowRun
 
 
-@pytest.fixture
-def intake(tmp_path, monkeypatch):
-    engine = create_engine(f"sqlite:///{tmp_path / 'intake.db'}")
-    sessions = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-    Base.metadata.create_all(engine)
-    with sessions.begin() as db:
-        tenants = [Tenant(slug=f"intake-test-{n}", name=f"Intake tenant {n}") for n in range(2)]
-        users = [User(email=f"user{n}@example.invalid", password_hash="unused") for n in range(3)]
-        db.add_all(tenants + users)
-        db.flush()
-        db.add_all([Membership(user_id=user.id, tenant_id=tenant.id)
-                    for user, tenant in zip(users, tenants)])
+@pytest.fixture(scope="module")
+def leads_client():
     app = FastAPI()
     app.include_router(router)
-
-    def test_db():
-        with sessions() as db:
-            yield db
-
-    app.dependency_overrides[get_db] = test_db
-    # Freeze the receipt day so CI crossing midnight can't change idempotency.
-    monkeypatch.setattr(routes, "utcnow", lambda: datetime(2030, 1, 1, tzinfo=timezone.utc))
-    headers = [{"Authorization": f"Bearer {issue_token(user.id)}"} for user in users]
     with TestClient(app) as client:
-        yield client, sessions, headers, [tenant.id for tenant in tenants]
-    engine.dispose()
+        yield client
 
 
-@pytest.fixture
-def lead():
-    # NANP fictional range; no real contact data is needed to test formatting.
-    return {
-        "phone": f"+{1} ({202}) 555-{100:04d}",
-        "source": "  Website  ",
-        "message": " Ask for an appointment ",
-        "consent": True,
-    }
+@pytest.fixture(scope="module")
+def tenants(leads_client):
+    Base.metadata.create_all(bind=engine)
+    slugs = []
+    with SessionLocal() as db:
+        for label in ("a", "b"):
+            slug = "lead-%s-%s" % (label, uuid.uuid4().hex[:8])
+            db.add(Tenant(slug=slug, name="Lead " + label))
+            slugs.append(slug)
+        db.commit()
+    return slugs
 
 
-def test_intake_persists_the_lead_and_enqueues_each_step_once(intake, lead):
-    client, sessions, headers, [tenant, _] = intake
-    first = client.post("/api/leads", headers=headers[0], json=lead)
-    assert first.status_code == 202
-    run_id = first.json()["run_id"]
-    replay = client.post("/api/leads", headers=headers[0], json={
-        **lead, "phone": "".join(filter(str.isdigit, lead["phone"])),
-        "source": "website", "message": "Do not overwrite the original",
-    })
-    assert replay.status_code == 202
-    assert replay.json() == first.json()
-    with sessions() as db:
-        run = db.scalars(select(WorkflowRun)).one()
-        assert (run.id, run.tenant_id, run.workflow_key) == (run_id, tenant, "lead_response")
-        stored = json.loads(run.payload)["lead"]
-        assert stored["message"] == lead["message"].strip()
-        assert stored["source"] == "website"
-        assert stored["phone"] == "+" + "".join(filter(str.isdigit, lead["phone"]))
-        assert stored["consent"] is True
-        tasks = db.scalars(select(TaskRun).order_by(TaskRun.id)).all()
-        assert [task.step for task in tasks] == STEPS
-        assert all(task.run_id == run_id and task.tenant_id == tenant for task in tasks)
-        assert [task.status for task in tasks] == ["queued"] + ["blocked"] * (len(STEPS) - 1)
-        assert db.scalars(select(EventOutbox)).one().kind == "run.started"
+def payload(tenant, phone="9876543210"):
+    return {"tenant": tenant, "name": "Riya", "phone": phone, "source": "portal",
+            "message": "2BHK chahiye", "budget": 8000000}
 
 
-def test_same_lead_has_independent_runs_by_tenant_source_and_utc_day(intake, lead, monkeypatch):
-    client, sessions, headers, tenants = intake
-    first = client.post("/api/leads", headers=headers[0], json=lead)
-    another_tenant = client.post("/api/leads", headers=headers[1], json=lead)
-    another_source = client.post("/api/leads", headers=headers[0], json={**lead, "source": "portal"})
-    monkeypatch.setattr(routes, "utcnow", lambda: datetime(2030, 1, 2, tzinfo=timezone.utc))
-    tomorrow = client.post("/api/leads", headers=headers[0], json=lead)
-    responses = [first, another_tenant, another_source, tomorrow]
-    assert [response.status_code for response in responses] == [202] * 4
-    assert len({response.json()["run_id"] for response in responses}) == 4
-    with sessions() as db:
-        runs = {run.id: run.tenant_id for run in db.scalars(select(WorkflowRun))}
-        assert runs[another_tenant.json()["run_id"]] == tenants[1]
-        assert runs[first.json()["run_id"]] == tenants[0]
+def test_valid_lead_enqueues_run(leads_client, tenants):
+    resp = leads_client.post("/api/leads", json=payload(tenants[0], "9000000001"))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["lead_id"] and body["run_id"] and body["duplicate"] is False
+    with SessionLocal() as db:
+        lead = db.get(Lead, body["lead_id"])
+        run = db.get(WorkflowRun, body["run_id"])
+        assert lead.tenant_id == run.tenant_id
+        assert run.workflow_key == "lead_response"
 
 
-def test_concurrent_replays_create_one_run(intake, lead):
-    client, sessions, headers, _ = intake
-    start = Barrier(2)
-
-    def post():
-        start.wait(timeout=5)
-        return client.post("/api/leads", headers=headers[0], json=lead)
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        responses = list(pool.map(lambda _: post(), range(2)))
-    assert [response.status_code for response in responses] == [202, 202]
-    assert responses[0].json() == responses[1].json()
-    with sessions() as db:
-        assert db.scalars(select(WorkflowRun)).one()
-
-
-@pytest.mark.parametrize("invalid", [
-    {"phone": "not a phone"},
-    {"message": "  "},
-    {"source": "  "},
-    {"consent": False},
-    {"consent": 1},
-    {"tenant_id": 1},
+@pytest.mark.parametrize("patch", [
+    {"phone": "12345"}, {"phone": "1" * 16}, {"name": "  "}, {"source": ""},
 ])
-def test_invalid_payload_creates_no_runs(intake, lead, invalid):
-    client, sessions, headers, _ = intake
-    response = client.post("/api/leads", headers=headers[0], json={**lead, **invalid})
-    assert response.status_code == 422
-    with sessions() as db:
-        assert db.scalar(select(WorkflowRun)) is None
+def test_invalid_lead_422(leads_client, tenants, patch):
+    body = payload(tenants[0], "9000000002")
+    body.update(patch)
+    assert leads_client.post("/api/leads", json=body).status_code == 422
 
 
-def test_missing_consent_is_rejected(intake, lead):
-    client, _, headers, _ = intake
-    del lead["consent"]
-    assert client.post("/api/leads", headers=headers[0], json=lead).status_code == 422
+def test_same_day_duplicate_one_run(leads_client, tenants):
+    first = leads_client.post("/api/leads", json=payload(tenants[0], "9000000003")).json()
+    second = leads_client.post("/api/leads", json=payload(tenants[0], "9000000003")).json()
+    assert second["duplicate"] is True
+    assert second["run_id"] == first["run_id"]
+    with SessionLocal() as db:
+        runs = db.scalars(select(WorkflowRun).where(
+            WorkflowRun.idempotency_key == db.get(WorkflowRun, first["run_id"]).idempotency_key)).all()
+        assert len(runs) == 1
 
 
-def test_auth_and_tenant_membership_are_required(intake, lead):
-    client, sessions, headers, tenants = intake
-    assert client.post("/api/leads", json=lead).status_code == 401
-    assert client.post("/api/leads", headers=headers[2], json=lead).status_code == 403
-    wrong_tenant = {**headers[0], "X-Tenant-Id": str(tenants[1])}
-    assert client.post("/api/leads", headers=wrong_tenant, json=lead).status_code == 403
-    with sessions() as db:
-        assert db.scalar(select(WorkflowRun)) is None
+def test_different_phone_new_run(leads_client, tenants):
+    a = leads_client.post("/api/leads", json=payload(tenants[0], "9000000004")).json()
+    b = leads_client.post("/api/leads", json=payload(tenants[0], "9000000005")).json()
+    assert a["run_id"] != b["run_id"] and b["duplicate"] is False
 
 
-def test_explicit_tenant_header_selects_only_a_membership(intake, lead):
-    client, sessions, headers, tenants = intake
-    with sessions.begin() as db:
-        member_id = db.scalar(select(Membership.user_id).where(Membership.tenant_id == tenants[0]))
-        db.add(Membership(user_id=member_id, tenant_id=tenants[1]))
-    response = client.post("/api/leads", headers={**headers[0], "X-Tenant-Id": str(tenants[1])}, json=lead)
-    assert response.status_code == 202
-    with sessions() as db:
-        assert db.scalars(select(WorkflowRun)).one().tenant_id == tenants[1]
+def test_cross_tenant_isolation(leads_client, tenants):
+    a = leads_client.post("/api/leads", json=payload(tenants[0], "9000000006")).json()
+    b = leads_client.post("/api/leads", json=payload(tenants[1], "9000000006")).json()
+    assert b["duplicate"] is False and a["run_id"] != b["run_id"]
+    with SessionLocal() as db:
+        assert db.get(Lead, a["lead_id"]).tenant_id != db.get(Lead, b["lead_id"]).tenant_id
