@@ -402,3 +402,10 @@ html,body{min-height:100%;height:auto}
   .kpis .kpi{padding:11px}
   .big-row b{font-size:28px}
 }
+
+.pack-select{appearance:none;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;padding:7px 26px 7px 12px;font-size:12px;font-weight:600;cursor:pointer;
+  backdrop-filter:blur(8px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center}
+.pack-select option{color:#101828;background:#fff}
+@media (max-width:900px){.pack-select{display:none}}
