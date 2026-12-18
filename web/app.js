@@ -29,10 +29,10 @@ const SPOTS = {
 const ZONE_POS = {
   leads:    { x: 45, y: 26, icon: "\uD83D\uDD0D", label: "Leads Research" },
   outreach: { x: 16, y: 40, icon: "\uD83D\uDCE3", label: "Outreach" },
-  calling:  { x: 31, y: 88, icon: "\uD83D\uDCDE", label: "Calling" },
+  calling:  { x: 31, y: 62, icon: "\uD83D\uDCDE", label: "Calling" },
   content:  { x: 72, y: 30, icon: "\uD83C\uDFA8", label: "Content Creation" },
   crm:      { x: 87, y: 46, icon: "\uD83D\uDDC2\uFE0F", label: "CRM Management" },
-  followup: { x: 79, y: 91, icon: "\uD83D\uDD01", label: "Followup" },
+  followup: { x: 79, y: 66, icon: "\uD83D\uDD01", label: "Followup" },
 };
 
 function renderZonePills() {
@@ -116,7 +116,7 @@ function renderFloor() {
     who.style.background = dept.color || "#cdbcff";
     who.textContent = agents.length ? initials(agents[0].name) : "+";
     chip.appendChild(who);
-    chip.appendChild(document.createTextNode(dept.name + " Â· " + agents.length));
+    chip.appendChild(document.createTextNode(dept.name + " · " + agents.length));
     station.appendChild(chip);
     floor.appendChild(station);
   });
@@ -329,7 +329,7 @@ function renderLeads() {
   state.leads.slice(0, 8).forEach((lead) => {
     const el = document.createElement("div");
     el.className = "item";
-    el.innerHTML = `<b>${lead.name || "Owner"}</b><span class="meta">${lead.company || ""} ${lead.interest ? "Â· " + lead.interest : ""} Â· ${lead.channel || "whatsapp"}</span>`;
+    el.innerHTML = `<b>${lead.name || "Owner"}</b><span class="meta">${lead.company || ""} ${lead.interest ? "· " + lead.interest : ""} · ${lead.channel || "whatsapp"}</span>`;
     box.appendChild(el);
   });
 }
@@ -725,6 +725,7 @@ async function startOffice3D() {
 }
 
 function paintBubbles() {
+  return;
   const box = $("bubbles");
   if (!box || !window.__office) return;
   const seen = new Set();
@@ -781,21 +782,21 @@ function renderSheet(title, bodyHtml) {
 function openSection(name) {
   if (name === "Leads") {
     const rows = (state.leads || []).map((l) => sheetRow(
-      "<b>" + (l.name || "Lead") + "</b><span>" + (l.phone || "") + " Â· " + (l.source || "source") + "</span>"
+      "<b>" + (l.name || "Lead") + "</b><span>" + (l.phone || "") + " · " + (l.source || "source") + "</span>"
     )).join("");
     renderSheet("Leads", rows || '<p class="muted">No leads yet. Send one through the intake API and it appears here.</p>');
     return;
   }
   if (name === "AI Workforce") {
     const rows = (state.agents || []).map((a) => sheetRow(
-      '<b>' + a.name + "</b><span>" + a.department + " Â· " + (a.role || "agent") + " Â· " + a.status + "</span>"
+      '<b>' + a.name + "</b><span>" + a.department + " · " + (a.role || "agent") + " · " + a.status + "</span>"
     )).join("");
     renderSheet("AI Workforce", rows || '<p class="muted">No agents loaded.</p>');
     return;
   }
   if (name === "Followup") {
     const rows = (state.approvals || []).map((a) => sheetRow(
-      "<b>" + (a.step || "approval") + "</b><span>" + (a.status || "pending") + " Â· run " + (a.run_id || "-") + "</span>"
+      "<b>" + (a.step || "approval") + "</b><span>" + (a.status || "pending") + " · run " + (a.run_id || "-") + "</span>"
     )).join("");
     renderSheet("Followup and approvals", rows || '<p class="muted">Nothing waiting for you.</p>');
     return;
@@ -805,7 +806,7 @@ function openSection(name) {
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => {
         const days = (d.days || []).map((x) => sheetRow(
-          "<b>" + x.day + "</b><span>leads " + x.leads + " Â· runs " + x.runs + " Â· approvals " + x.approvals + "</span>"
+          "<b>" + x.day + "</b><span>leads " + x.leads + " · runs " + x.runs + " · approvals " + x.approvals + "</span>"
         )).join("");
         renderSheet("Last 7 days", days || '<p class="muted">No activity yet.</p>');
       })
