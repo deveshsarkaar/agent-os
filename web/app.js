@@ -7,6 +7,7 @@ const state = {
   approvals: [],
   activity: {},
   activeAgent: null,
+  token: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -222,6 +223,36 @@ async function decide(threadId, decision, el) {
   await fetch(`/api/approvals/${threadId}?decision=${decision}`, { method: "POST" });
 }
 
+const DEMO_LOGIN = { email: "demo@agentos.local", password: "demo-pass-123" };
+
+async function apiToken() {
+  if (state.token) return state.token;
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(DEMO_LOGIN),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    state.token = data.access_token || data.token || data.key || null;
+    return state.token;
+  } catch (err) { return null; }
+}
+
+async function loadLiveLeads() {
+  const box = $("leads");
+  const token = await apiToken();
+  if (!token) { if (box) box.innerHTML = '<p class="muted">Leads API needs a session.</p>'; return; }
+  try {
+    const res = await fetch("/api/leads?limit=5", { headers: { Authorization: "Bearer " + token } });
+    if (!res.ok) throw new Error("leads " + res.status);
+    const data = await res.json();
+    state.leads = data.leads || [];
+    renderLeads();
+  } catch (err) {
+    if (box) box.innerHTML = '<p class="muted">Leads list unavailable right now.</p>';
+  }
+}
 function renderLeads() {
   const box = $("leads");
   if (!state.leads.length) {
@@ -438,6 +469,7 @@ async function boot() {
   renderZonePills();
   renderApprovals();
   renderLeads();
+  loadLiveLeads();
   updateApprovalCount();
   wireQuickActions();
   fillModal();
