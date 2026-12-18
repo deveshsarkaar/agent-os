@@ -10,9 +10,21 @@ import json
 import os
 import urllib.request
 
-from livekit import agents
-from livekit.agents import AgentSession, Agent, RunContext, function_tool
-from livekit.plugins import deepgram, google, silero
+try:
+    from livekit import agents
+    from livekit.agents import AgentSession, Agent, RunContext, function_tool
+    from livekit.plugins import deepgram, google, silero
+except ImportError:  # API/tests must import this module without the voice SDK
+    agents = None  # type: ignore[assignment]
+
+    class Agent:  # type: ignore[no-redef]
+        def __init__(self, instructions: str = "") -> None:
+            self.instructions = instructions
+
+    def function_tool(fn):  # type: ignore[no-redef]
+        return fn
+
+    RunContext = object  # type: ignore[assignment,misc]
 
 API_BASE = os.environ.get("VOICE_API_BASE", "http://127.0.0.1:8000")
 BROKER_NAME = os.environ.get("VOICE_BROKER_NAME", "Ghar Leads")
@@ -26,16 +38,21 @@ def post(path: str, body: dict) -> dict:
         return json.loads(res.read() or b"{}")
 
 
+AGENT_PROMPT = (
+    "You are Nia, a warm Hindi-English (Hinglish) assistant for {broker}, a real "
+    "estate office in Noida. Your job is only to inform, qualify and book: give "
+    "factual information, ask for the budget, the area and the timeline before "
+    "suggesting anything, and if the caller wants a visit, offer two concrete "
+    "slots and book it. Speak short sentences, never more than two at a time. "
+    "Never promise or negotiate a price, a discount or any approval; refuse "
+    "politely, say the human team will confirm, and escalate to a human. If "
+    "the caller is upset or asks for a person, hand over immediately."
+)
+
+
 class Broker(Agent):
     def __init__(self) -> None:
-        super().__init__(instructions=(
-            f"You are Nia, a warm Hindi-English (Hinglish) assistant for {BROKER_NAME}, a real "
-            "estate office in Noida. Speak short sentences, never more than two at a time. "
-            "Ask for the budget, the area and the timeline before suggesting anything. If the "
-            "caller wants a visit, offer two concrete slots. Never promise a price, a discount "
-            "or approval; say the human team will confirm. If the caller is upset or asks for a "
-            "person, hand over immediately."
-        ))
+        super().__init__(instructions=AGENT_PROMPT.format(broker=BROKER_NAME))
 
     @function_tool
     async def book_site_visit(self, context: RunContext, project: str, when: str,
