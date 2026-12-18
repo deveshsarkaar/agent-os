@@ -1,0 +1,13 @@
+# secrets and local state never belong in the public repo
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.deploy/
