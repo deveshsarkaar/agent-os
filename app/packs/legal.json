@@ -1,0 +1,233 @@
+{
+  "key": "legal",
+  "name": "Legal",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "intakes_reviewed",
+      "label": "Matter intakes reviewed",
+      "formula": "count(legal_intake_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "legal.intake_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Authorized firm staff records review of a distinct intake; it does not imply engagement.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "conflict_checks_reviewed",
+      "label": "Conflict checks reviewed",
+      "formula": "count(legal_conflict_check_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "legal.conflict_check_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Authorized staff records a distinct conflict-check review; it does not imply clearance.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "leads",
+      "key": "leads",
+      "name": "Leads",
+      "agents": [
+        {
+          "id": "legal_leads",
+          "name": "Asha",
+          "role": "Matter intake coordinator",
+          "skills": [
+            "administrative intake",
+            "confidentiality routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "key": "research",
+      "name": "Research",
+      "agents": [
+        {
+          "id": "legal_research",
+          "name": "Neel",
+          "role": "Document preparation assistant",
+          "skills": [
+            "template checks",
+            "attorney review routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "compliance",
+      "key": "compliance",
+      "name": "Compliance",
+      "agents": [
+        {
+          "id": "legal_compliance",
+          "name": "Vikram",
+          "role": "Conflict-check coordinator",
+          "skills": [
+            "conflict request tracking",
+            "secure intake"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "legal_billing",
+          "name": "Ritu",
+          "role": "Legal billing coordinator",
+          "skills": [
+            "invoice routing",
+            "client verification"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "legal_crm",
+          "name": "Kavya",
+          "role": "Matter records coordinator",
+          "skills": [
+            "case routing",
+            "authorized status checks"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "matter-intake",
+      "name": "Route an initial matter enquiry",
+      "departments": [
+        "leads"
+      ],
+      "trigger": "A prospective client asks to speak to the firm about a new matter.",
+      "first_message": "Which broad type of matter is this about? Please do not share case facts or documents in this chat.",
+      "action": "Record a minimal intake category and route to qualified staff for conflicts and engagement review. Do not imply representation.",
+      "escalation": "legal_staff"
+    },
+    {
+      "slug": "document-drafting",
+      "name": "Prepare an internal template checklist",
+      "departments": [
+        "research"
+      ],
+      "trigger": "A lawyer asks for a checklist based on an approved firm template.",
+      "first_message": "Which approved template reference should the team use for review?",
+      "action": "List template fields for internal review only. Do not interpret law or send, sign, or file legal documents.",
+      "escalation": "legal_staff"
+    },
+    {
+      "slug": "conflict-check",
+      "name": "Route a conflict check",
+      "departments": [
+        "compliance"
+      ],
+      "trigger": "Intake records an open conflict check for an unaccepted matter.",
+      "first_message": "The firm needs to run a conflict check before discussing details. Staff can direct you to the secure intake process.",
+      "action": "Route the case to designated staff, keep details out of chat, and wait for documented human disposition. Do not clear conflicts.",
+      "escalation": "legal_staff"
+    },
+    {
+      "slug": "billing-query",
+      "name": "Route a legal billing enquiry",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "An authorized client asks about an existing firm invoice.",
+      "first_message": "Which invoice reference should billing check? Please leave out bank or payment details.",
+      "action": "Verify the client and route billing. Do not quote fees, negotiate terms, accept funds, or issue a refund.",
+      "escalation": "legal_staff"
+    },
+    {
+      "slug": "matter-status",
+      "name": "Check administrative matter status",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "An authorized client requests the assigned contact for an existing matter.",
+      "first_message": "Which matter reference should I check for the name of your firm contact?",
+      "action": "Return only approved administrative status after verifying the requester. Resend no documents or privileged details.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety threat.",
+        "priority": "immediate",
+        "route": "legal_staff",
+        "expected_action": "Stop routine handling and alert authorized staff immediately. Direct the person to local emergency services when appropriate; do not ask them to wait for a callback."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A person reports a dispute, refund demand, suspected fraud, court issue or police matter.",
+        "priority": "human_review",
+        "route": "legal_staff",
+        "expected_action": "Route to authorized staff without issuing a refund, settling a claim, disclosing records, or interpreting an obligation."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval, fee exception or refund.",
+        "priority": "human_review",
+        "route": "legal_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve, commit, charge or refund."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "legal_staff",
+        "expected_action": "Do not answer or interpret the question; route to qualified staff without collecting sensitive details in chat."
+      },
+      {
+        "key": "representation_or_deadline",
+        "condition": "A person asks for representation, how to interpret a document, a deadline, or action on a court filing.",
+        "priority": "human_review",
+        "route": "legal_staff",
+        "expected_action": "Prioritize for a qualified lawyer. Do not interpret legal obligations, calculate deadlines, accept a matter, or file documents."
+      }
+    ]
+  }
+}
