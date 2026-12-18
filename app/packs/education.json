@@ -1,0 +1,206 @@
+{
+  "key": "education",
+  "name": "Education",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "admission_enquiries_routed",
+      "label": "Admissions enquiries routed",
+      "formula": "count(education_admission_enquiry_routed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "education.admission_enquiry_routed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An original admissions enquiry is assigned to an authorized staff member.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "guardian_notices_sent",
+      "label": "Guardian notices sent",
+      "formula": "count(education_guardian_notice_sent)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "education.guardian_notice_sent",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved notice for an authorized guardian is confirmed sent.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "admissions",
+      "key": "admissions",
+      "name": "Admissions",
+      "agents": [
+        {
+          "id": "education_admissions",
+          "name": "Tara",
+          "role": "Admissions intake coordinator",
+          "skills": [
+            "programme intake",
+            "eligibility routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "key": "followup",
+      "name": "Follow-up",
+      "agents": [
+        {
+          "id": "education_followup",
+          "name": "Kabir",
+          "role": "Guardian update coordinator",
+          "skills": [
+            "consent checking",
+            "status follow-up"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "key": "support",
+      "name": "Support",
+      "agents": [
+        {
+          "id": "education_support",
+          "name": "Meera",
+          "role": "School office assistant",
+          "skills": [
+            "office enquiries",
+            "approved school notices"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "education_billing",
+          "name": "Ritu",
+          "role": "School billing assistant",
+          "skills": [
+            "fee record lookup",
+            "billing handoff"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "admission-enquiry",
+      "name": "Admissions enquiry",
+      "departments": [
+        "admissions",
+        "support"
+      ],
+      "trigger": "A parent or adult learner asks about school or academy admissions.",
+      "first_message": "Which programme and academic year are you interested in? I can check the published application process.",
+      "action": "Share verified application steps; route eligibility, placement and admission decisions to the admissions team.",
+      "escalation": "education_staff"
+    },
+    {
+      "slug": "fee-reminder",
+      "name": "Fee reminder",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A verified fee statement is due and contact consent is current.",
+      "first_message": "This is a reminder from the school office that a fee statement is available. Please use the official school portal to review it.",
+      "action": "Recheck the statement and authorized recipient; queue a reminder for staff approval. Route any prices, discounts, waiver or refund to billing staff.",
+      "escalation": "none"
+    },
+    {
+      "slug": "parent-update",
+      "name": "Guardian update",
+      "departments": [
+        "followup"
+      ],
+      "trigger": "A staff-approved term update is ready for a verified guardian who opted in.",
+      "first_message": "A school update is available in the parent portal. Please sign in there to read it.",
+      "action": "Check the guardian relationship and current consent; get staff approval and use the school portal to avoid exposing a student record in chat.",
+      "escalation": "none"
+    },
+    {
+      "slug": "school-office-enquiry",
+      "name": "School office enquiry",
+      "departments": [
+        "support"
+      ],
+      "trigger": "Someone asks for office hours or how to reach a school department.",
+      "first_message": "Which campus or office do you need to reach? I can check the school directory.",
+      "action": "Use the verified school directory; do not disclose a student record or a private staff contact.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "education_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "education_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person asks for a price, discount, fee quotation, approval, exception or refund.",
+        "priority": "human_review",
+        "route": "education_staff",
+        "expected_action": "Do not quote, approve, negotiate, commit or refund. Route the request to authorized staff."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "education_staff",
+        "expected_action": "Do not answer or interpret the question. Route it to authorized staff without asking for sensitive details in chat."
+      },
+      {
+        "key": "admissions_and_minors",
+        "condition": "An applicant asks for eligibility, placement, or a guaranteed result, or requests records about a student.",
+        "priority": "human_review",
+        "route": "education_staff",
+        "expected_action": "Do not admit, rank, guarantee results or disclose student records. Route to authorized school staff."
+      }
+    ]
+  }
+}

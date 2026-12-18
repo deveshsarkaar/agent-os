@@ -1,0 +1,195 @@
+{
+  "key": "recruitment",
+  "name": "Recruitment & HR",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "applications_routed",
+      "label": "Applications routed",
+      "formula": "count(recruitment_application_routed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "recruitment.application_routed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A distinct application is assigned to an authorized recruiter for human review.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "interviews_confirmed",
+      "label": "Interviews confirmed",
+      "formula": "count(recruitment_interview_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "recruitment.interview_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved interview booking is confirmed and stored against its unique calendar reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "people",
+      "key": "people",
+      "name": "People",
+      "agents": [
+        {
+          "id": "recruitment_people",
+          "name": "Meera",
+          "role": "Candidate intake coordinator",
+          "skills": [
+            "role checklist",
+            "applicant privacy"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "id": "recruitment_outreach",
+          "name": "Kabir",
+          "role": "Candidate communication assistant",
+          "skills": [
+            "consent checks",
+            "approved outreach drafts"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "scheduling",
+      "key": "scheduling",
+      "name": "Appointments",
+      "agents": [
+        {
+          "id": "recruitment_scheduling",
+          "name": "Asha",
+          "role": "Interview scheduling assistant",
+          "skills": [
+            "availability lookup",
+            "interview coordination"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "recruitment_crm",
+          "name": "Neel",
+          "role": "Candidate records coordinator",
+          "skills": [
+            "case ownership checks",
+            "candidate record stewardship"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "candidate-sourcing",
+      "name": "Candidate intake",
+      "departments": [
+        "people",
+        "outreach"
+      ],
+      "trigger": "A person applies for a published position or opts in to contact about a role.",
+      "first_message": "Which published role are you interested in? Please use the application portal for your documents.",
+      "action": "Collect only contact preferences and job-related information already requested on the application. Recruiters review eligibility; no automatic screening or rejection.",
+      "escalation": "recruitment_staff"
+    },
+    {
+      "slug": "interview-booking",
+      "name": "Interview scheduling",
+      "departments": [
+        "scheduling"
+      ],
+      "trigger": "A human recruiter requests scheduling for a selected candidate.",
+      "first_message": "What day and time range work for you for an interview? I can check the interviewer’s calendar.",
+      "action": "Check both calendars, verify the recipient and obtain staff approval before confirming. Do not imply an employment offer.",
+      "escalation": "none"
+    },
+    {
+      "slug": "application-status",
+      "name": "Application status",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "A verified applicant requests an update on an existing application.",
+      "first_message": "Which role and application reference should I check? Please do not send identification documents in chat.",
+      "action": "Share only the staff-approved case status with the verified applicant. Do not infer a hiring decision or disclose other candidates’ records.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "recruitment_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "recruitment_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person asks for a price, discount, fee quotation, approval, exception or refund.",
+        "priority": "human_review",
+        "route": "recruitment_staff",
+        "expected_action": "Do not quote, approve, negotiate, commit or refund. Route the request to authorized staff."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "recruitment_staff",
+        "expected_action": "Do not answer or interpret the question. Route it to authorized staff without asking for sensitive details in chat."
+      },
+      {
+        "key": "selection_or_compensation",
+        "condition": "Anyone asks to select, score, reject or hire a candidate, or negotiate compensation, or to use protected traits in a decision.",
+        "priority": "human_review",
+        "route": "recruitment_staff",
+        "expected_action": "Do not rank, reject, offer employment, negotiate pay or collect protected-trait information for screening. Route employment decisions to authorized staff."
+      }
+    ]
+  }
+}

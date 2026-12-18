@@ -1,0 +1,205 @@
+{
+  "key": "finance_accounting",
+  "name": "Finance & Accounting",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "reconciliation_packets_reviewed",
+      "label": "Reconciliation packets reviewed",
+      "formula": "count(finance_accounting_reconciliation_packet_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "finance_accounting.reconciliation_packet_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A credentialed accountant records a completed review of a unique reconciliation packet.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "filing_checklists_reviewed",
+      "label": "Filing checklists reviewed",
+      "formula": "count(finance_accounting_filing_checklist_reviewed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "finance_accounting.filing_checklist_reviewed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A filing owner records review of the checklist for a unique filing case; not a filing submission.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "finance",
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {
+          "id": "finance_accounting_finance",
+          "name": "Sana",
+          "role": "Bookkeeping intake assistant",
+          "skills": [
+            "ledger matching",
+            "reconciliation review"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "compliance",
+      "key": "compliance",
+      "name": "Compliance",
+      "agents": [
+        {
+          "id": "finance_accounting_compliance",
+          "name": "Vikram",
+          "role": "Filing checklist coordinator",
+          "skills": [
+            "document checks",
+            "filing handoff"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "key": "followup",
+      "name": "Follow-up",
+      "agents": [
+        {
+          "id": "finance_accounting_followup",
+          "name": "Kavya",
+          "role": "Document follow-up assistant",
+          "skills": [
+            "secure-request tracking",
+            "consent checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "id": "finance_accounting_crm",
+          "name": "Meera",
+          "role": "Client records coordinator",
+          "skills": [
+            "case ownership checks",
+            "record routing"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "bookkeeping",
+      "name": "Reconciliation checklist",
+      "departments": [
+        "finance"
+      ],
+      "trigger": "A client gives a bookkeeping period and requests a reconciliation status check.",
+      "first_message": "Which bookkeeping period should I check? Please use the firm portal for any documents or account details.",
+      "action": "Compare approved ledger records and prepare an exception list for the accountant. Do not post entries, pay vendors or move funds.",
+      "escalation": "finance_accounting_staff"
+    },
+    {
+      "slug": "filing",
+      "name": "Filing checklist",
+      "departments": [
+        "compliance"
+      ],
+      "trigger": "An authorized client asks for the status of a filing.",
+      "first_message": "Which filing period are you asking about? I can check the document checklist with the filing team.",
+      "action": "Check the internal checklist without offering tax or legal advice. The accountant reviews, signs and files.",
+      "escalation": "finance_accounting_staff"
+    },
+    {
+      "slug": "client-docs",
+      "name": "Document follow-up",
+      "departments": [
+        "followup"
+      ],
+      "trigger": "An approved document checklist has outstanding items and the authorized client opted in to reminders.",
+      "first_message": "Your document checklist is available in the firm portal. Please submit any documents there, not in this chat.",
+      "action": "Check item status and consent; queue an approved reminder that points to the verified portal without listing sensitive contents.",
+      "escalation": "none"
+    },
+    {
+      "slug": "client-case-status",
+      "name": "Client case status",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "An authorized client asks who is handling an existing case.",
+      "first_message": "Which case reference would you like me to check? Please do not include bank, tax or identity numbers.",
+      "action": "Verify the contact and case assignment; provide only approved administrative status.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "finance_accounting_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Do not triage or ask the person to wait for a callback; direct them to local emergency services when appropriate."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "finance_accounting_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      },
+      {
+        "key": "price_approval_refund",
+        "condition": "A person asks for a price, discount, fee quotation, approval, exception or refund.",
+        "priority": "human_review",
+        "route": "finance_accounting_staff",
+        "expected_action": "Do not quote, approve, negotiate, commit or refund. Route the request to authorized staff."
+      },
+      {
+        "key": "medical_or_legal_advice",
+        "condition": "A person asks for medical or legal advice.",
+        "priority": "human_review",
+        "route": "finance_accounting_staff",
+        "expected_action": "Do not answer or interpret the question. Route it to authorized staff without asking for sensitive details in chat."
+      },
+      {
+        "key": "financial_advice_or_filing",
+        "condition": "A client requests tax, investment or accounting advice, a declaration, or a filing submission.",
+        "priority": "human_review",
+        "route": "finance_accounting_staff",
+        "expected_action": "Do not recommend a treatment for a transaction, sign a declaration, submit a filing, or promise an outcome. Route to a qualified accountant."
+      }
+    ]
+  }
+}
