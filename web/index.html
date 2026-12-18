@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6bff'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='Arial'%3EG%3C/text%3E%3C/svg%3E"/>
 <title>Ghar Leads · AI Workforce</title>
-<link rel="stylesheet" href="/style.css?v=14"/>
+<link rel="stylesheet" href="/style.css?v=15"/>
 </head>
 <body>
 <div class="app">
@@ -47,6 +47,7 @@
         <p>Your AI workforce is working 24x7 to bring more owner leads</p>
       </div>
       <div class="top-right">
+        <button id="liveBtn" class="live-btn" type="button">&#9679; Live</button>
         <span id="live" class="live">connecting</span>
         <button id="add" class="btn ghost">+ Add Agent</button>
         <button id="meet" class="btn ghost">&#128222; Call Meeting</button>
@@ -121,6 +122,11 @@
   </div>
 </div>
 
+<aside id="livePanel" class="live-panel hidden">
+  <div class="lp-head"><b>Live activity</b><button id="liveClose" class="btn ghost sm" type="button">Close</button></div>
+  <div id="liveFeed" class="lp-feed"><p class="muted">Waiting for the first event.</p></div>
+</aside>
+
 <div id="drawer" class="drawer hidden">
   <div class="drawer-inner">
     <button id="closeDrawer" class="btn ghost close">Close</button>
@@ -143,6 +149,6 @@
   </form>
 </div>
 
-<script src="/app.js?v=14"></script>
+<script src="/app.js?v=15"></script>
 </body>
 </html>
