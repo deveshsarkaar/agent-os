@@ -411,6 +411,9 @@ def create_app() -> FastAPI:
         from fastapi.responses import FileResponse
         return FileResponse("web/index.html")
 
+    from .setup.routes import router as setup_router
+    app.include_router(setup_router)
+
     app.mount("/", StaticFiles(directory="web", html=True), name="web")
     return app
 
