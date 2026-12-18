@@ -308,13 +308,35 @@ function handleEvent(event) {
   }
 }
 
+const liveFeed = [];
+
+function pushLive(title, body) {
+  const box = $("liveFeed");
+  if (!box) return;
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  liveFeed.unshift({ title: title, body: body || "", t: t });
+  if (liveFeed.length > 40) liveFeed.pop();
+  box.innerHTML = liveFeed.map((x) =>
+    '<div class="lp-item"><b>' + x.title + "</b>" + (x.body ? x.body : "") +
+    ' <span class="t">' + x.t + "</span></div>").join("");
+}
+
+function wireLivePanel() {
+  const btn = $("liveBtn"), panel = $("livePanel"), close = $("liveClose");
+  if (!btn || !panel) return;
+  btn.onclick = () => panel.classList.toggle("hidden");
+  if (close) close.onclick = () => panel.classList.add("hidden");
+}
 function connectStream() {
   const source = new EventSource("/api/events");
   source.onopen = () => {
+    $("liveBtn").classList.add("on");
+    pushLive("Stream connected", "Live events from the backend");
     $("live").textContent = "live";
     $("live").classList.add("on");
   };
   source.onerror = () => {
+    $("liveBtn").classList.remove("on");
     $("live").textContent = "reconnecting";
     $("live").classList.remove("on");
   };
@@ -515,6 +537,7 @@ async function boot() {
   renderKpis();
   setInterval(renderKpis, 15000);
   connectStream();
+  wireLivePanel();
 
   $("run").onclick = runAgents;
   $("add").onclick = () => $("modal").classList.remove("hidden");
