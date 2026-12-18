@@ -1,0 +1,366 @@
+{
+  "key": "car_dealer",
+  "name": "Car Dealership",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "test_drives_booked",
+      "label": "Test drives booked",
+      "formula": "confirmed_test_drive_count",
+      "source": "Count distinct confirmed test-drive reservation IDs for the tenant and reporting period."
+    },
+    {
+      "key": "finance_enquiries",
+      "label": "Finance enquiries",
+      "formula": "finance_enquiry_count",
+      "source": "Count distinct finance enquiry IDs recorded for the tenant and reporting period, not repeated replies or referrals."
+    },
+    {
+      "key": "service_reminders_sent",
+      "label": "Service reminders sent",
+      "formula": "sent_service_reminder_count",
+      "source": "Count distinct outbound IDs recorded as sent for the tenant and reporting period, excluding drafts and queued approvals."
+    },
+    {
+      "key": "cost_per_lead",
+      "label": "Cost per lead",
+      "formula": "lead_acquisition_spend_inr / new_lead_count",
+      "source": "Divide recorded acquisition spend in INR by distinct new lead IDs for the same tenant and period. Return unavailable if spend is missing or there are no new leads."
+    }
+  ],
+  "decisions": [],
+  "policy": {},
+  "departments": [
+    {
+      "key": "sales",
+      "name": "Sales",
+      "agents": [
+        {
+          "name": "Nia",
+          "role": "Vehicle enquiry adviser",
+          "skills": [
+            "enquiry triage",
+            "stock verification",
+            "price hand-off"
+          ],
+          "tools": [
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "test_drive",
+      "name": "Test drive",
+      "agents": [
+        {
+          "name": "Kabir",
+          "role": "Test-drive coordinator",
+          "skills": [
+            "calendar checks",
+            "reservation follow-up"
+          ],
+          "tools": [
+            "calendar",
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "finance",
+      "name": "Finance",
+      "agents": [
+        {
+          "name": "Meera",
+          "role": "Finance intake coordinator",
+          "skills": [
+            "contact consent",
+            "human referral"
+          ],
+          "tools": [
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "service",
+      "name": "Service",
+      "agents": [
+        {
+          "name": "Isha",
+          "role": "Service adviser",
+          "skills": [
+            "service record checks",
+            "appointment coordination"
+          ],
+          "tools": [
+            "calendar",
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "followup",
+      "name": "Followup",
+      "agents": [
+        {
+          "name": "Arjun",
+          "role": "Customer follow-up adviser",
+          "skills": [
+            "consent checks",
+            "follow-up drafting"
+          ],
+          "tools": [
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "vehicle-enquiry",
+      "trigger": "A customer asks about a vehicle but has not named a model.",
+      "departments": [
+        "sales"
+      ],
+      "first_message": "Which car model or body type are you interested in? I can help narrow down the options.",
+      "action": "Capture the vehicle requirement and queue the draft reply for human approval.",
+      "escalation": "Hand off discount, on-road price, and negotiation requests to Sales before replying."
+    },
+    {
+      "slug": "stock-check",
+      "trigger": "A customer asks whether a named model and variant is in stock.",
+      "departments": [
+        "sales"
+      ],
+      "first_message": "Which colour are you considering? I can check the dealership stock for that variant.",
+      "action": "Read current dealership inventory; do not assert availability without a matching record. Queue the reply for approval.",
+      "escalation": "Hand off if inventory is missing or the customer asks about a discount or on-road price."
+    },
+    {
+      "slug": "price-handoff",
+      "trigger": "A customer asks about discounts, on-road cost, or the total including registration and insurance.",
+      "departments": [
+        "sales"
+      ],
+      "first_message": "A sales adviser can help with the on-road price and any available offers. Would you like me to ask the team to follow up?",
+      "action": "Create a Sales hand-off for staff review. Do not estimate, quote, or negotiate a price or discount.",
+      "escalation": "Required: send to a human sales adviser before any reply or follow-up."
+    },
+    {
+      "slug": "test-drive-request",
+      "trigger": "A customer requests a test drive and no slot is reserved.",
+      "departments": [
+        "test_drive"
+      ],
+      "first_message": "Which model would you like to drive, and what day and time would suit you?",
+      "action": "Capture the preference, check the dealership calendar, and ask staff to approve any booking. Confirm only after the booking record shows a reservation.",
+      "escalation": "Hand off to a booking coordinator when a slot is unavailable or unverified; never claim a reservation from a draft."
+    },
+    {
+      "slug": "test-drive-reschedule",
+      "trigger": "A customer asks to move an existing test drive.",
+      "departments": [
+        "test_drive"
+      ],
+      "first_message": "What day and time would work better for your test drive? I will check availability before changing it.",
+      "action": "Use the verified reservation, check alternatives, and request staff approval before a change or outbound confirmation.",
+      "escalation": "Hand off to staff if the reservation is not uniquely identified or the proposed slot cannot be verified."
+    },
+    {
+      "slug": "test-drive-cancel",
+      "trigger": "A customer asks to cancel an existing test drive.",
+      "departments": [
+        "test_drive"
+      ],
+      "first_message": "What date and time is your current test drive? I will check which booking to cancel.",
+      "action": "Find the matching booking and queue the cancellation for human approval. Do not confirm a cancellation before it is recorded.",
+      "escalation": "Hand off to staff before cancellation or if the customer or booking cannot be verified."
+    },
+    {
+      "slug": "finance-enquiry",
+      "trigger": "A customer asks about financing a vehicle and has not agreed to contact from Finance.",
+      "departments": [
+        "finance"
+      ],
+      "first_message": "Would you like a dealership finance adviser to contact you about financing options?",
+      "action": "Log one finance enquiry. Capture contact consent before preparing a referral. Do not quote rates or ask for documents in chat.",
+      "escalation": "Required: route a consented finance enquiry to a human adviser. Route discount and on-road price questions to Sales."
+    },
+    {
+      "slug": "finance-referral",
+      "trigger": "A customer asks to speak with Finance and already consented to contact.",
+      "departments": [
+        "finance"
+      ],
+      "first_message": "What time would suit you for a call from our finance team?",
+      "action": "Record a contact preference and queue an internal hand-off to Finance. Send no personal or financial data to a lender.",
+      "escalation": "Required: human Finance review before sharing the referral or sending a customer reply."
+    },
+    {
+      "slug": "finance-status",
+      "trigger": "A customer asks whether a loan application was approved.",
+      "departments": [
+        "finance"
+      ],
+      "first_message": "Our finance team can check your application status. Would you like an adviser to contact you?",
+      "action": "Prepare a staff hand-off using only the existing internal record. Never infer or promise loan approval.",
+      "escalation": "Required: route application status and approval questions to a human finance adviser."
+    },
+    {
+      "slug": "service-reminder",
+      "trigger": "A service record shows a vehicle is due and the customer has opted into reminders.",
+      "departments": [
+        "service"
+      ],
+      "first_message": "Your vehicle is due for service. Would you like help arranging a service visit?",
+      "action": "Check the due record and consent, then queue the reminder for human approval. Count only a provider-accepted send recorded as sent.",
+      "escalation": "Suppress the reminder if consent or due status is missing. Hand off any service complaint to staff."
+    },
+    {
+      "slug": "service-appointment",
+      "trigger": "A customer requests a workshop appointment.",
+      "departments": [
+        "service"
+      ],
+      "first_message": "What day would suit you for a workshop visit, and what should the service team look at?",
+      "action": "Record the concern, look up workshop availability, and request human approval before booking or sending confirmation.",
+      "escalation": "Hand off urgent safety concerns, unresolved scheduling, or requests for a repair quote to a service adviser."
+    },
+    {
+      "slug": "service-status",
+      "trigger": "A customer asks for a repair or pickup status update.",
+      "departments": [
+        "service"
+      ],
+      "first_message": "What is the job card reference for your current service visit? I can check whether there is an update.",
+      "action": "Check the job card for the verified customer. Draft only recorded status without promising a pickup time and queue the reply for approval.",
+      "escalation": "Hand off if the job card cannot be verified or a complaint is raised."
+    },
+    {
+      "slug": "sales-followup",
+      "trigger": "A consented customer has not replied to their vehicle enquiry and no case is open for escalation.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "Are you still looking at cars, or would you prefer that we close your enquiry?",
+      "action": "Check opt-out and contact history, then queue one follow-up draft for approval.",
+      "escalation": "Stop contact on opt-out. Hand off discount or on-road price requests to Sales."
+    },
+    {
+      "slug": "test-drive-no-show",
+      "trigger": "A test drive was marked as a no-show and the customer has consented to follow-up.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "Would you like to choose another time for your test drive?",
+      "action": "Check the recorded no-show and follow-up consent; queue a reschedule offer for approval without inventing a slot.",
+      "escalation": "Stop contact on opt-out; hand off unavailable or unverified slots to the test-drive coordinator."
+    },
+    {
+      "slug": "service-feedback",
+      "trigger": "A service visit is recorded as completed and the customer agreed to be contacted.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "How did your service visit go? Is there anything you would like the dealership to follow up on?",
+      "action": "Queue a feedback request after checking consent and service completion. Do not send a public review request or post a response.",
+      "escalation": "Hand off a complaint or refund request to a human; do not commit to compensation."
+    }
+  ],
+  "workflows": [
+    {
+      "key": "enquiry_reply",
+      "description": "Draft a vehicle enquiry reply and require approval before sending",
+      "steps": [
+        "validate",
+        "draft",
+        "send"
+      ],
+      "approval_steps": [
+        "send"
+      ]
+    },
+    {
+      "key": "test_drive_booking",
+      "description": "Qualify a drive request, approve the reservation, and approve the outbound follow-up",
+      "steps": [
+        "validate",
+        "qualify",
+        "book",
+        "draft",
+        "send"
+      ],
+      "approval_steps": [
+        "book",
+        "send"
+      ]
+    },
+    {
+      "key": "finance_handoff",
+      "description": "Refer consented enquiries to dealership staff without an automated loan decision",
+      "steps": [
+        "validate",
+        "qualify",
+        "draft",
+        "notify_human"
+      ],
+      "approval_steps": [
+        "notify_human"
+      ]
+    },
+    {
+      "key": "service_reminder",
+      "description": "Draft a reminder only from a verified due record and contact consent",
+      "steps": [
+        "validate",
+        "draft",
+        "send"
+      ],
+      "approval_steps": [
+        "send"
+      ]
+    },
+    {
+      "key": "customer_followup",
+      "description": "Check contact consent and draft an approved follow-up",
+      "steps": [
+        "validate",
+        "draft",
+        "send"
+      ],
+      "approval_steps": [
+        "send"
+      ]
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "payment",
+    "discount",
+    "on-road price",
+    "on road price",
+    "negotiation",
+    "loan approval"
+  ],
+  "forbidden_claims": [
+    "on-road price",
+    "discount quote or promise",
+    "loan approval"
+  ]
+}
