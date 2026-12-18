@@ -513,3 +513,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(184,61,32
   box-shadow:0 0 0 4px rgba(184,61,32,.12)}
 
 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+
+/* top bar readability over a bright scene: dark scrim + solid glass controls */
+.topbar{background:linear-gradient(180deg,rgba(6,11,22,.82) 0%,rgba(6,11,22,.5) 62%,rgba(6,11,22,0) 100%)!important;
+  backdrop-filter:blur(6px);padding:16px 24px 28px!important}
+.topbar .welcome h1,.topbar .welcome p{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.topbar .btn.ghost{background:rgba(9,15,28,.62)!important;border:1px solid rgba(255,255,255,.3)!important;color:#fff!important;border-radius:999px}
+.topbar .btn.ghost:hover{background:rgba(9,15,28,.78)!important}
+.topbar .loc,.topbar .live{background:rgba(9,15,28,.62)!important;border:1px solid rgba(255,255,255,.26)!important;color:#fff!important;border-radius:999px}
+.topbar .bell{color:#fff!important}
+.topbar .brand-name{color:#fff}
