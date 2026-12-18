@@ -120,3 +120,26 @@ def current_tenant_id(user: User = Depends(current_user),
                       db: Session = Depends(get_db)) -> int:
     """FastAPI dependency: the request's one tenant, session already bound."""
     return resolve_tenant(user, db, x_tenant_id)
+
+
+def demo_read_tenant_id(authorization: str = Header(default=""),
+                        x_tenant_id: str = Header(default=""),
+                        db: Session = Depends(get_db)) -> int:
+    """Tenant for the three demo-readable GETs only.
+
+    With a bearer token this is exactly the normal authenticated
+    resolution. Without one, only demo mode may resolve the explicit
+    demo tenant (the demo page sends no token); outside demo mode the
+    answer stays 401. Writes never use this dependency.
+    """
+    if authorization.startswith("Bearer "):
+        user = current_user(authorization, db)
+        return resolve_tenant(user, db, x_tenant_id)
+    if authorization:
+        raise HTTPException(status_code=401, detail="invalid authorization")
+    if not settings.demo_mode:
+        raise HTTPException(status_code=401, detail="missing bearer token")
+    demo = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+    if demo is None:
+        raise HTTPException(status_code=404, detail="demo tenant not found")
+    return bind_tenant(db, demo.id)

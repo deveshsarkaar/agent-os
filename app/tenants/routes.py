@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import User
-from ..security import current_tenant_id, current_user
+from ..security import current_tenant_id, current_user, demo_read_tenant_id
 from .service import create_tenant, switch_pack, tenant_me
 
 router = APIRouter(prefix="/api/tenants", tags=["tenants"])
@@ -47,7 +47,7 @@ class PackSwitchRequest(BaseModel):
 
 
 @router.get("/me")
-def me(tenant_id: int = Depends(current_tenant_id),
+def me(tenant_id: int = Depends(demo_read_tenant_id),
        db: Session = Depends(get_db)) -> Dict[str, Any]:
     return tenant_me(db, tenant_id)
 

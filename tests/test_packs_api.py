@@ -11,7 +11,12 @@ def auth(client):
 
 
 def test_packs_requires_auth(client):
-    assert client.get("/api/packs").status_code == 401
+    from app.config import settings
+    object.__setattr__(settings, "demo_mode", False)
+    try:
+        assert client.get("/api/packs").status_code == 401
+    finally:
+        object.__setattr__(settings, "demo_mode", True)
     assert client.get("/api/packs/clinic").status_code == 401
 
 
