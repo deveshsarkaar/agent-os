@@ -200,3 +200,45 @@ body{background:#eef1f7}
 .ag-hours span{font-size:11.5px;color:var(--muted)}
 .ag-empty{font-size:12px;color:var(--muted);background:#f8fafc;border:1px dashed var(--line);
   border-radius:12px;padding:14px;text-align:center}
+
+
+/* ---------- mobile: off-canvas sidebar + phone layout ---------- */
+.nav-toggle{display:none;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+  background:#fff;align-items:center;justify-content:center;font-size:17px;cursor:pointer;flex:none}
+.sb-overlay{display:none;position:fixed;inset:0;background:rgba(10,18,33,.45);z-index:35}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:flex;position:fixed;top:0;left:0;bottom:0;width:264px;height:100dvh;z-index:40;
+    transform:translateX(-104%);transition:transform .22s ease;box-shadow:0 20px 50px rgba(6,14,28,.35)}
+  .sidebar.open{transform:translateX(0)}
+  .sb-overlay.on{display:block}
+  .nav-toggle{display:flex}
+  .topbar{padding:12px 16px;gap:10px}
+  #meet,#add{display:none}
+  .welcome h1{font-size:16px}
+  .welcome p{font-size:11.5px}
+  .loc{display:none}
+}
+
+@media (max-width:760px){
+  .shell{padding:14px 12px 92px}
+  .topbar{padding:10px 12px}
+  .welcome h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .welcome p{display:none}
+  .stage{grid-template-columns:1fr;gap:14px}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi{padding:13px;border-radius:14px;gap:10px}
+  .kpi b{font-size:21px;letter-spacing:-.5px}
+  .ic{width:38px;height:38px;font-size:16px}
+  .office-canvas,canvas#office3d{aspect-ratio:4/3;min-height:250px}
+  .office-head h1{font-size:14px}
+  .office-head .hint{display:none}
+  .panel{padding:13px;border-radius:14px}
+  .drawer{justify-content:center;align-items:flex-end}
+  .drawer-inner{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:16px}
+  .bubble3d{max-width:130px;font-size:10.5px;white-space:normal}
+  .btn{padding:8px 12px;font-size:12.5px}
+  .perf-grid{grid-template-columns:1fr 1fr}
+  .sb-card{display:none}
+}
