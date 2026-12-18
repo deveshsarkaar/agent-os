@@ -449,6 +449,78 @@ window.addEventListener("office:activity", (e) => {
 boot();
 
 
+/* ---------- sidebar sections ---------- */
+function sheetRow(html) { return '<div class="sheet-row">' + html + "</div>"; }
+
+function renderSheet(title, bodyHtml) {
+  let sheet = document.getElementById("sheet");
+  if (!sheet) {
+    sheet = document.createElement("div");
+    sheet.id = "sheet";
+    sheet.className = "sheet hidden";
+    sheet.innerHTML = '<div class="sheet-inner"><div class="sheet-head"><h2 id="sheetTitle"></h2>' +
+      '<button id="sheetClose" class="btn ghost" type="button">Close</button></div>' +
+      '<div id="sheetBody" class="sheet-body"></div></div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener("click", (ev) => { if (ev.target === sheet) sheet.classList.add("hidden"); });
+    document.getElementById("sheetClose").onclick = () => sheet.classList.add("hidden");
+  }
+  document.getElementById("sheetTitle").textContent = title;
+  document.getElementById("sheetBody").innerHTML = bodyHtml;
+  sheet.classList.remove("hidden");
+}
+
+function openSection(name) {
+  if (name === "Leads") {
+    const rows = (state.leads || []).map((l) => sheetRow(
+      "<b>" + (l.name || "Lead") + "</b><span>" + (l.phone || "") + " · " + (l.source || "source") + "</span>"
+    )).join("");
+    renderSheet("Leads", rows || '<p class="muted">No leads yet. Send one through the intake API and it appears here.</p>');
+    return;
+  }
+  if (name === "AI Workforce") {
+    const rows = (state.agents || []).map((a) => sheetRow(
+      '<b>' + a.name + "</b><span>" + a.department + " · " + (a.role || "agent") + " · " + a.status + "</span>"
+    )).join("");
+    renderSheet("AI Workforce", rows || '<p class="muted">No agents loaded.</p>');
+    return;
+  }
+  if (name === "Followup") {
+    const rows = (state.approvals || []).map((a) => sheetRow(
+      "<b>" + (a.step || "approval") + "</b><span>" + (a.status || "pending") + " · run " + (a.run_id || "-") + "</span>"
+    )).join("");
+    renderSheet("Followup and approvals", rows || '<p class="muted">Nothing waiting for you.</p>');
+    return;
+  }
+  if (name === "Reports") {
+    fetch("/api/reports/summary?days=7")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => {
+        const days = (d.days || []).map((x) => sheetRow(
+          "<b>" + x.day + "</b><span>leads " + x.leads + " · runs " + x.runs + " · approvals " + x.approvals + "</span>"
+        )).join("");
+        renderSheet("Last 7 days", days || '<p class="muted">No activity yet.</p>');
+      })
+      .catch(() => renderSheet("Last 7 days",
+        '<p class="muted">The report endpoint is not live yet. It arrives with the reports ticket.</p>'));
+    return;
+  }
+  if (name === "Properties") {
+    renderSheet("Properties", '<p class="muted">Property matching goes live with the match endpoint. Until then this list stays empty, and nothing here is invented.</p>');
+    return;
+  }
+  renderSheet(name, '<p class="muted">This page is on the next tickets list. Until it is wired, it shows nothing rather than fake data.</p>');
+}
+
+document.querySelectorAll(".nav-item").forEach(function (item) {
+  item.addEventListener("click", function () {
+    const label = (item.textContent || "").replace("New", "").trim();
+    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+    item.classList.add("active");
+    openSection(label);
+  });
+});
+
 /* ---------- mobile navigation ---------- */
 (function(){
   var t=document.getElementById('navToggle'), sb=document.querySelector('.sidebar'), ov=document.getElementById('sbOverlay');
