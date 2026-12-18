@@ -72,22 +72,42 @@
         </div>
       </section>
 
-      <section class="panels">
-        <div class="panel wide">
-          <div class="panel-head"><h2>Live Leads</h2><span class="pill">Auto-refresh</span></div>
-          <div id="leads" class="list"><p class="muted">No leads yet.</p></div>
+      <section class="triple">
+        <div class="card leads-card">
+          <div class="card-top">
+            <span class="ic-badge blue">&#128101;</span>
+            <div><h3>Live Leads</h3><p class="sub">Real-time owner enquiries</p></div>
+          </div>
+          <div class="big-row"><b id="kpi-leads">0</b><span id="leadTrend" class="trend">&mdash;</span></div>
+          <svg id="leadSpark" class="spark" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="leads" class="mini-list"><p class="muted">No leads yet.</p></div>
         </div>
-        <div class="panel wide">
-          <div class="panel-head"><h2>Waiting for you</h2><span id="approvalCount" class="pill">0</span></div>
-          <div id="approvals" class="list"><p class="muted">Nothing waiting.</p></div>
+
+        <div class="card approvals-card">
+          <div class="card-top">
+            <span class="ic-badge amber">&#9200;</span>
+            <div><h3>Pending Approvals</h3><p class="sub">Work waiting on your decision</p></div>
+            <span id="approvalCount" class="chip-right">0</span>
+          </div>
+          <div id="approvals" class="mini-list"><p class="muted">Nothing waiting.</p></div>
+        </div>
+
+        <div class="card actions-card">
+          <div class="card-top"><div><h3>Quick Actions</h3><p class="sub">One tap to get work moving</p></div></div>
+          <div class="qa-grid">
+            <button class="qa" id="qaProperty"><span>&#127968;</span>Add Property</button>
+            <button class="qa" id="qaImport"><span>&#11123;</span>Import Leads</button>
+            <button class="qa" id="qaCall"><span>&#128222;</span>Start Calling</button>
+            <button class="qa" id="qaCampaign"><span>&#128227;</span>Create Campaign</button>
+          </div>
         </div>
       </section>
 
       <section class="kpis">
-        <div class="kpi"><span class="ic i-leads">&#128101;</span><div><span class="kpi-label">Leads</span><b id="kpi-leads">0</b></div></div>
-        <div class="kpi"><span class="ic i-reply">&#128172;</span><div><span class="kpi-label">Replies</span><b id="kpi-reply">0</b></div></div>
-        <div class="kpi"><span class="ic i-visits">&#128205;</span><div><span class="kpi-label">Visits booked</span><b id="kpi-visits">0</b></div></div>
-        <div class="kpi"><span class="ic i-cpl">&#128200;</span><div><span class="kpi-label">Cost per lead</span><b id="kpi-cpl">&mdash;</b></div></div>
+        <div class="kpi"><span class="ic-badge sky">&#128222;</span><div class="kpi-body"><span class="kpi-label">Today's Calls</span><b id="kpi-calls">0</b><span class="kpi-bars" id="bar-calls"></span></div></div>
+        <div class="kpi"><span class="ic-badge violet">&#128197;</span><div class="kpi-body"><span class="kpi-label">Meetings</span><b id="kpi-meetings">0</b><span class="kpi-bars" id="bar-meetings"></span></div></div>
+        <div class="kpi"><span class="ic-badge green">&#9989;</span><div class="kpi-body"><span class="kpi-label">Followups</span><b id="kpi-replies">0</b><span class="kpi-bars" id="bar-replies"></span></div></div>
+        <div class="kpi"><span class="ic-badge orange">&#8377;</span><div class="kpi-body"><span class="kpi-label">Cost per Lead</span><b id="kpi-cpl">&mdash;</b><span class="kpi-bars" id="bar-cpl"></span></div></div>
       </section>
 
       <section id="meeting" class="meeting hidden">
