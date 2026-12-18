@@ -183,6 +183,8 @@ def create_app() -> FastAPI:
     app.include_router(meeting_router)
     from .packs.routes import router as packs_router
     app.include_router(packs_router)
+    from .leads.routes import router as leads_router
+    app.include_router(leads_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
