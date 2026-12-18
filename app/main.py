@@ -203,6 +203,9 @@ def create_app() -> FastAPI:
     from .reports.routes import router as reports_router
     app.include_router(reports_router)
     # ---- auth
+    from .visits.routes import router as visits_router
+    app.include_router(visits_router)
+
     @app.post("/api/auth/register")
     def register(req: RegisterRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
         if db.scalar(select(User).where(User.email == req.email)):
