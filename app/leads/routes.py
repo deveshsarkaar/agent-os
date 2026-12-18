@@ -6,13 +6,14 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import Base, engine, get_db
-from ..models import Tenant, WorkflowRun
+from ..models import Tenant, User, WorkflowRun
+from ..security import current_user, resolve_tenant
 from ..orchestrator import enqueue
 from ..workflows import lead_response
 from . import Lead
@@ -70,3 +71,20 @@ def create_lead(req: LeadRequest, db: Session = Depends(get_db)) -> Dict[str, An
                   {"lead": {"name": req.name, "phone": req.phone, "source": req.source,
                             "message": req.message, "budget": req.budget}}, key)
     return {"lead_id": lead.id, "run_id": run.id, "duplicate": False}
+
+
+@router.get("")
+def list_leads(limit: int = Query(default=50, ge=1, le=200),
+               user: User = Depends(current_user),
+               x_tenant_id: str = Header(default=""),
+               db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Own tenant's leads only, newest first."""
+    tenant_id = resolve_tenant(user, db, x_tenant_id)
+    Base.metadata.create_all(bind=engine, tables=[Lead.__table__])
+    rows = db.scalars(select(Lead).where(Lead.tenant_id == tenant_id)
+                      .order_by(Lead.id.desc()).limit(limit)).all()
+    return {"leads": [{"id": r.id, "tenant_id": r.tenant_id, "name": r.name,
+                       "phone": r.phone, "source": r.source, "message": r.message,
+                       "budget": r.budget,
+                       "created_at": r.created_at.isoformat() if r.created_at else None}
+                      for r in rows]}
