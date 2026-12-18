@@ -521,6 +521,28 @@ document.querySelectorAll(".nav-item").forEach(function (item) {
   });
 });
 
+/* ---------- office full screen ---------- */
+(function(){
+  var btn = document.getElementById("fsBtn");
+  var card = document.querySelector(".office-card");
+  if (!btn || !card) return;
+  btn.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    card.classList.toggle("fs-on");
+    document.body.style.overflow = card.classList.contains("fs-on") ? "hidden" : "";
+    setTimeout(function () {
+      if (window.__office && window.__office.resize) window.__office.resize();
+    }, 120);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && card.classList.contains("fs-on")) {
+      card.classList.remove("fs-on");
+      document.body.style.overflow = "";
+      setTimeout(function () { if (window.__office && window.__office.resize) window.__office.resize(); }, 120);
+    }
+  });
+})();
+
 /* ---------- mobile navigation ---------- */
 (function(){
   var t=document.getElementById('navToggle'), sb=document.querySelector('.sidebar'), ov=document.getElementById('sbOverlay');
