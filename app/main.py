@@ -181,8 +181,6 @@ def create_app() -> FastAPI:
         app.state.voice_available = False
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
-    from .visits.routes import router as visits_router
-    app.include_router(visits_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
@@ -194,6 +192,9 @@ def create_app() -> FastAPI:
         return {"status": "ready", "database": "ok"}
 
     # ---- auth
+    from .visits.routes import router as visits_router
+    app.include_router(visits_router)
+
     @app.post("/api/auth/register")
     def register(req: RegisterRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
         if db.scalar(select(User).where(User.email == req.email)):
