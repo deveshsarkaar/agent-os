@@ -174,24 +174,40 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
+    from .tenants.routes import router as tenants_router
+    app.include_router(tenants_router)
     try:  # voice is optional: it needs the livekit SDK, the API must boot without it
         from .voice.routes import router as voice_router
         app.include_router(voice_router)
     except ImportError:
         app.state.voice_available = False
+    from .packs.routes import router as packs_router
+    app.include_router(packs_router)
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
+    from .connectors.webhook import router as whatsapp_webhook_router
+    app.include_router(whatsapp_webhook_router)
+    from .leads.routes import router as leads_router
+    app.include_router(leads_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
         return {"status": "ok", "version": settings.app_version, "environment": settings.environment}
+
+    from .properties.routes import router as property_router
+    app.include_router(property_router)
 
     @app.get("/api/ready")
     def ready(db: Session = Depends(get_db)) -> Dict[str, Any]:
         db.execute(select(1))
         return {"status": "ready", "database": "ok"}
 
+    from .reports.routes import router as reports_router
+    app.include_router(reports_router)
     # ---- auth
+    from .visits.routes import router as visits_router
+    app.include_router(visits_router)
+
     @app.post("/api/auth/register")
     def register(req: RegisterRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
         if db.scalar(select(User).where(User.email == req.email)):
@@ -209,9 +225,6 @@ def create_app() -> FastAPI:
         audit(db, tenant.id, req.email, "tenant.created", req.company, {"industry": req.industry})
         db.commit()
         return {"token": issue_token(user.id), "tenant_id": tenant.id}
-
-    from .connectors.webhook import router as whatsapp_webhook_router
-    app.include_router(whatsapp_webhook_router)
 
     @app.post("/api/auth/login")
     def login(req: LoginRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
