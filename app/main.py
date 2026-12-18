@@ -174,6 +174,8 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
+    from .tenants.routes import router as tenants_router
+    app.include_router(tenants_router)
     try:  # voice is optional: it needs the livekit SDK, the API must boot without it
         from .voice.routes import router as voice_router
         app.include_router(voice_router)
@@ -181,8 +183,6 @@ def create_app() -> FastAPI:
         app.state.voice_available = False
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
-    from .tenants.routes import router as tenants_router
-    app.include_router(tenants_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
