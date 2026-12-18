@@ -70,19 +70,53 @@ function openDrawer(agentId) {
   if (!agent) return;
   state.activeAgent = agentId;
   const connector = state.connectors.find((c) => c.id === agent.connector);
-  const events = (state.activity[agent.department] ? [state.activity[agent.department]] : []).join("");
-  $("drawerBody").innerHTML = `
-    <h2>${agent.name}</h2>
-    <p class="muted">${agent.role}</p>
-    <div class="item"><b>Status</b>${agent.status}</div>
-    <div class="item"><b>Current task</b>${agent.current_task || "Waiting for work"}</div>
-    <div class="item"><b>Connected account</b>${connector ? connector.name : agent.connector}</div>
-    <div class="item"><b>Skills</b>${agent.skills.join(", ")}</div>
-    <div class="item"><b>Tools in use</b>${(agent.tools && agent.tools.length) ? agent.tools.map((t) => `<span style="display:inline-block;background:#efe9ff;border:1px solid #d9ccff;border-radius:999px;padding:2px 8px;margin:2px 4px 2px 0;font-size:12px">${t}</span>`).join("") : "No tools connected yet"}</div>
-    <div class="item"><b>Today</b>${agent.stats.done_today} done, ${agent.stats.failed_today} failed</div>
-    ${events ? `<div class="item"><b>Last activity</b>${events}</div>` : ""}
-  `;
+  const live = (state.activity[agent.department] || "").trim();
+  const stats = agent.stats || { done_today: 0, failed_today: 0 };
+  const skills = (agent.skills || []);
+  const tools = (agent.tools || []);
+  const chips = [
+    agent.department ? '<span class="ag-chip">' + agent.department + "</span>" : "",
+    connector ? '<span class="ag-chip">' + connector.name + "</span>" : "",
+    '<span class="ag-chip ' + (agent.status === "working" ? "on" : "") + '">' + agent.status + "</span>",
+  ].join("");
+  $("drawerBody").innerHTML =
+    '<div class="ag-hero">' +
+      '<div class="ag-ava">' + initials(agent.name) + '<i class="ag-dot ' + (agent.status === "working" ? "on" : "") + '"></i></div>' +
+      "<div>" +
+        '<h2 class="ag-name">' + agent.name + "</h2>" +
+        '<p class="ag-role">' + agent.role + "</p>" +
+        '<div class="ag-chips">' + chips + "</div>" +
+      "</div>" +
+    "</div>" +
+    '<div class="ag-actions">' +
+      '<button class="btn primary" id="talkAgent">Talk to Agent</button>' +
+      '<button class="btn ghost" id="manageAgent">Manage Agent</button>' +
+    "</div>" +
+    '<h3 class="ag-h">Performance Overview</h3>' +
+    '<div class="perf-grid">' +
+      '<div class="perf"><span>Tasks done today</span><b>' + stats.done_today + "</b></div>" +
+      '<div class="perf"><span>Failed today</span><b>' + stats.failed_today + "</b></div>" +
+      '<div class="perf"><span>Skills</span><b>' + skills.length + "</b></div>" +
+      '<div class="perf"><span>Tools</span><b>' + tools.length + "</b></div>" +
+    "</div>" +
+    '<h3 class="ag-h">Current Activity</h3>' +
+    '<div class="ag-activity">' +
+      '<div class="ag-step"><i></i><div><b>' + (agent.current_task || "Waiting for work") + "</b>" +
+      "<span>" + (live || "No live event yet for this department") + "</span></div></div>" +
+    "</div>" +
+    '<h3 class="ag-h">Agent Skills</h3>' +
+    '<div class="ag-skills">' + (skills.length ? skills.map((s) => '<span class="skill">' + s + "</span>").join("") : '<span class="muted">No skills set</span>') + "</div>" +
+    '<h3 class="ag-h">Tools in use</h3>' +
+    '<div class="ag-skills">' + (tools.length ? tools.map((t) => '<span class="skill tool">' + t + "</span>").join("") : '<span class="muted">No tools connected yet</span>') + "</div>" +
+    '<h3 class="ag-h">Working Hours</h3>' +
+    '<div class="ag-hours"><b>Always on</b><span>Demo shift runs continuously; real schedule is set per tenant</span></div>' +
+    '<h3 class="ag-h">Performance Trend</h3>' +
+    '<div class="ag-empty">Trend chart appears once this agent has finished runs on two or more days.</div>';
   $("drawer").classList.remove("hidden");
+  const talk = $("talkAgent");
+  if (talk) talk.onclick = function () { $("drawer").classList.add("hidden"); if (typeof startMeeting === "function") startMeeting(); };
+  const manage = $("manageAgent");
+  if (manage) manage.onclick = function () { $("modal").classList.remove("hidden"); };
 }
 
 function renderApprovals() {
