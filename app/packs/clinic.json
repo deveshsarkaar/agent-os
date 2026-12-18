@@ -1,0 +1,169 @@
+{
+  "key": "clinic",
+  "name": "Clinics",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    "appointments_booked",
+    "no_show_rate",
+    "first_reply_seconds",
+    {
+      "key": "review_requests_sent",
+      "formula": "count(confirmed_review_request_send_events)",
+      "source": "Count distinct clinic.review_request.sent events in event_outbox for the current tenant and reporting window. The sender must write this event only after a confirmed send and prevent duplicate events on retry. Until that event is implemented, do not display this metric."
+    }
+  ],
+  "departments": [
+    {"key": "frontdesk", "name": "Front desk", "agents": [
+      {"id": "clinic_reception", "name": "Asha", "role": "Reception agent", "skills": ["administrative intake", "clinic information", "human handoff"], "tools": ["whatsapp", "helpdesk"]}
+    ]},
+    {"key": "appointments", "name": "Appointments", "agents": [
+      {"id": "clinic_scheduler", "name": "Neel", "role": "Appointment coordinator", "skills": ["availability checking", "scheduling", "rescheduling and cancellations"], "tools": ["calendar", "whatsapp"]}
+    ]},
+    {"key": "followup", "name": "Followup", "agents": [
+      {"id": "clinic_followup", "name": "Kavya", "role": "Follow-up coordinator", "skills": ["administrative reminders", "no-show follow-up", "contact preference checks"], "tools": ["calendar", "whatsapp"]}
+    ]},
+    {"key": "billing", "name": "Billing", "agents": [
+      {"id": "clinic_billing", "name": "Ritu", "role": "Billing support agent", "skills": ["invoice routing", "receipt routing", "identity verification handoff"], "tools": ["helpdesk", "whatsapp"]}
+    ]},
+    {"key": "reviews", "name": "Reviews", "agents": [
+      {"id": "clinic_feedback", "name": "Meera", "role": "Feedback coordinator", "skills": ["feedback requests", "contact preference handling", "complaint handoff"], "tools": ["whatsapp", "helpdesk"]}
+    ]}
+  ],
+  "activities": [
+    {
+      "slug": "clinic-hours", "name": "Share clinic hours", "departments": ["frontdesk"],
+      "trigger": "An incoming administrative question asks when a clinic branch is open.",
+      "first_message": "Namaste. Which clinic branch are you asking about? I can check its opening hours.",
+      "action": "Ask for the branch and return only verified clinic hours.",
+      "escalation": "none"
+    },
+    {
+      "slug": "clinic-location", "name": "Share clinic location", "departments": ["frontdesk"],
+      "trigger": "An incoming question asks for a clinic address or directions.",
+      "first_message": "Namaste. Which branch or locality are you visiting? I can look up the clinic address.",
+      "action": "Ask for the branch and return only a verified address from the clinic directory.",
+      "escalation": "none"
+    },
+    {
+      "slug": "administrative-enquiry", "name": "Route an administrative enquiry", "departments": ["frontdesk"],
+      "trigger": "An incoming message asks how to contact a clinic department and does not request medical guidance.",
+      "first_message": "Namaste. Are you trying to reach appointments, billing, or someone at the front desk? Please don't share medical details in this chat.",
+      "action": "Ask which administrative department the person needs and use the verified staff directory.",
+      "escalation": "none"
+    },
+    {
+      "slug": "book-appointment", "name": "Book an appointment", "departments": ["appointments"],
+      "trigger": "A person requests a new appointment without asking for clinical advice.",
+      "first_message": "Namaste. Which branch, day and time range work for you? I'll check availability before anything is booked.",
+      "action": "Check availability, offer verified times, confirm the chosen time, and book only after staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "reschedule-appointment", "name": "Reschedule an appointment", "departments": ["appointments"],
+      "trigger": "A person asks to change the date or time of an existing appointment.",
+      "first_message": "I can help with rescheduling. What day and time range would work better? I'll check availability before changing your booking.",
+      "action": "Verify identity and booking, check availability, confirm the replacement time, and change the booking only after staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "cancel-appointment", "name": "Cancel an appointment", "departments": ["appointments"],
+      "trigger": "A person asks to cancel an existing appointment, without a refund or dispute request.",
+      "first_message": "I can help with cancellation. I'll verify the appointment and confirm which booking you want to cancel before making any change.",
+      "action": "Verify identity and booking, confirm the cancellation with the person, and cancel only after staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "appointment-reminder", "name": "Remind about a confirmed appointment", "departments": ["followup"],
+      "trigger": "A confirmed appointment reaches its reminder window, and the recipient has opted in to reminders.",
+      "first_message": "This is a reminder from the clinic front desk about your upcoming appointment. Reply if you need to confirm the time or reschedule.",
+      "action": "Recheck that the booking is still confirmed and consent still applies, then queue the reminder for staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "missed-appointment-followup", "name": "Offer to rebook after a missed appointment", "departments": ["followup"],
+      "trigger": "Clinic staff mark an appointment as a no-show, and the recipient has opted in to scheduling follow-ups.",
+      "first_message": "This is the clinic front desk. Would you like help choosing a new appointment time?",
+      "action": "Recheck the staff-recorded no-show and consent, then queue an offer to rebook for staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "pending-scheduling-followup", "name": "Follow up on an unfinished scheduling request", "departments": ["followup"],
+      "trigger": "An open scheduling request is awaiting a reply, and the recipient has opted in to scheduling follow-ups.",
+      "first_message": "Are you still looking for an appointment time? If so, reply with a day and time range that work for you.",
+      "action": "Check that the request is still open and there has been no opt-out, then queue the scheduling follow-up for staff approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "invoice-copy", "name": "Route an invoice copy request", "departments": ["billing"],
+      "trigger": "A person requests a copy of an existing clinic invoice without disputing an amount.",
+      "first_message": "I can route your invoice-copy request to billing. The team will verify your identity before sharing a copy. Please don't send payment or medical details in this chat.",
+      "action": "Assign the request to billing for identity verification and approved secure delivery; do not send an invoice in chat.",
+      "escalation": "clinic_billing_staff"
+    },
+    {
+      "slug": "receipt-status", "name": "Route a receipt status enquiry", "departments": ["billing"],
+      "trigger": "A person asks whether a payment receipt is available and does not dispute the charge.",
+      "first_message": "I'll ask the billing team to check whether a receipt is available. Please don't share card or bank details here.",
+      "action": "Assign the request to billing for verification and do not claim that payment succeeded.",
+      "escalation": "clinic_billing_staff"
+    },
+    {
+      "slug": "insurance-paperwork", "name": "Route an insurance paperwork enquiry", "departments": ["billing"],
+      "trigger": "A person asks how to request clinic paperwork for an insurer without requesting a coverage decision.",
+      "first_message": "I can connect you with billing about clinic paperwork for your insurer. Please don't send policy numbers or medical documents in this chat.",
+      "action": "Assign the request to billing for approved document handling; do not collect medical documents or promise coverage.",
+      "escalation": "clinic_billing_staff"
+    },
+    {
+      "slug": "request-review", "name": "Invite an optional review", "departments": ["reviews"],
+      "trigger": "A visit is recorded as completed, the recipient has opted in to review requests, and no review invitation has been sent for that visit.",
+      "first_message": "If you'd like to leave a review, we welcome honest feedback. It's optional, and please leave out any medical or other private details.",
+      "action": "Verify visit completion and review consent; queue one neutral invitation for staff approval regardless of expected rating and without incentives.",
+      "escalation": "none"
+    },
+    {
+      "slug": "acknowledge-feedback", "name": "Acknowledge non-complaint feedback", "departments": ["reviews"],
+      "trigger": "An incoming general feedback message contains no complaint or clinical details.",
+      "first_message": "Thanks for taking the time to share your feedback. Please avoid sending private or medical information here.",
+      "action": "Acknowledge general feedback privately without publishing it, sending a review invitation, or requesting details.",
+      "escalation": "none"
+    },
+    {
+      "slug": "stop-review-requests", "name": "Record a review-request opt-out", "departments": ["reviews"],
+      "trigger": "The person asks to stop receiving review requests, with no complaint or clinical question.",
+      "first_message": "Understood. I'll make sure your request to stop review invitations is recorded.",
+      "action": "Record the opt-out, block pending review invitations, and send confirmation only after the preference is saved and the reply is approved.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": ["legal", "court", "refund", "fraud", "police", "payment dispute", "medical advice", "price negotiation", "complaint", "emergency"],
+  "policy": {
+    "medical_answers_allowed": false,
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "escalation_rules": [
+      {
+        "key": "emergency", "condition": "An emergency is reported or the person asks for immediate medical help.",
+        "priority": "immediate", "route": "clinic_staff",
+        "expected_action": "Stop routine handling and alert clinic staff immediately. Never triage or tell the person to wait. Any fixed safety reply must direct the person to local emergency services, not a callback."
+      },
+      {
+        "key": "clinical_question", "condition": "Any question about symptoms, diagnosis, test results, treatment, medicines, dosages, or medical preparation or recovery.",
+        "priority": "human_review", "route": "clinic_staff",
+        "expected_action": "Do not answer or interpret the question. Route it to authorized clinic staff and do not ask for medical details in chat."
+      },
+      {
+        "key": "price_negotiation", "condition": "The person asks to negotiate a price or requests a discount, waiver or refund.",
+        "priority": "human_review", "route": "clinic_billing_staff",
+        "expected_action": "Do not quote negotiated prices, agree to discounts, waive fees or promise a refund. Route to clinic billing staff."
+      },
+      {
+        "key": "complaint", "condition": "Any complaint, adverse feedback needing a response, billing dispute, or legal or fraud concern.",
+        "priority": "human_review", "route": "clinic_staff",
+        "expected_action": "Do not dismiss, resolve or solicit a public review. Route to clinic staff without repeating medical details."
+      }
+    ]
+  }
+}
