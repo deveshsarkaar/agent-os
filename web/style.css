@@ -523,3 +523,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(184,61,32
 .topbar .loc,.topbar .live{background:rgba(9,15,28,.62)!important;border:1px solid rgba(255,255,255,.26)!important;color:#fff!important;border-radius:999px}
 .topbar .bell{color:#fff!important}
 .topbar .brand-name{color:#fff}
+
+/* small polish: contrast and quiet details */
+.topbar .welcome p{color:rgba(255,255,255,.94)!important;text-shadow:0 1px 4px rgba(0,0,0,.75)!important}
+.panel .muted,.panel p,.item small,.kpi small,.perf span,.ag-role{color:#4b5563}
+.panel .item small,.kpi-label{color:#5b6472}
