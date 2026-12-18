@@ -449,3 +449,114 @@ body.office-fallback .shell{position:relative;z-index:2}
 .bubble3d,.bubble{display:none!important}
 
 .station,.floor,#floor{display:none!important}
+
+/* ---------- 2026-12-18 editorial shell (reference: 3droomdesign.ai/agent) ----------
+   White canvas, one vermilion accent, hairline borders, tight headlines,
+   pill shapes for controls. The office scene itself is untouched. */
+:root{
+  --bg:#ffffff; --card:#ffffff; --ink:#18181b; --muted:#52525b; --line:rgba(24,24,27,.09);
+  --blue:#b83d20; --vermilion:#b83d20; --vermilion-dark:#9a3120; --tint:#fbe9e1;
+  --green:#0f7b57; --soft-green:#e9f6ef; --soft-blue:#fbe9e1; --soft-purple:#f4f2f1;
+  --soft-orange:#fdf2ee; --paper:#fafafa;
+  --shadow-soft:0 8px 24px rgba(24,24,27,.07); --shadow-lift:0 24px 60px rgba(24,24,27,.16);
+}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:#18181b;
+  font:15px/1.6 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4{color:#18181b;letter-spacing:-.022em}
+h1{letter-spacing:-.028em}
+
+/* top bar */
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px}
+.brand-name{font-weight:600;letter-spacing:-.03em}
+.logo{background:var(--vermilion);border-radius:12px}
+.live{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px}
+.live.on{background:var(--soft-green);border-color:#cbe9d9;color:#0b6b4b}
+
+/* buttons */
+.btn{border-radius:10px;border:1px solid var(--line);background:#fff;color:#18181b;
+  font-weight:600;transition:color .15s cubic-bezier(.4,0,.2,1),background .15s,border-color .15s}
+.btn:hover{border-color:rgba(24,24,27,.22)}
+.btn.primary,.ask .btn,.ask button{background:var(--vermilion);border-color:var(--vermilion);color:#fff}
+.btn.primary:hover,.ask .btn:hover{background:var(--vermilion-dark);border-color:var(--vermilion-dark)}
+
+/* sidebar: white rail with a soft tinted active item */
+.sidebar{background:#fff;border-right:1px solid var(--line);color:var(--muted)}
+.sb-brandtxt b{color:#18181b;letter-spacing:-.02em}
+.sb-brandtxt span{color:#71717a}
+.sb-logo{background:var(--vermilion);color:#fff;border-radius:12px}
+.sb-nav .nav-item,.nav-item{color:var(--muted);border-radius:12px;
+  transition:color .15s,background .15s}
+.sb-nav .nav-item:hover,.nav-item:hover{background:var(--paper);color:#18181b}
+.sb-nav .nav-item.active,.nav-item.active{background:var(--tint);color:var(--vermilion)}
+.sb-nav .nav-item.active .ni,.nav-item.active .ni{color:var(--vermilion)}
+.nav-item .tag{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:999px}
+.sb-card{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.sb-card b{color:#18181b}
+.sb-card span{color:var(--muted)}
+.sb-user{border-top:1px solid var(--line)}
+.sb-usertxt b{color:#18181b}
+.sb-usertxt span{color:#71717a}
+
+/* office + panels */
+.office-card,.hero{background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow-soft)}
+.office-head h1{font-weight:600}
+.office-head .hint,.hint{color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.panel h2,.panel-head h2{font-weight:600;letter-spacing:-.02em}
+.item{border-bottom:1px solid var(--line)}
+.item b{color:#18181b}
+.item small{color:var(--muted)}
+.tag{background:var(--paper);border:1px solid var(--line);color:var(--muted);border-radius:999px}
+
+/* department pills */
+.pill{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:999px;
+  font-weight:600;transition:color .15s,background .15s,border-color .15s}
+.pill:hover{border-color:rgba(24,24,27,.22);color:#18181b}
+.pill.on,.pill.active,.pill.sel,.pill.current{background:var(--tint);border-color:#f2d2c4;color:var(--vermilion)}
+
+/* kpis */
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.kpi b{color:#18181b;letter-spacing:-.02em}
+.kpi-label{color:var(--muted)}
+
+/* ask composer: floating pill */
+.ask{background:transparent;border:0;padding:0 0 4px}
+.ask input{border-radius:999px;border:1px solid rgba(24,24,27,.16);background:rgba(255,255,255,.96);
+  box-shadow:inset 0 1px 0 #fff,0 8px 24px rgba(24,24,27,.07);
+  padding:14px 18px;font-size:15px;color:#18181b}
+.ask input::placeholder{color:#8b8b93}
+.ask input:focus{outline:none;border-color:rgba(184,61,32,.45);box-shadow:0 0 0 4px rgba(184,61,32,.10)}
+
+/* drawer + modal */
+.drawer{background:#fff;border-left:1px solid var(--line);box-shadow:var(--shadow-lift)}
+.drawer-inner{background:#fff}
+.close{border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.modal-inner{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lift)}
+.ag-ava{border-radius:14px;background:var(--tint);color:var(--vermilion)}
+.ag-chip{background:var(--paper);border:1px solid var(--line);color:var(--muted);border-radius:999px}
+.ag-chip.on{background:var(--tint);border-color:#f2d2c4;color:var(--vermilion)}
+.perf{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.perf b{color:#18181b}
+.skill{background:var(--paper);border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.skill.tool{background:var(--tint);border-color:#f2d2c4;color:var(--vermilion)}
+
+/* meeting room */
+.meeting{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-soft)}
+.turn{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.turn.agent{background:#fff}
+.sheet,.sheet-inner{background:#fff;border-color:var(--line)}
+.sheet-row{border-bottom:1px solid var(--line)}
+
+/* inputs and selects */
+label{color:var(--muted)}
+input,select,textarea{border-radius:10px;border:1px solid rgba(24,24,27,.16);background:#fff;color:#18181b}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(184,61,32,.45);
+  box-shadow:0 0 0 4px rgba(184,61,32,.10)}
+
+/* subtle scrollbars */
+*{scrollbar-width:thin;scrollbar-color:rgba(24,24,27,.18) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:rgba(24,24,27,.16);border-radius:999px;border:3px solid #fff}
