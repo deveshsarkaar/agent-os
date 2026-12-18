@@ -409,3 +409,18 @@ html,body{min-height:100%;height:auto}
   background-repeat:no-repeat;background-position:right 9px center}
 .pack-select option{color:#101828;background:#fff}
 @media (max-width:900px){.pack-select{display:none}}
+
+.live-btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.34);
+  border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px)}
+.live-btn.on{background:#e7f8ef;color:#067647;border-color:#a9e5c3}
+.live-panel{position:fixed;right:16px;top:72px;bottom:16px;width:340px;z-index:40;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.7);border-radius:18px;
+  box-shadow:0 24px 60px rgba(4,10,24,.32);display:flex;flex-direction:column;padding:14px}
+.live-panel.hidden{display:none}
+.lp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lp-head b{font-size:14px;color:#101828}
+.lp-feed{overflow:auto;display:flex;flex-direction:column;gap:8px}
+.lp-item{border:1px solid #eef1f5;border-radius:12px;padding:9px 10px;background:#fbfcfe;font-size:12px;color:#344054}
+.lp-item b{display:block;font-size:12px;color:#101828;margin-bottom:2px}
+.lp-item .t{color:#98a2b3;font-size:11px}
+@media (max-width:900px){.live-panel{left:10px;right:10px;width:auto;top:64px;bottom:10px}}
