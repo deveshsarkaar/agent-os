@@ -500,6 +500,11 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
     chair2.rotation.y = Math.PI;
     g.add(chair2);
 
+    [desk, chair1, chair2, mon1, mon2, rug].forEach(function (o) {
+      o.userData.roomDept = dept.id;
+      pickable.push(o);
+    });
+
     const plant = makePlant(1.05);
     plant.position.set(CW / 2 - 0.45, 0.02, CD / 2 - 0.55);
     g.add(plant);
@@ -609,9 +614,42 @@ export function initOffice3D({ canvas, departments, agents, onAgentClick }) {
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(pickable, true);
     if (!hits.length) return;
+    if (!hits.length) {
+      // forgiveness: a tap near a person still opens that person
+      let best = null;
+      let bestD = 72;
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+      charByAgent.forEach(function (entry) {
+        const v = entry.mesh.position.clone();
+        v.y += 0.95;
+        v.project(camera);
+        const sx = (v.x * 0.5 + 0.5) * rect.width;
+        const sy = (-v.y * 0.5 + 0.5) * rect.height;
+        const d = Math.sqrt((sx - px) * (sx - px) + (sy - py) * (sy - py));
+        if (d < bestD) { bestD = d; best = entry.agent.id; }
+      });
+      if (best && onAgentClick) onAgentClick(best);
+      return;
+    }
+
     let obj = hits[0].object;
-    while (obj && !obj.userData.agentId) obj = obj.parent;
-    if (obj && onAgentClick) onAgentClick(obj.userData.agentId);
+    let deptId = null;
+    while (obj && !obj.userData.agentId) {
+      if (!deptId && obj.userData.roomDept) deptId = obj.userData.roomDept;
+      obj = obj.parent;
+    }
+    if (obj && obj.userData.agentId && onAgentClick) {
+      onAgentClick(obj.userData.agentId);
+      return;
+    }
+    if (deptId && onAgentClick) {
+      let found = null;
+      charByAgent.forEach(function (entry) {
+        if (!found && entry.agent && entry.agent.department === deptId) found = entry.agent.id;
+      });
+      if (found) onAgentClick(found);
+    }
   });
 
   const RISE = 0.28;
