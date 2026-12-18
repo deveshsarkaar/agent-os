@@ -192,6 +192,9 @@ def create_app() -> FastAPI:
     def health() -> Dict[str, Any]:
         return {"status": "ok", "version": settings.app_version, "environment": settings.environment}
 
+    from .properties.routes import router as property_router
+    app.include_router(property_router)
+
     @app.get("/api/ready")
     def ready(db: Session = Depends(get_db)) -> Dict[str, Any]:
         db.execute(select(1))
