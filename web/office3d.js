@@ -1,8 +1,8 @@
 let THREE;
 try {
-  THREE = await import("./vendor/three.module.js");
-} catch (err) {
   THREE = await import("https://unpkg.com/three@0.160.0/build/three.module.js");
+} catch (err) {
+  THREE = await import("./vendor/three.module.js");
 }
 
 const ACCENTS = ["#2f6bff", "#7a4df5", "#f26a2e", "#12a594", "#c9971f", "#d6336c", "#3a8ee6", "#8b5cf6"];
