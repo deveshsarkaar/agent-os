@@ -201,7 +201,7 @@ async function sendAgentAsk(agentId, text) {
   if (token) headers.Authorization = "Bearer " + token;
   let res;
   try {
-    res = await fetch("/api/agents/" + agentId + "/ask", {
+    res = await fetch("/api/agents/" + Number(agentId) + "/ask", {
       method: "POST", headers: headers,
       body: JSON.stringify({ text: text, language: "hi" }),
     });
@@ -210,7 +210,9 @@ async function sendAgentAsk(agentId, text) {
     return;
   }
   if (!res.ok) {
-    if (box) box.innerHTML = '<p class="muted">Jawab nahi aaya (' + res.status + ').</p>';
+    let why = "";
+    try { const bad = await res.json(); why = (bad.detail && JSON.stringify(bad.detail)) || ""; } catch (err) {}
+    if (box) box.innerHTML = '<p class="muted">Jawab nahi aaya (' + res.status + ')' + (why ? ": " + why : "") + '.</p>';
     return;
   }
   const data = await res.json();
