@@ -1,27 +1,21 @@
 """Tenant-scoped site visits.
 
-There is no property table on this base yet, so this package carries a
-minimal property reference row (id, tenant_id, title) purely so a visit can
-point at a tenant-owned property and cross-tenant references can be
-rejected.  A fuller property model can replace it later.
+Properties use the single PropertyListing model from app.properties
+(PR #20); this package must not define a second "properties" table.
+Property is re-exported as an alias for existing imports.
 """
 from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
 from ..models import utcnow
+from ..properties import PropertyListing as Property
 
-
-class Property(Base):
-    __tablename__ = "properties"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
-    title: Mapped[str] = mapped_column(String(200), default="")
+__all__ = ["Property", "SiteVisit"]
 
 
 class SiteVisit(Base):

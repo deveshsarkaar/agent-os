@@ -28,7 +28,8 @@ def seed_lead_property(tenant_id):
     with SessionLocal() as db:
         lead = Lead(tenant_id=tenant_id, name="Riya", phone="9876543210",
                     source="portal", message="2BHK chahiye")
-        prop = Property(tenant_id=tenant_id, title="Skyline 2BHK")
+        prop = Property(tenant_id=tenant_id, title="Skyline 2BHK",
+                        area="Vijay Nagar", price=5000000, bhk=2)
         db.add_all([lead, prop])
         db.commit()
         return lead.id, prop.id
