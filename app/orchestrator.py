@@ -5,7 +5,7 @@ tasks whose lease expired, and idempotency keys stop duplicate side effects.
 """
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select

@@ -28,7 +28,7 @@ from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail
 from .runtime import get_provider
 from .security import current_user, hash_password, issue_token, resolve_tenant, verify_password
 from .taxonomy import preview, seed_taxonomy
-from .tooling import grant_permissions, seed_tools, tools_for_agent
+from .tooling import grant_permissions, tools_for_agent
 
 PALETTE = ["#cdbcff", "#b9e2ff", "#ffd1e8", "#c8f0d9", "#ffe7b9", "#dcf3b9", "#c1eaff", "#ffcaca"]
 
@@ -277,7 +277,7 @@ def create_app() -> FastAPI:
     def create_agent(req: AgentRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
-        known = {d.id for d in department_cards(db, tenant_id)}
+        known = {d["id"] for d in department_cards(db, tenant_id)}
         if req.department not in known:
             raise HTTPException(status_code=400, detail="unknown department")
         agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department, role=req.role)

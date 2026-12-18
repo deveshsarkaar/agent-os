@@ -6,7 +6,7 @@ dashboard reads the same rows. Nothing here invents a conversation.
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel

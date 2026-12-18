@@ -3,7 +3,7 @@
 import json
 from fastapi import HTTPException
 from sqlalchemy import select
-from ..models import Approval, AuditEvent, TaskRun, WorkflowRun, utcnow
+from ..models import Approval, AuditEvent, WorkflowRun, utcnow
 # step/payload/requested_by encoded in reason JSON (no schema change allowed)
 def _meta(a):
     try: return json.loads(a.reason or "{}")

@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.models import TaskRun, Tenant
-from app.orchestrator import claim, decide, enqueue
+from app.orchestrator import claim, decide, enqueue, request_approval
 
 
 def auth_headers(client, email=None, company="Acme"):
@@ -75,6 +75,7 @@ def test_approval_pauses_and_resumes(client):
             db.commit()
         send_task = db.scalar(select(TaskRun).where(TaskRun.run_id == run.id, TaskRun.step == "send"))
         assert send_task.status == "queued"
+        request_approval(db, send_task, "Approval required before send")
         assert decide(db, tenant.id, key, True, "tester") is True
 
 

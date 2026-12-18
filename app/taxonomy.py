@@ -293,7 +293,7 @@ def seed_taxonomy(db: Session) -> int:
             spec = DEPARTMENT_LIBRARY[dept_slug]
             dept = DepartmentTemplate(industry_id=industry.id, slug=dept_slug, name=spec["name"],
                                       headcount_hint=spec["headcount"],
-                                      activities=",".join(a[0] for a in item["activities"] if dept_slug in a[1]))
+                                      activities=",".join(a[0] for a in item["activities"] if dept_slug in a[2]))
             db.add(dept)
             db.flush()
             for slug, title, purpose, skills in spec["roles"]:

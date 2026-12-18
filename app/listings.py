@@ -61,6 +61,8 @@ def _budget_score(listing: Listing, budget: Optional[int]) -> float:
 def score(listing: Listing, req: Requirement) -> float:
     if listing.status != "available":
         return 0.0
+    if req.budget and listing.price > req.budget * 1.10:
+        return 0.0  # far over budget is not a match at all
     bhk = 1.0 if not req.bhk else (1.0 if listing.bhk == req.bhk else
                                    (0.4 if abs(listing.bhk - req.bhk) == 1 else 0.0))
     tags = 1.0 if not req.must_have else (
@@ -74,10 +76,23 @@ def score(listing: Listing, req: Requirement) -> float:
 def match(req: Requirement, listings: Iterable[Listing], limit: int = 3,
           floor: float = 0.45) -> List[dict]:
     """Top matches above a floor. Empty list means we must not invent an option."""
-    scored = [(score(l, req), l) for l in listings]
-    keep = [(s, l) for s, l in scored if s >= floor]
+    scored = [(score(item, req), item) for item in listings]
+    keep = [(s, item) for s, item in scored if s >= floor]
     keep.sort(key=lambda pair: (-pair[0], pair[1].price))
-    return [{**l.to_dict(), "match_score": s} for s, l in keep[:limit]]
+    return [{**item.to_dict(), "match_score": s} for s, item in keep[:limit]]
+
+
+def _indian_format(amount: int) -> str:
+    text = str(amount)
+    if len(text) <= 3:
+        return text
+    head, tail = text[:-3], text[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    parts.insert(0, head)
+    return ",".join(parts + [tail])
 
 
 def whatsapp_text(matches: List[dict], area: str = "") -> str:
@@ -88,6 +103,6 @@ def whatsapp_text(matches: List[dict], area: str = "") -> str:
     lines = ["Aapke liye %d option mile%s:" % (len(matches), "" if len(matches) == 1 else " hain")]
     for i, m in enumerate(matches, 1):
         lines.append("%d. %s, %s - Rs %s" % (i, m["title"], m["locality"],
-                                             "{:,}".format(m["price"])))
+                                             _indian_format(m["price"])))
     lines.append("Photo bhej doon? Kaun sa dekhna chahenge?")
     return "\n".join(lines)
