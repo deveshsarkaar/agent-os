@@ -25,6 +25,62 @@ const SPOTS = {
   crm: [88, 86], outreach: [46, 64], content: [72, 58],
 };
 
+const ZONE_POS = {
+  leads:    { x: 45, y: 26, icon: "\uD83D\uDD0D", label: "Leads Research" },
+  outreach: { x: 16, y: 40, icon: "\uD83D\uDCE3", label: "Outreach" },
+  calling:  { x: 31, y: 88, icon: "\uD83D\uDCDE", label: "Calling" },
+  content:  { x: 72, y: 30, icon: "\uD83C\uDFA8", label: "Content Creation" },
+  crm:      { x: 87, y: 46, icon: "\uD83D\uDDC2\uFE0F", label: "CRM Management" },
+  followup: { x: 79, y: 91, icon: "\uD83D\uDD01", label: "Followup" },
+};
+
+function renderZonePills() {
+  const box = $("bubbles");
+  if (!box) return;
+  box.innerHTML = "";
+  const depts = state.departments || [];
+  depts.forEach((dept, i) => {
+    const pos = ZONE_POS[dept.id] || { x: 20 + (i % 3) * 30, y: 35 + Math.floor(i / 3) * 22, icon: "\u2022", label: dept.name };
+    const agents = (state.agents || []).filter((ag) => ag.department === dept.id);
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "zone-pill";
+    el.dataset.agentId = agents.length ? agents[0].id : "";
+    el.style.left = pos.x + "%";
+    el.style.top = pos.y + "%";
+    el.innerHTML = '<span class="zi">' + pos.icon + "</span>" + (pos.label || dept.name);
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      document.querySelectorAll(".zone-pill.active").forEach((n) => n.classList.remove("active"));
+      el.classList.add("active");
+      if (agents.length) openDrawer(agents[0].id);
+    });
+    box.appendChild(el);
+  });
+  startAmbient();
+}
+
+let ambientTimer = null;
+function startAmbient() {
+  if (ambientTimer) clearInterval(ambientTimer);
+  const pills = Array.from(document.querySelectorAll(".zone-pill"));
+  if (!pills.length) return;
+  let k = 0;
+  const working = (state.agents || []).filter((ag) => ag.status === "working");
+  ambientTimer = setInterval(() => {
+    pills.forEach((n) => n.classList.remove("active"));
+    let idx = working.length ? k % working.length : -1;
+    if (idx >= 0) {
+      const id = working[idx].id;
+      const target = pills.find((n) => n.dataset.agentId === id);
+      if (target) target.classList.add("active");
+    } else {
+      pills[k % pills.length].classList.add("active");
+    }
+    k++;
+  }, 2600);
+}
+
 function renderFloor() {
   if (window.__office) {
     window.__office.sync(state.agents, state.activity);
@@ -186,6 +242,7 @@ function handleEvent(event) {
       window.dispatchEvent(new CustomEvent("office:activity", { detail: { department: agent.department, text: payload.task } }));
     }
     renderFloor();
+    if (window.__office) { /* 3d peeled off */ }
     if (state.activeAgent) openDrawer(state.activeAgent);
     return;
   }
@@ -371,13 +428,15 @@ async function boot() {
   state.templates = data.templates;
   state.approvals = data.pending || [];
   renderFloor();
+  renderZonePills();
   renderApprovals();
   renderLeads();
+  updateApprovalCount();
+  wireQuickActions();
   fillModal();
   renderKpis();
   setInterval(renderKpis, 15000);
   connectStream();
-  startOffice3D();
 
   $("run").onclick = runAgents;
   $("add").onclick = () => $("modal").classList.remove("hidden");
