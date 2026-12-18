@@ -181,6 +181,8 @@ def create_app() -> FastAPI:
         app.state.voice_available = False
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
+    from .connectors.webhook import router as whatsapp_webhook_router
+    app.include_router(whatsapp_webhook_router)
 
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
