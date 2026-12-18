@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Iterator, Optional
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker, with_loader_criteria
 from sqlalchemy.sql import visitors
 
@@ -206,7 +206,20 @@ def get_db():
         db.close()
 
 
-def init_db() -> None:
+def _ensure_tenant_pack_key_column(bind_engine) -> None:
+    """Add tenants.pack_key to a pre-existing SQLite DB (create_all won't)."""
+    if bind_engine.dialect.name != "sqlite":
+        return
+    with bind_engine.begin() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(tenants)"))}
+        if columns and "pack_key" not in columns:
+            conn.execute(text(
+                "ALTER TABLE tenants ADD COLUMN pack_key VARCHAR(80) DEFAULT ''"))
+
+
+def init_db(bind_engine=None) -> None:
     from . import models  # noqa: F401  (register mappers)
 
-    Base.metadata.create_all(bind=engine)
+    target = bind_engine if bind_engine is not None else engine
+    Base.metadata.create_all(bind=target)
+    _ensure_tenant_pack_key_column(target)

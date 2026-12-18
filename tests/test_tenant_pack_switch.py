@@ -69,3 +69,32 @@ def test_switch_unknown_pack_404_and_tenant_scoped(client):
     resp = client.get("/api/tenants/me",
                       headers={**other, "X-Tenant-Id": str(tid)})
     assert resp.status_code in (403, 404) or resp.json()["tenant_id"] != tid
+
+
+def test_init_db_adds_pack_key_to_old_schema(tmp_path):
+    """Purana SQLite DB (tenants bina pack_key) init ke baad column paaye,
+    existing row intact rahe, aur dobara init bhi safe ho."""
+    from sqlalchemy import create_engine, text
+
+    from app.db import init_db
+
+    old_engine = create_engine("sqlite:///%s" % (tmp_path / "old.db"))
+    with old_engine.begin() as conn:
+        conn.execute(text(
+            "CREATE TABLE tenants (id INTEGER PRIMARY KEY, "
+            "slug VARCHAR(64) UNIQUE, name VARCHAR(200), "
+            "created_at DATETIME)"))
+        conn.execute(text(
+            "INSERT INTO tenants (id, slug, name) VALUES (1, 'old-co', 'Old Co')"))
+
+    init_db(old_engine)
+    init_db(old_engine)  # idempotent: column pehle se hai to ALTER nahi
+
+    with old_engine.connect() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(tenants)"))}
+        assert "pack_key" in columns
+        row = conn.execute(text(
+            "SELECT slug, name, pack_key FROM tenants WHERE id = 1")).one()
+        assert row.slug == "old-co"
+        assert row.name == "Old Co"
+        assert row.pack_key == ""
