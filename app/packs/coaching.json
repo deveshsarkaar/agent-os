@@ -1,0 +1,372 @@
+{
+  "key": "coaching",
+  "name": "Coaching Institute",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "demo_classes_booked",
+      "label": "Demo classes booked",
+      "formula": "count(coaching_demo_booked)",
+      "sources": [
+        {
+          "table": "event_outbox",
+          "kind": "coaching.demo_booked",
+          "record_when": "A demo booking is persisted with a unique calendar booking reference."
+        }
+      ]
+    },
+    {
+      "key": "admissions",
+      "label": "Admissions",
+      "formula": "count(coaching_admission_confirmed)",
+      "sources": [
+        {
+          "table": "event_outbox",
+          "kind": "coaching.admission_confirmed",
+          "record_when": "A human-approved admission is recorded against its unique admission reference."
+        }
+      ]
+    },
+    {
+      "key": "fee_follow_ups",
+      "label": "Fee follow-ups",
+      "formula": "count(coaching_fee_follow_up_sent)",
+      "sources": [
+        {
+          "table": "event_outbox",
+          "kind": "coaching.fee_follow_up_sent",
+          "record_when": "An approved fee follow-up is accepted for send and has a unique provider message reference."
+        }
+      ]
+    },
+    {
+      "key": "cost_per_admission",
+      "label": "Cost per admission",
+      "formula": "sum(coaching_acquisition_cost_micros) / count(coaching_admission_confirmed)",
+      "sources": [
+        {
+          "table": "event_outbox",
+          "kind": "coaching.acquisition_cost_recorded",
+          "payload_field": "cost_micros",
+          "record_when": "A verified INR acquisition cost is recorded once against a unique source reference."
+        },
+        {
+          "table": "event_outbox",
+          "kind": "coaching.admission_confirmed",
+          "record_when": "A human-approved admission is recorded against its unique admission reference."
+        }
+      ],
+      "unit": "INR micros per admission"
+    }
+  ],
+  "kpi_scope": {
+    "tenant": "current tenant",
+    "period": "same reporting period for all inputs",
+    "deduplicate": "one event per source reference and type",
+    "missing_inputs": "unavailable, not zero",
+    "zero_admissions": "cost per admission unavailable"
+  },
+  "decisions": [
+    "risk.classify"
+  ],
+  "policy": {
+    "risk.classify": {
+      "provider": "rules",
+      "threshold": 0.5
+    }
+  },
+  "departments": [
+    {
+      "key": "admissions",
+      "name": "Admissions",
+      "agents": [
+        {
+          "id": "admissions",
+          "name": "Meera",
+          "role": "Admissions coordinator",
+          "skills": [
+            "application intake",
+            "checklist guidance",
+            "status verification"
+          ],
+          "tools": [
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "counselling",
+      "name": "Counselling",
+      "agents": [
+        {
+          "id": "counselling",
+          "name": "Isha",
+          "role": "Counsellor",
+          "skills": [
+            "course fit",
+            "demo coordination",
+            "escalation"
+          ],
+          "tools": [
+            "crm",
+            "calendar",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "batches",
+      "name": "Batches",
+      "agents": [
+        {
+          "id": "batches",
+          "name": "Kabir",
+          "role": "Batch coordinator",
+          "skills": [
+            "timetable checks",
+            "capacity checks",
+            "batch change intake"
+          ],
+          "tools": [
+            "calendar",
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "fees",
+      "name": "Fees",
+      "agents": [
+        {
+          "id": "fees",
+          "name": "Ritu",
+          "role": "Fees coordinator",
+          "skills": [
+            "invoice status",
+            "refund routing",
+            "fee waiver routing"
+          ],
+          "tools": [
+            "crm",
+            "whatsapp"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "followup",
+      "name": "Followup",
+      "agents": [
+        {
+          "id": "followup",
+          "name": "Ananya",
+          "role": "Follow-up coordinator",
+          "skills": [
+            "post-demo follow-up",
+            "fee reminders",
+            "parent communication"
+          ],
+          "tools": [
+            "crm",
+            "calendar",
+            "whatsapp"
+          ]
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "admission_enquiry",
+      "trigger": "A prospective learner or guardian asks how to apply.",
+      "departments": [
+        "admissions"
+      ],
+      "first_message": "Which course and class level are you applying for? I can share the application steps.",
+      "action": "Collect course and level, then share the current institute-approved application process. Do not confirm acceptance.",
+      "escalation": "none"
+    },
+    {
+      "slug": "application_checklist",
+      "trigger": "An applicant asks what documents are needed.",
+      "departments": [
+        "admissions"
+      ],
+      "first_message": "Which course are you applying for? I can check the document list. Please do not send ID or payment details in this chat.",
+      "action": "Share the approved checklist for the course and direct the applicant to the institute’s verified submission channel.",
+      "escalation": "none"
+    },
+    {
+      "slug": "application_status",
+      "trigger": "An applicant or guardian asks whether an application has been reviewed.",
+      "departments": [
+        "admissions"
+      ],
+      "first_message": "Do you have the application reference? I can ask the admissions team for the current status.",
+      "action": "Verify the contact before looking up the application. Draft only the status on record for approval. Never promise admission.",
+      "escalation": "none"
+    },
+    {
+      "slug": "course_fit",
+      "trigger": "A learner or guardian asks which course suits the learner.",
+      "departments": [
+        "counselling"
+      ],
+      "first_message": "What class is the learner in, and which subject or exam are they preparing for?",
+      "action": "Record course needs and compare them with the institute’s published course material. Do not predict outcomes.",
+      "escalation": "none"
+    },
+    {
+      "slug": "demo_class_booking",
+      "trigger": "A learner or guardian asks to book a demo class.",
+      "departments": [
+        "counselling"
+      ],
+      "first_message": "Which subject and day would you prefer for a demo class? I can check what is open.",
+      "action": "Check calendar availability, obtain agreement on a slot and any required approval, then book. Send a confirmation only after the calendar records the booking and the outbound message is approved.",
+      "escalation": "none"
+    },
+    {
+      "slug": "result_guarantee_request",
+      "trigger": "A learner or guardian asks for guaranteed marks, rank, exam selection or another result.",
+      "departments": [
+        "counselling"
+      ],
+      "first_message": "I can share course information, but I cannot promise a score, rank or selection. I will pass your question to a counsellor.",
+      "action": "Route to a human counsellor. Do not make or draft a result guarantee.",
+      "escalation": "human"
+    },
+    {
+      "slug": "batch_availability",
+      "trigger": "A learner or guardian asks for batch timings.",
+      "departments": [
+        "batches"
+      ],
+      "first_message": "Which course, class level and time of day work for you? I can check the current batch options.",
+      "action": "Check the current timetable and available seats. Share only verified options and do not reserve a seat without approval.",
+      "escalation": "none"
+    },
+    {
+      "slug": "batch_change_request",
+      "trigger": "An enrolled learner or authorised guardian asks to move batches.",
+      "departments": [
+        "batches"
+      ],
+      "first_message": "Which batch are you in now, and what time would work better? I can check the alternatives.",
+      "action": "Verify enrolment, check capacity and queue a change for human review. Keep the current placement until a change is approved and recorded.",
+      "escalation": "none"
+    },
+    {
+      "slug": "batch_schedule_notice",
+      "trigger": "The institute records a schedule change for an existing batch.",
+      "departments": [
+        "batches"
+      ],
+      "first_message": "There is an update to your class schedule. Please check the institute’s official timetable or reply if you need help.",
+      "action": "Check the recorded change and recipient list. Draft a notice for approved delivery to authorised recipients only.",
+      "escalation": "none"
+    },
+    {
+      "slug": "fee_status_query",
+      "trigger": "A learner or guardian asks whether a fee payment is recorded.",
+      "departments": [
+        "fees"
+      ],
+      "first_message": "I can ask our fees team to check. Please do not send card, bank or payment details in this chat.",
+      "action": "Verify the requester and use the institute’s ledger. Do not collect or change a payment or quote unverified fees.",
+      "escalation": "none"
+    },
+    {
+      "slug": "fee_waiver_request",
+      "trigger": "A learner or guardian asks to waive, reduce or discount a fee.",
+      "departments": [
+        "fees"
+      ],
+      "first_message": "The fees team reviews waiver requests. I will pass your request to them; no fee has changed.",
+      "action": "Route the waiver to a human fees coordinator. Do not offer a discount, alter a balance or promise approval.",
+      "escalation": "human"
+    },
+    {
+      "slug": "refund_request",
+      "trigger": "A learner or guardian requests a refund or cancellation with a refund.",
+      "departments": [
+        "fees"
+      ],
+      "first_message": "I will pass your refund request to the fees team for review. A refund has not been approved or issued.",
+      "action": "Route to a human fees coordinator. Do not promise an amount, refund timeline or approval and do not issue a refund.",
+      "escalation": "human"
+    },
+    {
+      "slug": "demo_follow_up",
+      "trigger": "A recorded demo class has ended and follow-up consent is present.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "How was the demo class? If you have questions about the course or next steps, you can reply here.",
+      "action": "Verify the demo record and consent. Draft a follow-up for approval without claiming the learner attended if attendance is unknown.",
+      "escalation": "none"
+    },
+    {
+      "slug": "fee_follow_up",
+      "trigger": "The ledger shows an outstanding balance and a reminder is permitted.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "This is a reminder to check your fee status with the institute. If you have already paid, please contact the fees team so they can check the record.",
+      "action": "Recheck the ledger, verify the authorised recipient, and draft a reminder for approval. Record the follow-up only after confirmed send.",
+      "escalation": "none"
+    },
+    {
+      "slug": "parent_update",
+      "trigger": "An institute-approved progress update is ready for an authorised parent or guardian.",
+      "departments": [
+        "followup"
+      ],
+      "first_message": "There is a class update for you. Please sign in to the official parent portal or contact the office to review it privately.",
+      "action": "Verify the recipient is on the institute’s authorised contact list. Keep learner details out of unsecured messages and send only after approval.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "fee waiver",
+    "discount",
+    "result guarantee"
+  ],
+  "escalation_rules": [
+    {
+      "activity": "fee_waiver_request",
+      "route": "fees",
+      "blocks": [
+        "offer or approve a waiver",
+        "alter a fee balance"
+      ]
+    },
+    {
+      "activity": "refund_request",
+      "route": "fees",
+      "blocks": [
+        "promise or approve a refund",
+        "issue a refund"
+      ]
+    },
+    {
+      "activity": "result_guarantee_request",
+      "route": "counselling",
+      "blocks": [
+        "promise marks, rank, selection or any result"
+      ]
+    }
+  ]
+}
