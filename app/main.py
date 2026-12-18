@@ -162,6 +162,8 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         seed_taxonomy(db)
         ensure_demo(db)
+        from .demo.seed import seed_demo
+        seed_demo(db)
     from .workflows import lead_response, missed_call
     lead_response.register()
     missed_call.register()
