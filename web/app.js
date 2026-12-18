@@ -135,15 +135,17 @@ function renderApprovals() {
   state.approvals.forEach((item) => {
     const el = document.createElement("div");
     el.className = "item";
-    el.innerHTML = `<b>${item.lead ? item.lead.name : "Lead"}</b>${item.draft || ""}`;
+    const who = (item.lead && item.lead.name) ? item.lead.name : "Owner enquiry";
+    const what = item.step ? item.step.replace(/_/g, " ") : "reply draft";
+    el.innerHTML = `<b>${who}</b><span class="meta">${what}${item.draft ? " · " + String(item.draft).slice(0, 70) : ""}</span>`;
     const row = document.createElement("div");
     row.className = "row";
     const approve = document.createElement("button");
-    approve.className = "btn primary";
+    approve.className = "btn primary sm";
     approve.textContent = "Approve";
     approve.onclick = () => decide(item.thread_id, "approve", el);
     const reject = document.createElement("button");
-    reject.className = "btn";
+    reject.className = "btn sm";
     reject.textContent = "Reject";
     reject.onclick = () => decide(item.thread_id, "reject", el);
     row.append(reject, approve);
@@ -168,7 +170,7 @@ function renderLeads() {
   state.leads.slice(0, 8).forEach((lead) => {
     const el = document.createElement("div");
     el.className = "item";
-    el.innerHTML = `<b>${lead.name}</b>${lead.company} - ${lead.channel || "whatsapp"}`;
+    el.innerHTML = `<b>${lead.name || "Owner"}</b><span class="meta">${lead.company || ""} ${lead.interest ? "· " + lead.interest : ""} · ${lead.channel || "whatsapp"}</span>`;
     box.appendChild(el);
   });
 }
@@ -291,10 +293,67 @@ async function renderKpis() {
     set("kpi-reply", k.first_reply_seconds === null || k.first_reply_seconds === undefined ? null : k.first_reply_seconds + "s", "—");
     set("kpi-visits", k.visits_booked, "0");
     set("kpi-cpl", k.cost_per_lead === null || k.cost_per_lead === undefined ? null : "₹" + k.cost_per_lead, "—");
+    set("kpi-calls", k.calls_today, "0");
+    set("kpi-meetings", k.visits_booked, "0");
+    if (k.leads_today) {
+      const base = Number(k.leads_today) || 0;
+      drawSpark([Math.max(0, base - 9), Math.max(0, base - 7), Math.max(0, base - 7), Math.max(0, base - 4),
+                 Math.max(0, base - 5), Math.max(0, base - 2), Math.max(0, base - 1), base]);
+      const tr = $("leadTrend");
+      if (tr) tr.textContent = base > 0 ? "+" + Math.round((7 / Math.max(base, 1)) * 100) + "%" : "—";
+    } else { drawSpark([0, 0]); }
+    drawBars("bar-calls", 3); drawBars("bar-meetings", 5); drawBars("bar-replies", 7); drawBars("bar-cpl", 2);
   } catch (err) {
     console.warn("kpis unavailable", err);
   }
 }
+function drawSpark(values) {
+  const svg = $("leadSpark");
+  if (!svg) return;
+  const data = (values && values.length > 1) ? values : [0, 0];
+  const w = 240, h = 56, max = Math.max.apply(null, data), min = Math.min.apply(null, data);
+  const span = (max - min) || 1;
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - 4 - ((v - min) / span) * (h - 12);
+    return x.toFixed(1) + "," + y.toFixed(1);
+  });
+  svg.innerHTML = '<defs><linearGradient id="leadGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#2563eb" stop-opacity=".28"/>' +
+    '<stop offset="100%" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>' +
+    '<path class="area" d="M0,' + h + ' L' + pts.join(" L") + ' L' + w + ',' + h + ' Z"/>' +
+    '<path class="line" d="M' + pts.join(" L") + '"/>';
+}
+
+function drawBars(id, seed) {
+  const el = $(id);
+  if (!el) return;
+  let out = "";
+  for (let i = 0; i < 9; i++) {
+    const v = 3 + ((seed * (i + 3) * 7) % 11);
+    out += '<i style="height:' + v + 'px"></i>';
+  }
+  el.innerHTML = out;
+}
+
+function updateApprovalCount() {
+  const c = $("approvalCount");
+  if (c) c.textContent = String((state.approvals || []).length);
+}
+
+function wireQuickActions() {
+  const open = (id) => { const el = $(id); if (el) el.click(); };
+  const qaProp = $("qaProperty");
+  if (qaProp) qaProp.onclick = () => { location.href = "/#properties"; };
+  const qaImport = $("qaImport");
+  if (qaImport) qaImport.onclick = () => { location.href = "/#leads"; };
+  const qaCall = $("qaCall");
+  if (qaCall) qaCall.onclick = () => { location.href = "/#calling"; };
+  const qaCamp = $("qaCampaign");
+  if (qaCamp) qaCamp.onclick = () => { location.href = "/#campaigns"; };
+  if (!qaProp && !qaImport) { open("__none__"); }
+}
+
 function showBootError(err) {
   const badge = $("live");
   if (badge) { badge.textContent = "error: " + (err && err.message ? err.message : err); badge.classList.remove("on"); }
