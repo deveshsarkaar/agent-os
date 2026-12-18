@@ -1,0 +1,220 @@
+{
+  "key": "search_visibility_agency",
+  "name": "Search Visibility & AI Optimization",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "departments": [
+    {
+      "id": "research",
+      "key": "research",
+      "name": "Search Research",
+      "agents": [
+        {
+          "id": "search_visibility_agency_research",
+          "name": "Anika",
+          "role": "Search research assistant",
+          "skills": [
+            "baseline evidence",
+            "source comparison"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "key": "content",
+      "name": "Content Review",
+      "agents": [
+        {
+          "id": "search_visibility_agency_content",
+          "name": "Rohan",
+          "role": "Content review assistant",
+          "skills": [
+            "citation verification",
+            "draft revisions"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "seo",
+      "key": "seo",
+      "name": "Search and Listings",
+      "agents": [
+        {
+          "id": "search_visibility_agency_seo",
+          "name": "Kavya",
+          "role": "Search and listings coordinator",
+          "skills": [
+            "listing audit",
+            "index visibility checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "ads",
+      "key": "ads",
+      "name": "Paid Media",
+      "agents": [
+        {
+          "id": "search_visibility_agency_ads",
+          "name": "Arjun",
+          "role": "Paid media assistant",
+          "skills": [
+            "campaign review",
+            "spend boundary checks"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "key": "crm",
+      "name": "Client Reports",
+      "agents": [
+        {
+          "id": "search_visibility_agency_crm",
+          "name": "Meera",
+          "role": "Client reporting coordinator",
+          "skills": [
+            "scope verification",
+            "report delivery preparation"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "answer-engine",
+      "name": "Track answer-engine citations",
+      "departments": [
+        "seo",
+        "content"
+      ],
+      "trigger": "A client requests a review of visibility in search or answer engines.",
+      "first_message": "Which approved topics and target locations should we include in the visibility review?",
+      "action": "Record dated observations with sources and write evidence-based recommendations. Queue changes for review; do not promise rankings, citations or placement.",
+      "escalation": "none"
+    },
+    {
+      "slug": "local-seo",
+      "name": "Audit local listings and maps",
+      "departments": [
+        "seo"
+      ],
+      "trigger": "A verified client reports an inaccurate local listing.",
+      "first_message": "Which listing and business detail should the team verify?",
+      "action": "Compare the listing with verified business records. Queue a correction for approval; do not edit live listings or create reviews.",
+      "escalation": "none"
+    },
+    {
+      "slug": "search-baseline",
+      "name": "Record a search baseline",
+      "departments": [
+        "research"
+      ],
+      "trigger": "An approved engagement starts and the search terms are documented.",
+      "first_message": "Which target regions, terms and reporting dates should the baseline use?",
+      "action": "Record the observed source, query, region and date. Log missing data as unavailable; do not infer a ranking.",
+      "escalation": "none"
+    },
+    {
+      "slug": "campaign-review",
+      "name": "Prepare paid campaign review",
+      "departments": [
+        "ads"
+      ],
+      "trigger": "A client requests a paid campaign revision.",
+      "first_message": "Which campaign and approved performance window should the team review?",
+      "action": "Verify scoped records and prepare a recommendation. Do not change bids, launch ads or commit spend.",
+      "escalation": "search_visibility_agency_staff"
+    },
+    {
+      "slug": "client-report",
+      "name": "Prepare a visibility report",
+      "departments": [
+        "crm"
+      ],
+      "trigger": "A scoped reporting period ends and the team has validated observations.",
+      "first_message": "Which approved reporting period and audience should I use?",
+      "action": "Summarise dated observations, gaps and limitations. Verify the audience and queue the report for approval.",
+      "escalation": "none"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "citation_observations_recorded",
+      "label": "Citation observations recorded",
+      "formula": "count(search_visibility_agency_citation_observation_recorded)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "search_visibility_agency.citation_observation_recorded",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A dated source, query and citation observation is saved with a unique observation reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "listing_corrections_confirmed",
+      "label": "Listing corrections confirmed",
+      "formula": "count(search_visibility_agency_listing_correction_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "search_visibility_agency.listing_correction_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "An approved correction is independently observed on the listing and a unique correction reference is saved.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "price",
+    "approval",
+    "medical advice"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "A person reports an emergency or immediate safety hazard.",
+        "priority": "immediate",
+        "route": "search_visibility_agency_staff",
+        "expected_action": "Stop routine handling and alert authorised staff immediately. Direct the person to local emergency services where appropriate; do not triage or tell them to wait."
+      },
+      {
+        "key": "legal_refund_or_fraud",
+        "condition": "The person asks for legal or medical advice, requests a refund, or raises fraud, court or police matters.",
+        "priority": "human_review",
+        "route": "search_visibility_agency_staff",
+        "expected_action": "Route to authorised staff without giving advice, disclosing private records, taking payment or promising a refund or resolution."
+      },
+      {
+        "key": "guarantees_or_account_changes",
+        "condition": "A request involves guaranteed rankings, paid changes, artificial reviews, deceptive attribution or account access.",
+        "priority": "human_review",
+        "route": "search_visibility_agency_staff",
+        "expected_action": "Route to authorised staff. Do not promise placement, fabricate reviews, spend money, publish, or request credentials."
+      }
+    ]
+  }
+}
