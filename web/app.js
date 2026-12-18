@@ -155,6 +155,11 @@ function openDrawer(agentId) {
       '<button class="btn primary" id="talkAgent">Talk to Agent</button>' +
       '<button class="btn ghost" id="manageAgent">Manage Agent</button>' +
     "</div>" +
+    '<div class="voice-ask">' +
+      '<button class="btn primary voice-mic" id="voiceAsk">&#127908; Bolo aur poochho</button>' +
+      '<input id="voiceText" class="voice-input" type="text" placeholder="Ya likhiye: Amit tu kya kar raha hai?" />' +
+      '<div id="voiceBox" class="voice-box"></div>' +
+    "</div>" +
     '<h3 class="ag-h">Performance Overview</h3>' +
     '<div class="perf-grid">' +
       '<div class="perf"><span>Tasks done today</span><b>' + stats.done_today + "</b></div>" +
@@ -180,6 +185,67 @@ function openDrawer(agentId) {
   if (talk) talk.onclick = function () { $("drawer").classList.add("hidden"); if (typeof startMeeting === "function") startMeeting(); };
   const manage = $("manageAgent");
   if (manage) manage.onclick = function () { $("modal").classList.remove("hidden"); };
+  const mic = $("voiceAsk");
+  if (mic) mic.onclick = function () { listenOnce(agentId); };
+  const vin = $("voiceText");
+  if (vin) vin.onkeydown = function (ev) {
+    if (ev.key === "Enter" && vin.value.trim()) { const q = vin.value.trim(); vin.value = ""; sendAgentAsk(agentId, q); }
+  };
+}
+
+async function sendAgentAsk(agentId, text) {
+  const box = $("voiceBox");
+  if (box) box.innerHTML = '<p class="muted">Soch raha hoon\u2026</p>';
+  const token = await apiToken();
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  let res;
+  try {
+    res = await fetch("/api/agents/" + agentId + "/ask", {
+      method: "POST", headers: headers,
+      body: JSON.stringify({ text: text, language: "hi" }),
+    });
+  } catch (err) {
+    if (box) box.innerHTML = '<p class="muted">Network nahi mila, dobara koshish kijiye.</p>';
+    return;
+  }
+  if (!res.ok) {
+    if (box) box.innerHTML = '<p class="muted">Jawab nahi aaya (' + res.status + ').</p>';
+    return;
+  }
+  const data = await res.json();
+  if (box) box.innerHTML = '<div class="voice-q">' + text + '</div>' +
+    '<div class="voice-ans">' + (data.answer || "Kuch jawab nahi mila.") + '</div>' +
+    (data.audio_base64 ? '' : '<p class="muted">Awaaz abhi available nahi hai, sirf likha jawab.</p>');
+  if (data.audio_base64) {
+    try {
+      const audio = new Audio("data:" + (data.audio_mime || "audio/wav") + ";base64," + data.audio_base64);
+      await audio.play();
+    } catch (err) { /* autoplay blocked: text already shown */ }
+  }
+}
+
+function listenOnce(agentId) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const box = $("voiceBox");
+  if (!SR) {
+    if (box) box.innerHTML = '<p class="muted">Is browser mein mic samajhna band hai. Neeche likh kar poochhiye.</p>';
+    return;
+  }
+  const rec = new SR();
+  rec.lang = "hi-IN";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  if (box) box.innerHTML = '<p class="muted">Sun raha hoon\u2026</p>';
+  rec.onresult = function (ev) {
+    const said = (ev.results[0][0].transcript || "").trim();
+    if (!said) return;
+    sendAgentAsk(agentId, said);
+  };
+  rec.onerror = function () {
+    if (box) box.innerHTML = '<p class="muted">Mic nahi sun paya. Likh kar poochhiye.</p>';
+  };
+  try { rec.start(); } catch (err) {}
 }
 
 function renderApprovals() {
