@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/style.css?v=24"/>
+<link rel="stylesheet" href="/style.css?v=25"/>
+<link rel="stylesheet" href="/mobile.css?v=1" media="(max-width:760px)"/>
 </head>
 <body>
 <div class="app">
@@ -45,9 +46,14 @@
   <div class="main">
     <header class="topbar">
       <button id="navToggle" class="nav-toggle" type="button" aria-label="Menu">&#9776;</button>
+      <a class="m-brand" href="/" aria-label="SoftwareHub">
+        <svg class="m-logo" viewBox="0 0 34 34" width="30" height="30" aria-hidden="true"><path d="M9.5 23a5.2 5.2 0 0 1-.7-10.35A7.2 7.2 0 0 1 22.3 11.6 4.9 4.9 0 0 1 22.6 23Z" fill="none" stroke="#4d8bff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="11.6" cy="17.6" r="2.3" fill="#2f6bff"/></svg>
+        <span class="m-brandtxt"><b>SoftwareHub</b><span>Work Smarter. Grow Faster.</span></span>
+      </a>
       <div class="welcome">
         <h1><span class="wave">&#128075;</span> Welcome Back, Devesh!</h1>
         <p>Your AI workforce is working 24x7 to bring more owner leads</p>
+        <span class="m-live"><i></i>Live<em>&#8250;</em></span>
       </div>
       <div class="top-right">
         <button id="liveBtn" class="live-btn" type="button">&#9679; Live</button>
@@ -60,6 +66,7 @@
         <span class="bell">&#128276;<i>3</i></span>
         <div class="avatar">DJ</div>
       </div>
+      <div class="m-top-right"><span class="bell">&#128276;<i>3</i></span><div class="avatar">DJ<span class="dot"></span></div></div>
     </header>
 
     <main class="shell">
@@ -73,6 +80,10 @@
           <div class="office-canvas">
             <canvas id="office3d"></canvas>
             <div id="bubbles" class="bubbles"></div>
+          </div>
+          <div class="m-office-foot">
+            <span class="m-agents"><i></i><b id="mAgents">0</b> Agents Online</span>
+            <button class="m-details" type="button" onclick="document.getElementById('fsBtn').click()">View Details &rarr;</button>
           </div>
         </div>
       </section>
@@ -94,11 +105,12 @@
             <div><h3>Pending Approvals</h3><p class="sub">Work waiting on your decision</p></div>
             <span id="approvalCount" class="chip-right">0</span>
           </div>
+          <b class="m-appr-num" id="mApprNum">0</b>
           <div id="approvals" class="mini-list"><p class="muted">Nothing waiting.</p></div>
         </div>
 
         <div class="card actions-card">
-          <div class="card-top"><div><h3>Quick Actions</h3><p class="sub">One tap to get work moving</p></div></div>
+          <div class="card-top"><div><h3>Quick Actions</h3><p class="sub">Get things done faster</p></div><button class="m-viewall" type="button">View All &rarr;</button></div>
           <div class="qa-grid">
             <button class="qa" id="qaProperty"><span>&#127968;</span>Add Property</button>
             <button class="qa" id="qaImport"><span>&#11123;</span>Import Leads</button>
@@ -152,6 +164,14 @@
   </form>
 </div>
 
-<script src="/app.js?v=24"></script>
+<nav class="m-tabbar" aria-label="Primary">
+  <a class="on" href="#top"><span class="ti">&#127968;</span>Dashboard</a>
+  <a href="#reports"><span class="ti">&#128202;</span>Reports</a>
+  <a href="#tools"><span class="ti">&#9638;</span>Tools</a>
+  <a href="#settings"><span class="ti">&#9881;</span>Settings</a>
+</nav>
+
+<script src="/app.js?v=25"></script>
+<script src="/mobile.js?v=1" defer></script>
 </body>
 </html>
