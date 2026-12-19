@@ -1,0 +1,19 @@
+{
+  "pack_key": "retail",
+  "dashboard_title": "Retail operations",
+  "leads": {
+    "title": "Store enquiries",
+    "empty_title": "No store enquiries yet",
+    "empty_description": "New stock and customer order enquiries will appear here."
+  },
+  "department_labels": {
+    "inventory": "Store stock",
+    "billing": "Receipts and billing",
+    "support": "Order support",
+    "ads": "Store campaigns"
+  },
+  "kpi_labels": {
+    "reorders_submitted_for_review": "Reorders submitted for review",
+    "order_status_replies_sent": "Order status replies sent"
+  }
+}

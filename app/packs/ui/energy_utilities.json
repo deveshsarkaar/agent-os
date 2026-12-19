@@ -1,0 +1,19 @@
+{
+  "pack_key": "energy_utilities",
+  "dashboard_title": "Utility service desk",
+  "leads": {
+    "title": "Service enquiries",
+    "empty_title": "No service enquiries yet",
+    "empty_description": "New connection and service enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Service enquiries",
+    "site": "Field service",
+    "billing": "Utility billing",
+    "support": "Service support"
+  },
+  "kpi_labels": {
+    "site_surveys_booked": "Site surveys booked",
+    "service_tickets_triaged": "Service tickets triaged"
+  }
+}

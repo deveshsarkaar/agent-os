@@ -1,0 +1,19 @@
+{
+  "pack_key": "construction",
+  "dashboard_title": "Site office",
+  "leads": {
+    "title": "Project enquiries",
+    "empty_title": "No project enquiries yet",
+    "empty_description": "New site and project enquiries will appear here."
+  },
+  "department_labels": {
+    "site": "Site operations",
+    "procurement": "Materials desk",
+    "compliance": "Permits and compliance",
+    "finance": "Project billing"
+  },
+  "kpi_labels": {
+    "site_reports_reviewed": "Site reports reviewed",
+    "material_requests_reviewed": "Materials requests reviewed"
+  }
+}
