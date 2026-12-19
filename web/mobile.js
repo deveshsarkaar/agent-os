@@ -13,25 +13,31 @@
   function kickScene() {
     try { window.dispatchEvent(new Event("resize")); } catch (e) {}
   }
-  function clampPills() {
+  function containPills() {
     try {
-      var pills = document.querySelectorAll(".zone-pill");
-      for (var i = 0; i < pills.length; i++) {
-        var el = pills[i];
-        var left = parseFloat(el.style.left || "50");
-        var top = parseFloat(el.style.top || "50");
-        if (left > 74) left = 74;
-        if (left < 26) left = 26;
-        if (top > 80) top = 80;
-        if (top < 14) top = 14;
-        el.style.left = left + "%";
-        el.style.top = top + "%";
+      var box = document.querySelector(".office-canvas");
+      if (!box) return;
+      var c = box.getBoundingClientRect();
+      if (!c.width) return;
+      var pills = box.querySelectorAll(".zone-pill");
+      for (var pass = 0; pass < 3; pass++) {
+        for (var i = 0; i < pills.length; i++) {
+          var el = pills[i];
+          var r = el.getBoundingClientRect();
+          var dx = 0, dy = 0;
+          if (r.right > c.right - 8) dx = (c.right - 8) - r.right;
+          if (r.left < c.left + 8) dx = (c.left + 8) - r.left;
+          if (r.bottom > c.bottom - 54) dy = (c.bottom - 54) - r.bottom;
+          if (r.top < c.top + 8) dy = (c.top + 8) - r.top;
+          if (dx) el.style.left = (parseFloat(el.style.left || "50") + dx / c.width * 100) + "%";
+          if (dy) el.style.top = (parseFloat(el.style.top || "50") + dy / c.height * 100) + "%";
+        }
       }
     } catch (e) {}
   }
   document.addEventListener("DOMContentLoaded", function () {
-    syncMobile(); kickScene(); clampPills();
-    setTimeout(clampPills, 500); setTimeout(clampPills, 1600);
+    syncMobile(); kickScene(); containPills();
+    setTimeout(containPills, 500); setTimeout(containPills, 1600); setInterval(containPills, 2500);
     setTimeout(kickScene, 400);
     setTimeout(kickScene, 1500);
   });
