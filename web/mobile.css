@@ -1,7 +1,7 @@
 /* ---------- one shell: mobile layout (max 760px) ---------- */
 .m-brand,.m-top-right,.m-live,.m-office-foot,.m-viewall,.m-appr-num,.m-tabbar{display:none}
 
-@media (max-width:760px){
+@media (max-width:1024px){
   body{background:#060d1c!important}
   body::after{display:none!important}
   html,body{height:100%;overflow:hidden}
