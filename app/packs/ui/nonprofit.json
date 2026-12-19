@@ -1,0 +1,19 @@
+{
+  "pack_key": "nonprofit",
+  "dashboard_title": "Nonprofit office",
+  "leads": {
+    "title": "Donor enquiries",
+    "empty_title": "No donor enquiries yet",
+    "empty_description": "New donation and receipt enquiries will appear here."
+  },
+  "department_labels": {
+    "crm": "Donor records",
+    "outreach": "Donor outreach",
+    "finance": "Grant finance",
+    "content": "Impact stories"
+  },
+  "kpi_labels": {
+    "donor_acknowledgements_sent": "Donor acknowledgements sent",
+    "grant_reports_submitted": "Grant reports submitted"
+  }
+}

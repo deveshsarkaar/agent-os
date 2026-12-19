@@ -1,0 +1,20 @@
+{
+  "pack_key": "professional_services",
+  "dashboard_title": "Client services desk",
+  "leads": {
+    "title": "Engagement enquiries",
+    "empty_title": "No engagement enquiries yet",
+    "empty_description": "New service and project enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Client intake",
+    "crm": "Engagement records",
+    "research": "Proposal desk",
+    "billing": "Time and billing",
+    "support": "Client support"
+  },
+  "kpi_labels": {
+    "proposal_scopes_reviewed": "Proposal scopes reviewed",
+    "time_packets_reviewed": "Time-billing packets reviewed"
+  }
+}

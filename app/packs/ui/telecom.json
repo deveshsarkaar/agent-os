@@ -1,0 +1,19 @@
+{
+  "pack_key": "telecom",
+  "dashboard_title": "Telecom service desk",
+  "leads": {
+    "title": "Plan enquiries",
+    "empty_title": "No plan enquiries yet",
+    "empty_description": "New plan and connectivity enquiries will appear here."
+  },
+  "department_labels": {
+    "support": "Connectivity support",
+    "calling": "Plan enquiries",
+    "dispatch": "Field visits",
+    "billing": "Telecom billing"
+  },
+  "kpi_labels": {
+    "connectivity_tickets_logged": "Connectivity tickets logged",
+    "field_visits_confirmed": "Field visits confirmed"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "pack_key": "logistics",
+  "dashboard_title": "Freight operations",
+  "leads": {
+    "title": "Shipment enquiries",
+    "empty_title": "No shipment enquiries yet",
+    "empty_description": "New freight and delivery enquiries will appear here."
+  },
+  "department_labels": {
+    "dispatch": "Load planning",
+    "support": "Shipment tracking",
+    "billing": "Freight billing",
+    "crm": "Shipment records"
+  },
+  "kpi_labels": {
+    "load_assignments_confirmed": "Load assignments confirmed",
+    "delivery_exceptions_resolved": "Delivery exceptions resolved"
+  }
+}
