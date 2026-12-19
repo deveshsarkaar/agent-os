@@ -11,6 +11,23 @@
 <link rel="stylesheet" href="/style.css?v=25"/>
 <link rel="stylesheet" href="/mobile.css?v=8" media="(max-width:1024px)"/>
 <link rel="stylesheet" href="/reports.css?v=1"/>
+<style>
+/* full-screen office button (desktop) */
+.fs-float{display:none}
+@media (min-width:1025px){
+  .fs-float{display:grid;place-items:center;position:fixed;top:74px;right:24px;z-index:36;
+    width:38px;height:38px;border-radius:999px;background:rgba(13,20,38,.72);
+    border:1px solid rgba(255,255,255,.25);color:#fff;font-size:17px;cursor:pointer;
+    backdrop-filter:blur(8px);box-shadow:0 10px 26px rgba(3,8,20,.45)}
+  .fs-float:hover{background:#16223f}
+  .office-card.fs-on{position:fixed!important;inset:0!important;z-index:60!important;background:#05080f!important;padding:0!important}
+  .office-card.fs-on .office-canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+    border-radius:0!important;z-index:60!important;pointer-events:auto!important}
+  .office-card.fs-on .office-canvas canvas#office3d{width:100%!important;height:100%!important}
+  .office-card.fs-on .fs-float{position:fixed;top:14px;right:14px;z-index:70;background:rgba(13,20,38,.85)}
+  body:has(.office-card.fs-on) .topbar,body:has(.office-card.fs-on) .m-tabbar{display:none!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -82,6 +99,7 @@
             <canvas id="office3d"></canvas>
             <div id="bubbles" class="bubbles"></div>
           </div>
+          <button id="fsFloat" class="fs-float" type="button" onclick="document.getElementById('fsBtn').click()" title="Full screen" aria-label="Full screen">&#9974;</button>
           <div class="m-office-foot">
             <span class="m-agents"><i></i><b id="mAgents">0</b> Agents Online</span>
             <button class="m-details" type="button" onclick="document.getElementById('fsBtn').click()">View Details &rarr;</button>
