@@ -10,6 +10,14 @@
       if (p) p.textContent = num((state.approvals || []).length);
     } catch (e) {}
   }
-  document.addEventListener("DOMContentLoaded", syncMobile);
+  function kickScene() {
+    try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    syncMobile(); kickScene();
+    setTimeout(kickScene, 400);
+    setTimeout(kickScene, 1500);
+  });
+  window.addEventListener("load", kickScene);
   setInterval(syncMobile, 2000);
 })();
