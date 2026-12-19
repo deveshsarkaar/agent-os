@@ -1,0 +1,22 @@
+{
+  "pack_key": "coaching",
+  "dashboard_title": "Coaching office",
+  "leads": {
+    "title": "Course enquiries",
+    "empty_title": "No course enquiries yet",
+    "empty_description": "New course and demo-class enquiries will appear here."
+  },
+  "department_labels": {
+    "admissions": "Admissions",
+    "counselling": "Course counselling",
+    "batches": "Batch schedules",
+    "fees": "Fee desk",
+    "followup": "Student follow-up"
+  },
+  "kpi_labels": {
+    "demo_classes_booked": "Demo classes booked",
+    "admissions": "Admissions",
+    "fee_follow_ups": "Fee follow-ups",
+    "cost_per_admission": "Cost per admission"
+  }
+}

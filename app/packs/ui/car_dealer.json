@@ -1,0 +1,22 @@
+{
+  "pack_key": "car_dealer",
+  "dashboard_title": "Dealership desk",
+  "leads": {
+    "title": "Vehicle enquiries",
+    "empty_title": "No vehicle enquiries yet",
+    "empty_description": "New vehicle and test-drive enquiries will appear here."
+  },
+  "department_labels": {
+    "sales": "Vehicle sales",
+    "test_drive": "Test drives",
+    "finance": "Finance desk",
+    "service": "Service desk",
+    "followup": "Customer follow-up"
+  },
+  "kpi_labels": {
+    "test_drives_booked": "Test drives booked",
+    "finance_enquiries": "Finance enquiries",
+    "service_reminders_sent": "Service reminders sent",
+    "cost_per_lead": "Cost per lead"
+  }
+}

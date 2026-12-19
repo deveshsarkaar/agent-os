@@ -1,0 +1,20 @@
+{
+  "pack_key": "insurance",
+  "dashboard_title": "Insurance desk",
+  "leads": {
+    "title": "Policy enquiries",
+    "empty_title": "No policy enquiries yet",
+    "empty_description": "New policy and renewal enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Policy intake",
+    "calling": "Client contact",
+    "compliance": "Compliance desk",
+    "followup": "Renewals",
+    "crm": "Policy records"
+  },
+  "kpi_labels": {
+    "quote_enquiries_referred": "Quote enquiries referred",
+    "renewal_reminders_sent": "Renewal reminders sent"
+  }
+}
