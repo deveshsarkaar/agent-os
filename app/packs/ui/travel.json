@@ -1,0 +1,20 @@
+{
+  "pack_key": "travel",
+  "dashboard_title": "Travel desk",
+  "leads": {
+    "title": "Trip enquiries",
+    "empty_title": "No trip enquiries yet",
+    "empty_description": "New itinerary and booking enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Itinerary intake",
+    "outreach": "Trip follow-up",
+    "followup": "Travel documents",
+    "billing": "Booking accounts",
+    "support": "Trip support"
+  },
+  "kpi_labels": {
+    "itinerary_briefs_reviewed": "Itinerary briefs reviewed",
+    "disruption_cases_resolved": "Disruption cases resolved"
+  }
+}

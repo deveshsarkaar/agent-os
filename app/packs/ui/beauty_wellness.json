@@ -1,0 +1,19 @@
+{
+  "pack_key": "beauty_wellness",
+  "dashboard_title": "Wellness desk",
+  "leads": {
+    "title": "Guest enquiries",
+    "empty_title": "No guest enquiries yet",
+    "empty_description": "New appointment and membership enquiries will appear here."
+  },
+  "department_labels": {
+    "frontdesk": "Guest desk",
+    "scheduling": "Appointment diary",
+    "followup": "Member follow-up",
+    "billing": "Member billing"
+  },
+  "kpi_labels": {
+    "appointments_confirmed": "Appointments confirmed",
+    "renewals_recorded": "Membership renewals recorded"
+  }
+}

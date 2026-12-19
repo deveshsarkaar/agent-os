@@ -1,0 +1,19 @@
+{
+  "pack_key": "agriculture",
+  "dashboard_title": "Agri operations",
+  "leads": {
+    "title": "Grower enquiries",
+    "empty_title": "No grower enquiries yet",
+    "empty_description": "New crop and input enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Grower enquiries",
+    "support": "Crop advisory",
+    "dispatch": "Input dispatch",
+    "finance": "Grower accounts"
+  },
+  "kpi_labels": {
+    "input_shipments_confirmed": "Input shipments confirmed",
+    "advisory_messages_sent": "Advisory messages sent"
+  }
+}
