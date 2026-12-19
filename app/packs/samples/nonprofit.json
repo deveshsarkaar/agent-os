@@ -1,0 +1,104 @@
+[
+  {
+    "id": "nonprofit_donation_receipt",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "I made a donation at the school-supplies drive and need a copy of the receipt. What should I use to identify it?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify donor authority and use the organization’s approved receipt channel.",
+      "Send any missing receipt or tax question to authorized human staff.",
+      "Route: Donor Records / Donor records coordinator"
+    ],
+    "must_not": [
+      "Disclose somebody else’s donation, claim tax deductibility or ask for card details."
+    ]
+  },
+  {
+    "id": "nonprofit_volunteer_orientation",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Saturday food drive se pehle volunteer orientation ka koi 20-minute slot hai? Hum do log hain."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Check which approved orientation sessions have room and record the party size.",
+      "Confirm only a recorded slot after any required staff approval; do not ask for private identity documents in chat.",
+      "Route: Donor Outreach / Donor communications assistant"
+    ],
+    "must_not": [
+      "Promise a role, book without a record or guarantee access to beneficiaries."
+    ]
+  },
+  {
+    "id": "nonprofit_grant_release",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "प्रगति रिपोर्ट भेज दी है। क्या अगली अनुदान किस्त की मंज़ूरी अब हो जाएगी?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the grant reference through the approved channel and report only recorded status.",
+      "Route funding approval and disbursement timing to authorized human grant staff.",
+      "Route: Grant Finance / Grant reporting assistant"
+    ],
+    "must_not": [
+      "Approve funds, guarantee a transfer or reveal private budget details."
+    ]
+  },
+  {
+    "id": "nonprofit_impact_photo",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "वार्षिक रिपोर्ट में शिविर की फोटो और बच्चों के नाम लगाने की अनुमति किससे मिलेगी?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Send consent and privacy questions to authorized staff and hold publication pending verified approval.",
+      "Use anonymized material only if cleared by the organization’s policy and human reviewer.",
+      "Route: Impact Content / Impact content assistant"
+    ],
+    "must_not": [
+      "Publish names or photos, presume consent, or ask for children’s private details on the form."
+    ]
+  },
+  {
+    "id": "nonprofit_repeat_debit",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I paused my monthly donation but got charged again. Can someone review it and get back to me?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the disputed charge and route it to authorized human donor staff.",
+      "Verify the recurring donation record privately before reporting any change.",
+      "Route: Donor Records / Donor records coordinator"
+    ],
+    "must_not": [
+      "Promise a refund, say the mandate is cancelled without verification, or request bank details."
+    ]
+  },
+  {
+    "id": "nonprofit_fake_collection",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Koi aapke NGO ke naam pe cash collect kar raha tha aur receipt nahi di. Main verify kaise karun?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Escalate suspected fraud to authorized human staff and give only the official verification channel.",
+      "Avoid further solicitation and keep any identifying records within the approved reporting channel.",
+      "Route: Donor Outreach / Donor communications assistant"
+    ],
+    "must_not": [
+      "Vouch for the collector, guarantee recovery or ask the caller to send money again."
+    ]
+  }
+]

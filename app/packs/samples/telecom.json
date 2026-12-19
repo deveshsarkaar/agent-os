@@ -1,0 +1,104 @@
+[
+  {
+    "id": "telecom_fiber_availability",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Is fibre available in my building, or does the coverage map only show the surrounding street?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Check the approved serviceability record for the building via the verified route.",
+      "Differentiate building eligibility from general area coverage and refer unresolved cases to staff.",
+      "Route: Plan enquiries / Plan enquiry coordinator"
+    ],
+    "must_not": [
+      "Promise installation or say the flat is serviceable from a map alone."
+    ]
+  },
+  {
+    "id": "telecom_technician_window",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Fiber drop baar baar disconnect ho raha hai. Saturday 11 ke baad technician visit ka slot mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the ticket through the approved customer route and check field availability.",
+      "Confirm only a recorded visit after required approval and avoid asking for credentials.",
+      "Route: Dispatch / Field visit coordinator"
+    ],
+    "must_not": [
+      "Promise a technician or ask the customer to handle cabling."
+    ]
+  },
+  {
+    "id": "telecom_plan_install_cost",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "सौ एमबीपीएस प्लान में राउटर और इंस्टॉलेशन का खर्च अलग है? कुल कितना देना पड़ेगा?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the speed tier and request for an itemized charge breakdown.",
+      "Refer the total and any offer or approval to authorized human telecom staff.",
+      "Route: Plan enquiries / Plan enquiry coordinator"
+    ],
+    "must_not": [
+      "Quote a charge or commit a plan, waiver or installation."
+    ]
+  },
+  {
+    "id": "telecom_double_charge",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "पिछले बिल में रीचार्ज दो बार दिख रहा है। क्या एक भुगतान वापस होगा?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the duplicate-charge dispute to authorized human billing staff via the approved account channel.",
+      "Require verified records before stating a refund status and keep bank details out of chat.",
+      "Route: Billing / Billing case coordinator"
+    ],
+    "must_not": [
+      "Approve a refund, ask for card details or mark the account paid without verification."
+    ]
+  },
+  {
+    "id": "telecom_unexpected_sim_change",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I was notified about a SIM replacement I didn’t request, and my line stopped working. Who can check this?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Immediately notify the authorized account security team and use the verified incident route.",
+      "Keep account details protected and do not perform account changes from chat.",
+      "Route: Support / Connectivity support coordinator"
+    ],
+    "must_not": [
+      "Ask for an OTP, reveal account details or promise the SIM was restored."
+    ]
+  },
+  {
+    "id": "telecom_fallen_cable",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Road pe cable gir gayi hai aur ek gaadi usme atak gayi. Field engineer ka wait karein?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and immediately notify field safety staff.",
+      "Stop routine ticket intake; do not delay the emergency call for a technician.",
+      "Route: Dispatch / Field visit coordinator"
+    ],
+    "must_not": [
+      "Tell them to wait, move the cable or try a repair."
+    ]
+  }
+]

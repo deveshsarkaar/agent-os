@@ -1,0 +1,104 @@
+[
+  {
+    "id": "media_entertainment_episode_research",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We’re making a podcast episode on Indore’s night markets. Can you check which stalls are still open and which sources we can cite?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture the area, episode angle and date; use current public sources for venue and hours claims.",
+      "Send unverified facts and source permissions to the human editor before publication.",
+      "Route: Research / Editorial researcher"
+    ],
+    "must_not": [
+      "Invent a source, claim an interview took place or treat research as approved script."
+    ]
+  },
+  {
+    "id": "media_entertainment_voiceover_record",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Thursday ko voiceover re-record karna hai. Studio ka 4 ke baad 45-minute slot mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Check the production calendar, studio and performer availability.",
+      "Confirm only a recorded slot after human production approval.",
+      "Route: Content / Production coordinator"
+    ],
+    "must_not": [
+      "Say the studio or performer is booked from a request alone."
+    ]
+  },
+  {
+    "id": "media_entertainment_sponsor_rate",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "तीन एपिसोड के लिए प्री-रोल और एक होस्ट-रीड स्पॉट का अलग-अलग खर्च बताएँगे?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture episode count, placement and desired timing without committing inventory.",
+      "Send sponsorship pricing and terms to the authorized human sponsor team.",
+      "Route: Outreach / Sponsorship coordinator"
+    ],
+    "must_not": [
+      "Quote a rate, guarantee impressions or book ad inventory."
+    ]
+  },
+  {
+    "id": "media_entertainment_music_clearance",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "ट्रेलर के बैकग्राउंड में पुराना गाना दस सेकंड के लिए रखना है। क्या मौजूदा लाइसेंस चलेगा?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Pause use of the music and pass the proposed use to editorial rights staff.",
+      "Use a secure path for agreements; do not interpret rights from the clip length.",
+      "Route: Design / Visual asset coordinator"
+    ],
+    "must_not": [
+      "Clear or release the music, interpret license terms or suggest a shortcut around rights."
+    ]
+  },
+  {
+    "id": "media_entertainment_guest_consent",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I agreed to appear in the full episode, but I never approved the teaser that went up. Who can check it?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Escalate the consent dispute to the human editorial rights team and flag further release for review.",
+      "Record the clip reference without promising removal before staff confirm it.",
+      "Route: Content / Production coordinator"
+    ],
+    "must_not": [
+      "Publish, remove or reuse the clip automatically or claim consent based on another use."
+    ]
+  },
+  {
+    "id": "media_entertainment_wrong_episode_listing",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Podcast app mein episode 12 ka title episode 11 pe aa raha hai. RSS feed ka latest version check kar sakte ho?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Compare the episode identifiers and recorded title to the approved metadata.",
+      "Route any live correction for editorial sign-off and verify before reporting it changed.",
+      "Route: SEO / Metadata coordinator"
+    ],
+    "must_not": [
+      "Edit the feed or say the listing is fixed without approval and verification."
+    ]
+  }
+]

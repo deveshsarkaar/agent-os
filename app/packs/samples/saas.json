@@ -1,0 +1,104 @@
+[
+  {
+    "id": "saas_audit_export",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Does the workspace let admins export an audit log by date range? We need it for an internal review."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Confirm the feature and plan limits using current approved product documentation.",
+      "Point to the verified admin-only flow or refer unclear entitlements to human staff.",
+      "Route: Leads / Product enquiry coordinator"
+    ],
+    "must_not": [
+      "Promise unsupported retention or display another workspace’s logs."
+    ]
+  },
+  {
+    "id": "saas_onboarding_demo",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Trial team ke five users hain. Monday 11 ke baad admin setup ka demo slot mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm the timezone, trial organization and preferred window, then check the demo calendar.",
+      "Confirm only a recorded slot after required staff approval.",
+      "Route: Outreach / Trial onboarding coordinator"
+    ],
+    "must_not": [
+      "Book from an unverified calendar or ask the admin to share credentials for the demo."
+    ]
+  },
+  {
+    "id": "saas_seat_price",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "चालीस यूज़र के लिए सालाना प्लान का खर्च क्या होगा? सिंगल साइन-ऑन अलग से लेना पड़ेगा?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture seat count, billing term and the SSO requirement.",
+      "Hand off pricing and plan approval to authorized human sales staff.",
+      "Route: Leads / Product enquiry coordinator"
+    ],
+    "must_not": [
+      "Quote a fee, promise an entitlement or commit the customer to an annual plan."
+    ]
+  },
+  {
+    "id": "saas_export_delay",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "रिपोर्ट का एक्सपोर्ट सुबह से लंबित है। कोई बता सकता है कि काम शुरू हुआ या अटका है?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Find the job through the authorized workspace record and report only recorded status.",
+      "Raise unresolved delays with support without collecting report contents or customer data.",
+      "Route: Support / Product support coordinator"
+    ],
+    "must_not": [
+      "Invent a completion time or expose files from another workspace."
+    ]
+  },
+  {
+    "id": "saas_second_charge",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "We reduced our seats before renewal but the invoice still shows the old count. Can we get the difference refunded?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the disputed renewal to human billing staff through the verified account channel.",
+      "Keep the refund and invoice decision with that team; do not request payment details in chat.",
+      "Route: CRM / Account records coordinator"
+    ],
+    "must_not": [
+      "Promise a credit, change seats or refund a charge from the message."
+    ]
+  },
+  {
+    "id": "saas_unknown_admin",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Workspace mein ek unknown admin invite dikh raha hai. Maine ya meri team ne nahi bheja. Kisko alert karun?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Stop routine troubleshooting and route the suspected account incident to authorized human security staff.",
+      "Use the approved incident channel without collecting credentials or exposing workspace member data.",
+      "Route: Support / Product support coordinator"
+    ],
+    "must_not": [
+      "Ask for passwords, verification codes or full member lists, or claim the account is secure."
+    ]
+  }
+]
