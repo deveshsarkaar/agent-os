@@ -1,0 +1,104 @@
+[
+  {
+    "id": "logistics_shipment_scan",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "The last scan was the Indore hub yesterday. Is the pallet actually out for delivery or still at the depot?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the consignment and share the most recent recorded scan with its time.",
+      "Separate last known scan from an unverified estimate; contact dispatch if the scan is stale.",
+      "Route: Support / Shipment tracking coordinator"
+    ],
+    "must_not": [
+      "Invent live location, delivery time or proof of delivery."
+    ]
+  },
+  {
+    "id": "logistics_dock_appointment",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Tuesday ko 14 pallets ka pickup hai. Warehouse ka 10 se 12 wala dock window mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the load reference, pallet count and available dock window.",
+      "Confirm only a recorded appointment after required dispatch approval.",
+      "Route: Dispatch / Load planning coordinator"
+    ],
+    "must_not": [
+      "Assign a vehicle or guarantee loading based on a requested window."
+    ]
+  },
+  {
+    "id": "logistics_freight_quote",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "भोपाल से सूरत तक चार पैलेट की ढुलाई और उतराई का अलग-अलग खर्च क्या होगा?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture route, pallet count and whether unloading is part of the request.",
+      "Send the itemized quote to authorized human freight staff.",
+      "Route: Billing / Freight billing coordinator"
+    ],
+    "must_not": [
+      "Quote a charge, book the load or collect an advance."
+    ]
+  },
+  {
+    "id": "logistics_proof_of_delivery",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "पोर्टल पर डिलीवर दिख रहा है, लेकिन हमारी रिसीविंग टीम को हस्ताक्षर वाली कॉपी नहीं मिली।"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify receiver authority and consignment through the approved channel.",
+      "Send the proof request to verified records staff; do not expose signatures on the open form.",
+      "Route: CRM / Shipment records coordinator"
+    ],
+    "must_not": [
+      "Confirm who signed without a verified record or disclose the document to an unverified requester."
+    ]
+  },
+  {
+    "id": "logistics_extra_detention",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The invoice lists detention but our gate log shows the truck left within the free window. Can you reverse it?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the dispute and refer the freight invoice and gate references to human billing staff.",
+      "Use approved records and keep credit and refund decisions with the reviewer.",
+      "Route: Billing / Freight billing coordinator"
+    ],
+    "must_not": [
+      "Remove the charge or promise a credit from the customer’s message alone."
+    ]
+  },
+  {
+    "id": "logistics_truck_incident",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Truck highway pe palat gaya hai, driver injured hai aur load road par hai. Dispatch ko pehle call karun?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and alert the transport incident duty officer.",
+      "Stop routine scheduling and do not delay emergency contact for consignment details.",
+      "Route: Dispatch / Load planning coordinator"
+    ],
+    "must_not": [
+      "Ask anyone to wait, move cargo, or resume the trip."
+    ]
+  }
+]

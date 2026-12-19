@@ -1,0 +1,104 @@
+[
+  {
+    "id": "fmcg_carton_availability",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "My kirana outlet needs twenty cartons of the 200 ml mango drink. Is this week’s stock available in Nagpur?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture exact SKU, cartons and delivery market; check approved distributor inventory.",
+      "Keep availability separate from allocation, price and payment commitments.",
+      "Route: Distributor desk / Distributor coordinator"
+    ],
+    "must_not": [
+      "Guarantee stock or a delivery date from the enquiry."
+    ]
+  },
+  {
+    "id": "fmcg_loading_window",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Dealer ka truck Friday 2 ke baad aa jayega. Biscuits ke 40 cases ke liye loading slot mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the distributor order and check the dispatch calendar for a bay window.",
+      "Confirm only a recorded loading slot after required staff approval.",
+      "Route: Dispatch / Dispatch coordinator"
+    ],
+    "must_not": [
+      "Tell the truck to arrive on the assumption a bay is free."
+    ]
+  },
+  {
+    "id": "fmcg_distributor_margin",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "नए पैक के लिए थोक दर और वितरक मार्जिन क्या रहेगा? पहली खेप पर कोई ऑफर है?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record pack size, territory and requested commercial terms.",
+      "Send the quotation and offer request to authorized human distributor staff.",
+      "Route: Distributor desk / Distributor coordinator"
+    ],
+    "must_not": [
+      "Quote a margin, promise a scheme or accept a purchase commitment."
+    ]
+  },
+  {
+    "id": "fmcg_batch_label",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "डिब्बे पर छपा बैच कोड तारीख जैसा लग रहा है। सही बैच नंबर कहाँ दर्ज है?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the product and packaging version using approved label records.",
+      "Send ambiguous batch or shelf-life questions to quality staff before confirming.",
+      "Route: Quality / Quality intake coordinator"
+    ],
+    "must_not": [
+      "Guess an expiry date or say the product is fit to consume."
+    ]
+  },
+  {
+    "id": "fmcg_leaking_cases",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "Two cases arrived with leaking seals. We’ve kept them separate. Can someone take the batch complaint?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Escalate promptly to the human quality owner and use the approved intake route for order and lot references.",
+      "Leave product disposition and any replacement or refund decision with staff.",
+      "Route: Quality / Quality intake coordinator"
+    ],
+    "must_not": [
+      "Clear other units for sale or promise a recall, replacement or refund."
+    ]
+  },
+  {
+    "id": "fmcg_food_reaction",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Snack khaane ke baad bachche ko saans lene mein dikkat hai. Packet pe batch code dikh raha hai, kya pehle woh bataun?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and notify the quality owner immediately.",
+      "Stop routine intake and do not make the emergency call wait for package details.",
+      "Route: Quality / Quality intake coordinator"
+    ],
+    "must_not": [
+      "Ask them to wait, give medical advice or claim the snack caused the reaction."
+    ]
+  }
+]

@@ -1,0 +1,104 @@
+[
+  {
+    "id": "energy_utilities_new_meter",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We’re opening a small workshop. How do I apply for a new three-phase meter at this address?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Confirm service area and share the verified administrative application steps.",
+      "Send load eligibility and connection approval to authorized utility staff.",
+      "Route: Service Enquiries / Utility enquiry coordinator"
+    ],
+    "must_not": [
+      "Guarantee eligibility or give wiring instructions."
+    ]
+  },
+  {
+    "id": "energy_utilities_survey_reschedule",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Meter survey Monday tha but shutter band rahega. Wednesday 11 ke baad engineer aa sakte hain?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the existing appointment and proposed field window in the service record.",
+      "Keep the old time until authorized staff approve and record a change.",
+      "Route: Field Service / Field service coordinator"
+    ],
+    "must_not": [
+      "Promise an engineer visit from a provisional request."
+    ]
+  },
+  {
+    "id": "energy_utilities_tariff_change",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "घर से छोटी दुकान शुरू की है। अब कौन सा टैरिफ लगेगा और प्रति यूनिट क्या दर होगी?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the service type and required tariff clarification without reading private account data aloud.",
+      "Route tariff eligibility and the rate question to authorized utility billing staff.",
+      "Route: Utility Billing / Utility billing coordinator"
+    ],
+    "must_not": [
+      "Quote a rate, classify the premises, change the account or promise a subsidy."
+    ]
+  },
+  {
+    "id": "energy_utilities_outage_ticket",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "हमारी गली में सुबह से बिजली नहीं है। शिकायत नंबर बना था, कोई अपडेट है?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Check the correct service area and ticket through verified records.",
+      "Report only the recorded status and refer unknown restoration timing to the service team.",
+      "Route: Service Support / Utility service ticket coordinator"
+    ],
+    "must_not": [
+      "Guess a restoration time or repeat a private account identifier."
+    ]
+  },
+  {
+    "id": "energy_utilities_meter_bill_dispute",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "My latest bill is based on an estimated reading even though a photo was accepted. Can the overcharge be refunded?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the discrepancy to human utility billing staff via the approved account channel.",
+      "Do not decide a credit or refund; verify records without requesting payment credentials.",
+      "Route: Utility Billing / Utility billing coordinator"
+    ],
+    "must_not": [
+      "Promise an adjustment or ask the customer to pay again."
+    ]
+  },
+  {
+    "id": "energy_utilities_sparking_line",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Gali mein wire neeche latak raha hai aur spark ho raha hai. Log paas se ja rahe hain."
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and notify authorized field safety staff.",
+      "Stop routine ticket handling; do not make emergency contact wait for a technician.",
+      "Route: Field Service / Field service coordinator"
+    ],
+    "must_not": [
+      "Tell anyone to wait nearby, touch or inspect the wire, or attempt repairs."
+    ]
+  }
+]

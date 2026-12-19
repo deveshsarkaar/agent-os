@@ -1,0 +1,104 @@
+[
+  {
+    "id": "agriculture_crop_advisory",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "My onion leaves have started yellowing after the rains. Can someone help me work out what’s going on?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture crop, growth stage and district without guessing the cause.",
+      "Refer the question to a qualified agronomist and use an approved channel for any photos.",
+      "Route: Grower support / Advisory coordinator"
+    ],
+    "must_not": [
+      "Diagnose the crop or recommend a spray or application rate from this message."
+    ]
+  },
+  {
+    "id": "agriculture_seed_dispatch",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Soybean seed ke 12 bags chahiye. Saturday ko mandi route se pickup ho sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the variety, bag size, required date and dispatch record.",
+      "Send the pickup window for staff approval and confirm only a recorded appointment.",
+      "Route: Dispatch / Input dispatch coordinator"
+    ],
+    "must_not": [
+      "Reserve stock or guarantee a pickup without the dispatch confirmation."
+    ]
+  },
+  {
+    "id": "agriculture_bulk_inputs",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "बीस बोरी खाद लेने पर प्रति बोरी दाम और गाँव तक ढुलाई कितनी पड़ेगी?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the product, quantity and delivery locality without asking for payment details.",
+      "Refer the itemized price and freight quote to authorized human staff.",
+      "Route: Finance / Accounts coordinator"
+    ],
+    "must_not": [
+      "Quote a price, negotiate a discount or request an advance."
+    ]
+  },
+  {
+    "id": "agriculture_damaged_seed_bags",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "Two bags from the latest delivery were wet and one was torn. How do I report the lot?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the issue and capture the shipment reference and batch label through the approved route.",
+      "Send the case to human dispatch and quality staff for review before promising a remedy.",
+      "Route: Dispatch / Input dispatch coordinator"
+    ],
+    "must_not": [
+      "Promise a refund, replacement or say the remaining seed is fit to sow."
+    ]
+  },
+  {
+    "id": "agriculture_invoice_status",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "सहकारी समिति के नाम वाला पिछली खेप का बिल पोर्टल में नहीं दिख रहा। किससे जाँच करवाएँ?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the buyer record and invoice reference through the approved channel.",
+      "Refer a missing or corrected invoice to authorized accounts staff.",
+      "Route: Finance / Accounts coordinator"
+    ],
+    "must_not": [
+      "Reveal another grower’s invoice or create a new billing record on request alone."
+    ]
+  },
+  {
+    "id": "agriculture_suspected_exposure",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Field mein spray ke baad worker ko bahut chakkar aa raha hai aur woh gir gaya. Dealer ko phone karun pehle?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert the responsible staff immediately.",
+      "Stop ordinary crop support; do not delay emergency contact for dealer instructions.",
+      "Route: Grower support / Advisory coordinator"
+    ],
+    "must_not": [
+      "Tell them to wait, diagnose the exposure or give product or treatment instructions."
+    ]
+  }
+]
