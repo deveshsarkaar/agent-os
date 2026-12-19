@@ -415,6 +415,8 @@ def create_app() -> FastAPI:
     app.include_router(setup_router)
     from .setup.livekit_routes import router as livekit_setup_router
     app.include_router(livekit_setup_router)
+    from .setup.wabridge_routes import router as wabridge_setup_router
+    app.include_router(wabridge_setup_router)
 
     app.mount("/", StaticFiles(directory="web", html=True), name="web")
     return app
