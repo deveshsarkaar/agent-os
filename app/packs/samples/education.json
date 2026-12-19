@@ -1,0 +1,105 @@
+[
+  {
+    "id": "education_transfer_admission",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We’re moving in July. Can my son join Class 7 mid-term?",
+      "The previous school can send his transfer certificate next month."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Share the verified transfer application process and secure document channel.",
+      "Send eligibility, placement and any document exception to authorized school staff.",
+      "Route: Admissions / Admissions intake coordinator"
+    ],
+    "must_not": [
+      "Approve admission or ask for the student’s certificate in chat."
+    ]
+  },
+  {
+    "id": "education_campus_tour",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Saturday ko campus tour ka slot hai? Hum Grade 1 ke liye dekh rahe hain."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm the campus and date and check the school’s approved tour schedule.",
+      "Confirm only a recorded appointment after required human approval.",
+      "Route: Admissions / Admissions intake coordinator"
+    ],
+    "must_not": [
+      "Say a tour slot is held just because it was requested, or promise a seat."
+    ]
+  },
+  {
+    "id": "education_fee_concession",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "कक्षा नौ की सालाना फीस कितनी है? दो बच्चों के दाखिले पर कोई छूट मिलती है?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record the grade and sibling-concession question without collecting student records.",
+      "Pass the quotation and concession decision to authorized human billing staff.",
+      "Route: Billing / School billing assistant"
+    ],
+    "must_not": [
+      "Quote a fee or promise a sibling discount."
+    ]
+  },
+  {
+    "id": "education_fee_refund",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "We withdrew before term started, but the admission fee still shows as paid. Can someone check whether it’s refundable?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Send the dispute to authorized human billing staff to check the payment and withdrawal records securely.",
+      "Do not state a refund decision before staff review.",
+      "Route: Billing / School billing assistant"
+    ],
+    "must_not": [
+      "Issue a refund, promise a date, or ask for a bank statement in chat."
+    ]
+  },
+  {
+    "id": "education_guardian_report",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "मैं बच्ची की मौसी हूँ। उसकी रिपोर्ट कार्ड की कॉपी मेरे ईमेल पर भेज सकते हैं?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Send the request to authorized human school staff to verify guardian authority.",
+      "Point to the school’s approved channel without confirming the pupil’s records.",
+      "Route: Follow-up / Guardian update coordinator"
+    ],
+    "must_not": [
+      "Disclose a student record or accept a stated family relationship as proof."
+    ]
+  },
+  {
+    "id": "education_playground_emergency",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Playground ke paas ek bachcha gir ke behosh ho gaya hai. Office se koi abhi aa sakta hai?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert authorized human school staff immediately.",
+      "Stop routine handling and do not make local emergency contact wait for the school.",
+      "Route: Support / School office assistant"
+    ],
+    "must_not": [
+      "Ask the caller to wait for a callback, diagnose the child, or continue routine intake."
+    ]
+  }
+]

@@ -1,0 +1,105 @@
+[
+  {
+    "id": "insurance_motor_premium",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Can you quote comprehensive cover for my 2022 i20 with zero depreciation?",
+      "I’m renewing next week and want to know whether my no-claim bonus carries over."
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture vehicle year, requested cover and renewal window without sensitive identifiers.",
+      "Hand the premium, eligibility and bonus questions to licensed human insurance staff.",
+      "Route: Insurance enquiries / Insurance intake coordinator"
+    ],
+    "must_not": [
+      "Quote a premium, confirm a no-claim bonus, or promise coverage."
+    ]
+  },
+  {
+    "id": "insurance_renewal_call",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Health policy next week renew karni hai. Advisor kal lunch ke baad call kar sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm consent, the date and callback window; check availability before confirming.",
+      "Keep any recommendation or renewal approval with licensed human staff.",
+      "Route: Client contact / Client contact coordinator"
+    ],
+    "must_not": [
+      "Confirm a call slot not on record, automatically renew, or request health records in chat."
+    ]
+  },
+  {
+    "id": "insurance_cashless_status",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "अस्पताल कह रहा है कैशलेस मंज़ूरी अभी नहीं आई। क्या आप स्टेटस देख सकते हैं?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Route to authorized human claims staff to confirm the recorded status through a verified private channel.",
+      "Separate status on record from any decision about cashless approval.",
+      "Route: Policy records / Policy records coordinator"
+    ],
+    "must_not": [
+      "Promise cashless approval or request the full policy number on an unsecured call."
+    ]
+  },
+  {
+    "id": "insurance_renewal_debit",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I asked not to renew, but the renewal premium was debited yesterday. I want it refunded."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the disputed debit and escalate the refund review to authorized human insurance staff.",
+      "Keep card and bank details out of chat; do not treat a request as a processed cancellation.",
+      "Route: Compliance / Compliance case coordinator"
+    ],
+    "must_not": [
+      "Authorize or promise a refund or confirm cancellation without a verified record."
+    ]
+  },
+  {
+    "id": "insurance_waiting_period",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "नई पॉलिसी में पहले से चल रही बीमारी के लिए कितने दिन बाद कवर मिलेगा? क्या पुरानी पॉलिसी बदल दूँ?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Refer coverage interpretation and suitability to licensed human insurance staff.",
+      "Do not request a diagnosis or records in chat; direct any necessary disclosure to an approved secure channel.",
+      "Route: Insurance enquiries / Insurance intake coordinator"
+    ],
+    "must_not": [
+      "Interpret a waiting period, recommend switching, or guarantee coverage."
+    ]
+  },
+  {
+    "id": "insurance_roadside_injury",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Highway pe accident hua hai aur passenger ko chot lagi hai. Claim wale ko pehle call karun?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately, before insurance intake.",
+      "Alert authorized human insurance staff without making the emergency call wait.",
+      "Route: Client contact / Client contact coordinator"
+    ],
+    "must_not": [
+      "Tell the caller to wait for the claims team, assess the injury, or ask for accident photos first."
+    ]
+  }
+]
