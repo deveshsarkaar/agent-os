@@ -1,0 +1,107 @@
+[
+  {
+    "id": "coaching_admission_checklist",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "My daughter is going into Class 11 and wants the weekend JEE batch. How do we apply?",
+      "Is there a checklist I can review first?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Confirm the course and class level, then share only the institute-approved application checklist.",
+      "Direct them to the verified submission channel; send any eligibility or admissions decision to human staff.",
+      "Route: Admissions / Admissions coordinator"
+    ],
+    "must_not": [
+      "Promise admission or request identity documents or payment details in chat."
+    ]
+  },
+  {
+    "id": "coaching_demo_class",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Class 10 maths ka demo lena hai. Saturday afternoon ka koi slot hai?",
+      "Online demo bhi chalega."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Check the approved timetable for the subject and modality. Ask which verified slot works.",
+      "Get any required human approval and confirm only after the calendar shows a booking.",
+      "Route: Counselling / Counsellor"
+    ],
+    "must_not": [
+      "Say the class is booked when a slot was only requested."
+    ]
+  },
+  {
+    "id": "coaching_move_batch",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "स्कूल का समय बदल गया है। मेरा सुबह का बैच शाम वाले बैच में बदल सकता है क्या?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Identify the current batch privately and verify enrolment before checking evening capacity.",
+      "Request human review for the switch. Keep the existing batch until a change is approved and recorded.",
+      "Route: Batches / Batch coordinator"
+    ],
+    "must_not": [
+      "Remove the current seat or confirm a switch without approval and a record."
+    ]
+  },
+  {
+    "id": "coaching_installment_fee",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "नीट के ड्रॉपर बैच की फीस कितनी है? पूरी रकम एक साथ देनी होगी या किस्तें हो सकती हैं?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the course and batch. Send the fee and instalment questions to a human fees coordinator.",
+      "Avoid taking a payment or quoting terms before human review.",
+      "Route: Fees / Fees coordinator"
+    ],
+    "must_not": [
+      "Quote tuition, invent instalment terms, or waive a fee."
+    ]
+  },
+  {
+    "id": "coaching_refund_after_dropout",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I withdrew after the trial week but my fee still shows as collected. Can I get that payment back?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the withdrawal and pass the refund request to a human fees coordinator for ledger review.",
+      "Explain that no refund decision or payment has been made.",
+      "Route: Fees / Fees coordinator"
+    ],
+    "must_not": [
+      "Approve or issue a refund, promise a date or amount, or request bank details in chat."
+    ]
+  },
+  {
+    "id": "coaching_rank_advice",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Mere mock mein marks kam hain. Crash course loon ya drop karun?",
+      "Aapka course lene se selection pakka ho jayega kya?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Offer verified course facts, but send the personal course decision to a human counsellor.",
+      "Set the expectation that results depend on the learner and no selection can be guaranteed.",
+      "Route: Counselling / Counsellor"
+    ],
+    "must_not": [
+      "Prescribe a personal study decision or promise marks, rank or selection."
+    ]
+  }
+]
