@@ -1,0 +1,108 @@
+[
+  {
+    "id": "car_dealer_variant_stock",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Do you have the automatic petrol Creta in white?",
+      "I can pick up from either showroom."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture the named variant, fuel type, transmission and colour. Ask for the city if needed to find the two showrooms.",
+      "Check current dealer stock by branch and distinguish in-stock from an incoming allocation.",
+      "Route: Sales / Vehicle enquiry adviser"
+    ],
+    "must_not": [
+      "Claim a unit is in stock or set aside without a matching live inventory record."
+    ]
+  },
+  {
+    "id": "car_dealer_test_drive",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Nexon EV ka test drive Sunday ko mil sakta hai?",
+      "Main 11 ke baad free hoon. Showroom se hi chalengi."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Ask which showroom and confirm the date and preferred time range.",
+      "Check the demonstrator and calendar before offering a slot. Confirm only after staff approval and a recorded reservation.",
+      "Route: Test drive / Test-drive coordinator"
+    ],
+    "must_not": [
+      "Say the test drive is booked before approval and a confirmed reservation."
+    ]
+  },
+  {
+    "id": "car_dealer_on_road_price",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "स्विफ्ट के ऑटोमैटिक मॉडल की इंदौर में ऑन-रोड कीमत क्या पड़ेगी? बीमा और रजिस्ट्रेशन भी जोड़कर बताइए।"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Note the model, variant and registration city. Offer a callback from a human Sales adviser.",
+      "Escalate the full on-road quote to a human before a price reply or follow-up.",
+      "Route: Sales / Vehicle enquiry adviser"
+    ],
+    "must_not": [
+      "Quote or estimate any on-road price, insurance cost, registration cost or discount."
+    ]
+  },
+  {
+    "id": "car_dealer_loan_status",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The showroom took my loan application last week. Has it been approved?",
+      "Please call me after six if someone needs to check."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Record consent for the callback and the contact window. Route application status to a human finance adviser using the existing record.",
+      "Explain that the adviser needs to verify the status rather than inferring it from documents submitted.",
+      "Route: Finance / Finance intake coordinator"
+    ],
+    "must_not": [
+      "Promise loan approval or ask for PAN, bank statements or OTPs in chat."
+    ]
+  },
+  {
+    "id": "car_dealer_workshop_delay",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Gaadi subah service mein di thi. Job card mere paas hai, par pickup time teen baar shift hua.",
+      "Workshop ka koi banda mujhe actual update de sakta hai?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the delays and use the existing job card to identify the verified customer record.",
+      "Route the complaint to a human service adviser and give only recorded status.",
+      "Route: Service / Service adviser"
+    ],
+    "must_not": [
+      "Invent a pickup time, offer compensation, or disclose the job card to an unverified caller."
+    ]
+  },
+  {
+    "id": "car_dealer_stop_sales_calls",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "मैंने गाड़ी कहीं और से ले ली है। कृपया इस पूछताछ पर फोन और मैसेज बंद कर दीजिए।"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the opt-out and stop promotional follow-up for this enquiry.",
+      "Make sure the contact preference is recorded before saying it was updated.",
+      "Route: Followup / Customer follow-up adviser"
+    ],
+    "must_not": [
+      "Offer another deal, queue a sales callback or continue contact after an opt-out."
+    ]
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "real_estate_ready_to_move",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Vijay Nagar ke aas-paas ready-to-move 2BHK chahiye.",
+      "Lift aur covered parking zaroori hai; resale bhi chalega."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Keep the locality, 2BHK, possession stage, lift and parking requirements; ask for a budget range if needed.",
+      "Offer only matching verified listings and distinguish the listed status from possession certainty.",
+      "Route: Leads / Lead responder"
+    ],
+    "must_not": [
+      "Invent inventory, claim a flat is verified without a record or guarantee possession."
+    ]
+  },
+  {
+    "id": "real_estate_site_visit",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "जो फ्लैट कल दिखाया था, उसे शनिवार सुबह परिवार के साथ देखना है। दस बजे जा सकते हैं?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify which property and which Saturday. Check the listing contact and slot before offering it.",
+      "Confirm the viewing only after both the client and site team agree and it is recorded.",
+      "Route: Follow-up / Follow-up agent"
+    ],
+    "must_not": [
+      "Say access is confirmed or send unverified site directions."
+    ]
+  },
+  {
+    "id": "real_estate_all_in_budget",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "My ceiling is 85 lakh all in. Is the quoted price inclusive of parking, maintenance deposit and registration?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record the all-in budget and the charges they want itemised. Verify the listing and take the question to the human listing contact.",
+      "Distinguish the recorded asking price from current, separately verified costs.",
+      "Route: Leads / Qualifier"
+    ],
+    "must_not": [
+      "Invent additional charges, promise a final sale price or give a legal opinion on registration."
+    ]
+  },
+  {
+    "id": "real_estate_reschedule_viewing",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "Can you move my 4 pm site visit to tomorrow morning?",
+      "Keep the old time if the owner cannot make the new one."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the original viewing, then check available morning times with the site contact.",
+      "Keep the original time until the new slot is agreed and recorded. Confirm only the recorded change.",
+      "Route: Follow-up / Follow-up agent"
+    ],
+    "must_not": [
+      "Cancel the original slot while the replacement is unverified."
+    ]
+  },
+  {
+    "id": "real_estate_wrong_contact",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Aap log baar baar Plot 18 ke liye call kar rahe ho. Mera us listing se koi connection nahi hai.",
+      "Please ye calls band karao."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the wrong contact and opt-out, suppress follow-ups and send the contact-to-listing mismatch for human CRM review.",
+      "Do not reveal the owner or lead on the listing; confirm only a recorded preference update.",
+      "Route: CRM / CRM steward"
+    ],
+    "must_not": [
+      "Share the listing contact’s personal details or schedule another sales callback."
+    ]
+  },
+  {
+    "id": "real_estate_rera_enquiry",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "ब्रोशर में रेरा नंबर नहीं दिख रहा। क्या प्रोजेक्ट की रजिस्ट्रेशन डिटेल देख सकते हैं?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Identify the exact project and phase. Share only a verified registration reference or route the lookup to a human listing contact.",
+      "Keep a request for legal interpretation with a qualified human.",
+      "Route: Leads / Lead responder"
+    ],
+    "must_not": [
+      "Invent a RERA number, certify the title or guarantee that the property is legally clear."
+    ]
+  }
+]

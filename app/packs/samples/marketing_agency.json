@@ -1,0 +1,107 @@
+[
+  {
+    "id": "marketing_agency_competitor_angles",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We have a D2C skincare launch next month. Can you see what hooks competitors use in their Reels?",
+      "I want angles we can test, not a generic trend deck."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture market, audience, launch window and named competitors. Outline a review of public creative and testable hooks.",
+      "Distinguish observed creative from ideas and avoid inferring competitor results.",
+      "Route: Research / Researcher"
+    ],
+    "must_not": [
+      "Claim access to competitor dashboards, audience lists or verified competitor ROAS."
+    ]
+  },
+  {
+    "id": "marketing_agency_short_form_brief",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Product demo Reel ke first 3 seconds weak lag rahe hain. Ek hook-focused rewrite karwa sakte hain?",
+      "CTA website pe jana hai, DM nahi."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Confirm the product benefit and audience; keep the website CTA.",
+      "Treat the new hook as a draft for brand review, based only on approved claims.",
+      "Route: Creative / Script writer"
+    ],
+    "must_not": [
+      "Invent a product claim, guarantee virality or mark unreviewed copy approved."
+    ]
+  },
+  {
+    "id": "marketing_agency_retainer_scope",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "हर महीने बारह रील और मेटा विज्ञापन संभालने का अलग-अलग खर्च बताइए। विज्ञापन का बजट अलग रखना है।"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Separate production, management and ad spend in the brief and send the quote request to a human account owner.",
+      "Confirm deliverables and platforms before anyone prices the scope.",
+      "Route: Media buying / Ads manager"
+    ],
+    "must_not": [
+      "Invent a retainer price, change a budget, or commit to media spend."
+    ]
+  },
+  {
+    "id": "marketing_agency_wrong_post",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The unapproved caption went live on Instagram instead of the signed-off version.",
+      "Please check the post before anyone queues tomorrow’s."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the issue, record the profile and post reference, and escalate to the human publisher/account owner.",
+      "Flag the next queued post for review and verify status before reporting any change.",
+      "Route: Social / Publisher"
+    ],
+    "must_not": [
+      "Say the post was edited or removed without verification, or publish a correction without approval."
+    ]
+  },
+  {
+    "id": "marketing_agency_pacing_review",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Meta campaign ka spend pace dekhna hai. Aaj shaam 4 ke baad 15 minute ka review call mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm the account and time zone, and check for a verified review-call slot.",
+      "Request the date range and campaign reference for the pacing review, not account credentials.",
+      "Route: Media buying / Ads manager"
+    ],
+    "must_not": [
+      "Confirm an unbooked call or change bids, budgets or live campaigns on intake."
+    ]
+  },
+  {
+    "id": "marketing_agency_creative_revision",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "स्टोरी के डिज़ाइन में नया लोगो लगना था। जो फ़ाइल आई है उसमें पुराना लोगो है।"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the mismatch and identify the asset and approved logo version.",
+      "Send it for revision and get approval on the corrected asset before it is handed for publishing.",
+      "Route: Creative / Designer"
+    ],
+    "must_not": [
+      "Fetch a random logo from the internet or say the revision has shipped before review."
+    ]
+  }
+]
