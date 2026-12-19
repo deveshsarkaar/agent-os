@@ -51,9 +51,9 @@
   .topbar .top-right>.live,.topbar .top-right>.pack-select,
   .topbar .top-right>.bell,.topbar .top-right>.avatar{display:none!important}
   .topbar .top-right .live-btn,.topbar .top-right .btn,.topbar .top-right .loc{
-    flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:46px;
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:44px;
     background:#16233f!important;border:1px solid rgba(255,255,255,.09)!important;color:#fff!important;
-    border-radius:14px;padding:0 13px;font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap;
+    border-radius:13px;padding:0 11px;font-size:10.5px;font-weight:600;line-height:1.1;white-space:nowrap;
     box-shadow:none;backdrop-filter:none;text-align:left}
   .topbar .top-right .live-btn{background:#1d6bff!important;border-color:#1d6bff!important;font-weight:700}
   #add,#meet{display:inline-flex!important}
@@ -70,9 +70,12 @@
   .office-card{display:block!important;background:transparent!important;border:0!important;padding:0!important;
     position:relative;box-shadow:none!important}
   .office-head{display:none!important}
-  .office-canvas{position:relative!important;inset:auto!important;height:auto!important;display:block;
-    aspect-ratio:1/1.02;border-radius:18px!important;overflow:hidden!important;
-    background:#dbe3f0!important;border:1px solid rgba(255,255,255,.10)}
+  .office-canvas{position:relative!important;inset:auto!important;display:block!important;
+    height:calc(100vw - 28px)!important;min-height:230px;max-height:78vh;
+    border-radius:18px!important;overflow:hidden!important;
+    background:#dbe3f0 url("/assets/office-hero.jpg") center center / cover no-repeat!important;
+    border:1px solid rgba(255,255,255,.10)}
+  .office-card{min-height:230px}
   .office-canvas canvas#office3d{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
   .bubbles{position:absolute;inset:0}
   .office-canvas{pointer-events:auto}
@@ -108,13 +111,13 @@
   .actions-card{background:linear-gradient(160deg,#132348 0%,#0a1730 100%)!important;
     border:1px solid rgba(120,160,255,.16)!important;border-radius:18px!important;padding:13px!important;
     box-shadow:0 16px 32px rgba(3,10,24,.4)!important}
-  .actions-card .card-top{position:relative;padding-right:88px;margin-bottom:11px}
-  .actions-card .card-top h3{color:#fff!important;font-size:14px!important;font-weight:700}
-  .actions-card .card-top .sub{color:#93a7c7!important;font-size:9.5px!important}
-  .actions-card .card-top>div:before{content:"\1F680";display:inline-grid;place-items:center;width:28px;height:28px;
+  .triple .actions-card .card-top{position:relative;padding-right:88px;margin-bottom:11px}
+  .triple .actions-card .card-top h3{display:block!important;color:#fff!important;font-size:14px!important;font-weight:700}
+  .triple .actions-card .card-top .sub{color:#9aaecb!important;font-size:9.5px!important;display:block}
+  .triple .actions-card .card-top>div:before{content:"\1F680";display:inline-grid;place-items:center;width:28px;height:28px;
     border-radius:9px;background:#1b2f5c;margin-right:8px;font-size:13px}
-  .actions-card .card-top>div{display:block;padding-left:36px;position:relative}
-  .actions-card .card-top>div:before{position:absolute;left:0;top:2px}
+  .triple .actions-card .card-top>div{display:block;padding-left:36px;position:relative}
+  .triple .actions-card .card-top>div:before{position:absolute;left:0;top:2px}
   .m-viewall{position:absolute;right:0;top:2px;display:inline-flex;align-items:center;gap:4px;
     background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);color:#fff;
     font-size:10px;font-weight:600;border-radius:999px;padding:6px 11px}
