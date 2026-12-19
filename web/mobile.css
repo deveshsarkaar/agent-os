@@ -44,7 +44,7 @@
   .m-live em{font-style:normal;color:#93a7c7;font-size:11px}
 
   /* ---- action pills row ---- */
-  .topbar .top-right{order:5;flex:1 0 100%;display:flex!important;align-items:stretch;gap:8px;
+  .topbar .top-right{order:5;flex:1 0 100%;display:flex!important;align-items:stretch;gap:6px;
     overflow-x:auto;overflow-y:hidden;padding:2px 0 4px;margin:0 -14px;padding-left:14px;padding-right:14px;
     scrollbar-width:none}
   .topbar .top-right::-webkit-scrollbar{display:none}
@@ -53,16 +53,16 @@
   .topbar .top-right .live-btn,.topbar .top-right .btn,.topbar .top-right .loc{
     flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:44px;
     background:#16233f!important;border:1px solid rgba(255,255,255,.09)!important;color:#fff!important;
-    border-radius:13px;padding:0 11px;font-size:10.5px;font-weight:600;line-height:1.1;white-space:nowrap;
+    border-radius:13px;padding:0 9px;font-size:10px;font-weight:600;line-height:1.1;white-space:nowrap;
     box-shadow:none;backdrop-filter:none;text-align:left}
   .topbar .top-right .live-btn{background:#1d6bff!important;border-color:#1d6bff!important;font-weight:700}
   #add,#meet{display:inline-flex!important}
   .topbar .top-right #run.btn.primary{background:#f97316!important;border-color:#f97316!important;font-weight:700}
-  .topbar .top-right .loc{max-width:104px;white-space:normal}
+  .topbar .top-right .loc{max-width:82px;white-space:normal}
   .topbar .top-right .btn::after,.topbar .top-right .loc::after,.topbar .top-right .live-btn::after{content:""}
 
   /* ---- shell spacing ---- */
-  .shell{padding:8px 14px calc(96px + env(safe-area-inset-bottom))!important;gap:12px!important;
+  .shell{padding:8px 14px calc(112px + env(safe-area-inset-bottom))!important;gap:12px!important;
     display:flex;flex-direction:column;justify-content:flex-start!important}
 
   /* ---- office card ---- */
@@ -79,7 +79,7 @@
   .office-canvas canvas#office3d{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
   .bubbles{position:absolute;inset:0}
   .office-canvas{pointer-events:auto}
-  .zone-pill{pointer-events:auto!important;font-size:9.5px!important;padding:5px 9px!important;border-radius:999px!important;gap:5px!important}
+  .zone-pill{pointer-events:auto!important;font-size:9px!important;padding:4px 8px!important;border-radius:999px!important;gap:4px!important;max-width:44%!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
   .m-office-foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;
     justify-content:space-between;z-index:6;pointer-events:none}
   .m-agents{display:inline-flex;align-items:center;gap:7px;pointer-events:auto;
