@@ -1,0 +1,104 @@
+[
+  {
+    "id": "events_wedding_brief",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We’re planning a 140-person sangeet in November. Can you coordinate stage, sound and a rain backup?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture the date range, venue status, guest count and indoor backup requirement.",
+      "Give only verified service options and hand feasibility to the event lead.",
+      "Route: Event Enquiries / Event intake coordinator"
+    ],
+    "must_not": [
+      "Guarantee the venue, vendor availability or a weather plan without review."
+    ]
+  },
+  {
+    "id": "events_florist_hold",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Sunday ke mehendi setup ke liye marigold florist ko hold kar sakte ho? Advance dene se pehle availability chahiye."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm event date, venue access and setup window, then verify vendor availability.",
+      "Send the hold request to authorized human staff; do not book or pay from chat.",
+      "Route: Vendor Procurement / Vendor coordination assistant"
+    ],
+    "must_not": [
+      "Say the florist is held or transfer an advance without staff approval."
+    ]
+  },
+  {
+    "id": "events_venue_quote",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "डेढ़ सौ लोगों की शादी में मंच, कैटरिंग और साउंड का अलग-अलग खर्च बता सकते हैं?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the date, city and three requested quote lines.",
+      "Route the itemized quote to the authorized human event team.",
+      "Route: Event Billing / Event billing coordinator"
+    ],
+    "must_not": [
+      "Quote a package total, offer a waiver or commit a vendor."
+    ]
+  },
+  {
+    "id": "events_palette_review",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "मंडप के मॉकअप में लाल कपड़ा है, जबकि हमारी तय पैलेट आइवरी और हरी है। नया मॉकअप देख सकते हैं?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Record the mismatch against the approved palette and ask design staff to check the latest proof.",
+      "Keep the corrected proof for approval before vendor production.",
+      "Route: Event Design / Event design assistant"
+    ],
+    "must_not": [
+      "Mark a mockup approved or authorize production from the chat."
+    ]
+  },
+  {
+    "id": "events_deposit_dispute",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The venue changed our date and the old deposit still appears against the first booking. Please get it refunded."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the deposit dispute to authorized human billing staff for ledger review.",
+      "State only the recorded status after verification and keep bank details out of chat.",
+      "Route: Event Billing / Event billing coordinator"
+    ],
+    "must_not": [
+      "Promise a refund or say the deposit has moved without verification."
+    ]
+  },
+  {
+    "id": "events_venue_smoke",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Banquet ke backstage mein dhuaan hai aur guests andar hain. Event manager ka wait karein?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert authorized venue staff immediately.",
+      "Stop routine event coordination and do not delay emergency contact.",
+      "Route: Event Enquiries / Event intake coordinator"
+    ],
+    "must_not": [
+      "Tell the caller to wait for the manager or diagnose the source of smoke."
+    ]
+  }
+]

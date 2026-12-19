@@ -1,0 +1,104 @@
+[
+  {
+    "id": "ecommerce_size_and_stock",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Is the navy rain jacket back in stock in size M? The product page and cart show different things."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Identify the exact SKU and variant and check the live catalogue and inventory.",
+      "Report only verified stock and explain any unresolved mismatch.",
+      "Route: Inventory / Catalogue operations assistant"
+    ],
+    "must_not": [
+      "Guarantee stock, a reservation or a restock date without a record."
+    ]
+  },
+  {
+    "id": "ecommerce_pickup_window",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Order pickup point pe aa gaya hai? Agar ready hai to kal 6 ke baad collect kar sakti hoon?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the order and pickup point through the approved route.",
+      "Check the recorded pickup status and available window before confirming anything.",
+      "Route: Support / Order support assistant"
+    ],
+    "must_not": [
+      "Say pickup is ready or booked without a verified record."
+    ]
+  },
+  {
+    "id": "ecommerce_promo_total",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "कार्ट में कूपन लगाने के बाद डिलीवरी शुल्क जुड़ गया। अंतिम रकम कैसे जाँचूँ?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Confirm the storefront, item and checkout stage without collecting payment data.",
+      "Use only a verified checkout total or send the discrepancy to human store staff.",
+      "Route: Billing / Store billing assistant"
+    ],
+    "must_not": [
+      "Invent a discount, promise to waive delivery fees or ask for card details."
+    ]
+  },
+  {
+    "id": "ecommerce_wrong_size_delivered",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I ordered a size 7 and the box contains a 9. I want a refund, not a replacement."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the mismatch and hand the refund request to authorized human store staff.",
+      "Use the approved order channel and keep payment details out of chat.",
+      "Route: Support / Order support assistant"
+    ],
+    "must_not": [
+      "Approve a refund, guarantee a collection date or claim the return is already opened."
+    ]
+  },
+  {
+    "id": "ecommerce_unsafe_charger",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "चार्जर पहली बार लगाते ही चिंगारी निकली। इसकी शिकायत किसे भेजूँ?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Stop automated returns handling and alert human product-safety staff promptly.",
+      "Use the approved incident channel to capture the item and order reference.",
+      "Route: Support / Order support assistant"
+    ],
+    "must_not": [
+      "Tell the customer to plug it in again, troubleshoot the unit or promise a refund."
+    ]
+  },
+  {
+    "id": "ecommerce_invoice_copy",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Office reimbursement ke liye order ka GST invoice chahiye. Download button nahi dikh raha."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify order ownership and identify the invoice through the approved route.",
+      "Ask human billing staff to handle any missing or corrected invoice securely.",
+      "Route: Billing / Store billing assistant"
+    ],
+    "must_not": [
+      "Read the tax ID aloud to an unverified caller or issue a changed invoice."
+    ]
+  }
+]

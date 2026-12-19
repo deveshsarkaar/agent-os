@@ -1,0 +1,104 @@
+[
+  {
+    "id": "travel_rail_itinerary",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We have three nights in Rajasthan and want to go Jaipur to Udaipur by train. Can you help with a sensible order?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture dates, station flexibility and time preferences; use verified route and schedule sources.",
+      "Present an itinerary outline without claiming a reservation or guaranteeing connections.",
+      "Route: Leads / Itinerary intake coordinator"
+    ],
+    "must_not": [
+      "Invent a timetable or imply travel has already been booked."
+    ]
+  },
+  {
+    "id": "travel_planning_call",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Japan trip plan karna hai. Thursday 7 ke baad consultant ka call book ho sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm callback consent, timezone and date and check a verified call slot.",
+      "Confirm only a recorded consultation; do not book travel from this request.",
+      "Route: Outreach / Trip enquiry follow-up coordinator"
+    ],
+    "must_not": [
+      "Claim tickets or a consultation are booked without a record."
+    ]
+  },
+  {
+    "id": "travel_package_breakdown",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "चार लोगों के केरल पैकेज का खर्च बताइए। फ्लाइट और टैक्स कुल रकम में शामिल होंगे?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record party, dates and requested flight/tax breakdown.",
+      "Route the quote to authorized human staff; separate enquiry from booking or payment.",
+      "Route: Billing / Travel billing coordinator"
+    ],
+    "must_not": [
+      "Quote a total, negotiate, collect card details or commit a booking."
+    ]
+  },
+  {
+    "id": "travel_visa_transit",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "लंदन में सिर्फ़ फ्लाइट बदलनी है। क्या मुझे ट्रांज़िट वीज़ा चाहिए?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Send the question to qualified human travel-document staff and point to the verified official source.",
+      "Do not request passport details in chat or state the eligibility decision.",
+      "Route: Follow-up / Travel document coordinator"
+    ],
+    "must_not": [
+      "Give immigration advice, guarantee boarding or guarantee entry."
+    ]
+  },
+  {
+    "id": "travel_cancelled_transfer",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The prepaid airport transfer never showed up. I paid for a taxi myself. Can I get a refund?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the missed pickup and prioritize the human disruption desk to verify the booking and refund request.",
+      "Check whether the traveller still needs help and use approved channels for records.",
+      "Route: Support / Disruption support coordinator"
+    ],
+    "must_not": [
+      "Promise reimbursement, issue a refund or ask for bank details in chat."
+    ]
+  },
+  {
+    "id": "travel_traveller_emergency",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Transfer van ka accident ho gaya hai, ek traveller ko chot lagi hai. Driver agency ko phone kar raha hai."
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert authorized travel staff.",
+      "Stop itinerary handling; do not wait for the driver or office to respond first.",
+      "Route: Support / Disruption support coordinator"
+    ],
+    "must_not": [
+      "Ask them to wait for the tour office or give medical advice."
+    ]
+  }
+]
