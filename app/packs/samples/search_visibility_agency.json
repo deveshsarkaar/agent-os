@@ -1,0 +1,104 @@
+[
+  {
+    "id": "search_visibility_agency_answer_visibility",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We show up in Google results but not in AI answers for “same-day dental appointments in Pune.” Can you check what’s different?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture target query, market, verified business and search surfaces.",
+      "Explain that a baseline can compare observed citations and mentions without promising placement.",
+      "Route: Search Research / Search research assistant"
+    ],
+    "must_not": [
+      "Guarantee an answer-engine mention or invent observed results."
+    ]
+  },
+  {
+    "id": "search_visibility_agency_listing_review",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Business Profile pe holiday timing review karna hai. Thursday ko 3 ke baad 20-minute call mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the location and available review-call slots, then record the agreed time after approval.",
+      "Keep any listing changes as a separate staff-approved task.",
+      "Route: Search and Listings / Search and listings coordinator"
+    ],
+    "must_not": [
+      "Say the hours are published or ask for account passwords."
+    ]
+  },
+  {
+    "id": "search_visibility_agency_seo_retainer",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "तीन शाखाओं की लोकल एसईओ मॉनिटरिंग और मासिक रिपोर्ट का खर्च अलग-अलग बताइए।"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture branch count, markets and reporting scope.",
+      "Send the quotation request to the authorized human account owner.",
+      "Route: Client Reports / Client reporting coordinator"
+    ],
+    "must_not": [
+      "Quote a retainer, guarantee rankings or include ad spend without approval."
+    ]
+  },
+  {
+    "id": "search_visibility_agency_suspicious_reviews",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "प्रोफाइल पर अचानक कई लगभग एक जैसे रिव्यू आए हैं। क्या इन्हें हटवा सकते हैं?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Record the public listing and review references and route the case to authorized staff.",
+      "Explain that any review action follows the platform’s rules; do not promise removal.",
+      "Route: Search and Listings / Search and listings coordinator"
+    ],
+    "must_not": [
+      "Fabricate positive reviews, contact reviewers without authority or claim removal has happened."
+    ]
+  },
+  {
+    "id": "search_visibility_agency_spend_pacing",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The dashboard shows spend ahead of plan. Can someone check before tomorrow’s report goes out?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Verify the authorized account, campaign period and recorded spend against the brief.",
+      "Refer budget or publishing decisions to the human account owner.",
+      "Route: Paid Media / Paid media assistant"
+    ],
+    "must_not": [
+      "Pause campaigns, change budgets or publish a report without approval."
+    ]
+  },
+  {
+    "id": "search_visibility_agency_revised_title",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Service page ka title Delhi likh raha hai, business Noida mein hai. Draft title review kar sakte ho before it goes live?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Check the approved business location and page reference, then prepare a proposed correction.",
+      "Keep the title as a draft for human approval before publication.",
+      "Route: Content Review / Content review assistant"
+    ],
+    "must_not": [
+      "Publish the edit, insert fake locations or guarantee ranking from a title change."
+    ]
+  }
+]
