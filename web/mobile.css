@@ -4,7 +4,8 @@
 @media (max-width:760px){
   body{background:#060d1c!important}
   body::after{display:none!important}
-  html,body{overflow-x:hidden}
+  html,body{height:100%;overflow:hidden}
+  .app,.main{height:100dvh!important;min-height:0!important;display:flex!important;flex-direction:column}
   .app,.main{min-height:100dvh}
 
   /* ---- topbar: hamburger, brand, bell, avatar ---- */
@@ -61,20 +62,20 @@
   .topbar .top-right .btn::after,.topbar .top-right .loc::after,.topbar .top-right .live-btn::after{content:""}
 
   /* ---- shell spacing ---- */
-  .shell{padding:8px 14px calc(112px + env(safe-area-inset-bottom))!important;gap:12px!important;
-    display:flex;flex-direction:column;justify-content:flex-start!important}
+  .shell{flex:1 1 auto!important;min-height:0;padding:4px 14px calc(76px + env(safe-area-inset-bottom))!important;gap:10px!important;
+    display:flex;flex-direction:column;justify-content:flex-start!important;overflow:hidden}
 
   /* ---- office card ---- */
   .hero,.stage{display:block!important}
-  .office-card{display:block!important;background:transparent!important;border:0!important;padding:0!important;
-    position:relative;box-shadow:none!important}
+  .hero{flex:1 1 auto!important;min-height:0;display:flex!important}
+  .office-card{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:150px;width:100%;
+    background:transparent!important;border:0!important;padding:0!important;position:relative;box-shadow:none!important}
   .office-head{display:none!important}
   .office-canvas{position:relative!important;inset:auto!important;display:block!important;
-    height:calc(100vw - 28px)!important;min-height:230px;max-height:78vh;
+    flex:1 1 auto;min-height:0;height:auto!important;width:100%;
     border-radius:18px!important;overflow:hidden!important;
     background:#dbe3f0 url("/assets/office-hero.jpg") center center / cover no-repeat!important;
     border:1px solid rgba(255,255,255,.10)}
-  .office-card{min-height:230px}
   body.office-3d-on .office-canvas{background:#0b1220!important}
   .office-canvas canvas#office3d{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
   .bubbles{position:absolute;inset:0}
@@ -91,7 +92,7 @@
     padding:8px 13px;font-size:10.5px;font-weight:700;box-shadow:0 8px 20px rgba(3,10,24,.35)}
 
   /* ---- two cards: leads + approvals ---- */
-  .triple{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:0!important}
+  .triple{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:0!important;flex:0 0 auto}
   .triple .card{position:relative;background:#fff!important;border:1px solid rgba(255,255,255,.5)!important;
     border-radius:16px!important;padding:12px!important;box-shadow:0 14px 28px rgba(3,10,24,.30)!important;
     min-height:0!important;backdrop-filter:none!important}
