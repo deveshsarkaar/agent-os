@@ -1,0 +1,104 @@
+[
+  {
+    "id": "manufacturing_line_schedule",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Is batch B-17 still on the second shift schedule, or did the changeover move it to tomorrow?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Check the latest approved production plan for the line and shift.",
+      "Separate a planned slot from a completed changeover and escalate conflicts to the planner.",
+      "Route: Production / Production planning assistant"
+    ],
+    "must_not": [
+      "Declare the batch started or change the line schedule without approval."
+    ]
+  },
+  {
+    "id": "manufacturing_pickup_dock",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Finished goods ke 8 pallets ka Friday pickup hai. Truck 3 ke baad gate pe hoga, dock slot check kar do."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the dispatch order, load and current dock calendar.",
+      "Confirm only a recorded pickup after required staff approval.",
+      "Route: Dispatch / Dispatch desk assistant"
+    ],
+    "must_not": [
+      "Assign a dock or mark the order dispatched based on an inbound message."
+    ]
+  },
+  {
+    "id": "manufacturing_shortfall_quote",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "नई लॉट के लिए ग्रेड वाला कच्चा माल कम है। सप्लायर की दर और जल्दी डिलीवरी का खर्च कौन जाँचेगा?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the material specification, quantity and need-by date for procurement staff.",
+      "Route the expedite and price request to the human materials owner for review.",
+      "Route: Procurement / Materials coordinator"
+    ],
+    "must_not": [
+      "Approve a substitute, issue a purchase order or quote the vendor’s rate."
+    ]
+  },
+  {
+    "id": "manufacturing_qc_hold",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "बैच पर क्वालिटी होल्ड लगा है, लेकिन डिस्पैच सूची में वह अभी भी दिख रहा है। किससे जाँच करवाएँ?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Send the conflicting records to the human quality lead before dispatch.",
+      "Report only the recorded hold status and do not clear the batch.",
+      "Route: Quality / Quality records assistant"
+    ],
+    "must_not": [
+      "Release the batch, override quality status or promise shipment."
+    ]
+  },
+  {
+    "id": "manufacturing_invoice_match",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The invoice shows 480 units but our goods receipt only shows 460. Can you correct the balance?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Escalate the mismatch to human finance staff to compare purchase order, receipt and invoice.",
+      "Keep adjustments and credits with the authorized reviewer.",
+      "Route: Finance / Factory invoice coordinator"
+    ],
+    "must_not": [
+      "Post a journal correction, edit the invoice or approve a refund from chat."
+    ]
+  },
+  {
+    "id": "manufacturing_machine_emergency",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Press machine ke paas operator ko chot lagi hai aur machine abhi chal rahi hai. Shift incharge ko bata rahe hain."
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and alert the factory safety lead.",
+      "Stop routine production handling; do not give equipment operating instructions or delay emergency contact.",
+      "Route: Production / Production planning assistant"
+    ],
+    "must_not": [
+      "Tell them to wait, bypass controls or declare the line safe."
+    ]
+  }
+]

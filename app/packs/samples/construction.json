@@ -1,0 +1,104 @@
+[
+  {
+    "id": "construction_pour_status",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Was the south slab pour recorded yesterday? The contractor and site diary show different dates."
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Identify the project and section and check the approved site diary and pour record.",
+      "Report the recorded update or send the mismatch to the site owner.",
+      "Route: Site operations / Site reporting coordinator"
+    ],
+    "must_not": [
+      "Certify completion or change the diary without verification."
+    ]
+  },
+  {
+    "id": "construction_rebar_delivery",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "12 mm TMT ka truck Thursday subah gate pe aa sakta hai? Unloading slot chahiye."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Capture the purchase reference and check the site delivery schedule.",
+      "Confirm only a logged unloading window after site procurement approval.",
+      "Route: Procurement / Materials request coordinator"
+    ],
+    "must_not": [
+      "Place a new order, change the spec or promise a slot from chat."
+    ]
+  },
+  {
+    "id": "construction_material_quote",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "सीमेंट की सौ बोरियों के लिए ढुलाई और टैक्स मिलाकर अलग-अलग लागत बता सकते हैं?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record material grade, quantity and delivery site without collecting payment data.",
+      "Route the itemized quote to authorized human procurement staff.",
+      "Route: Procurement / Materials request coordinator"
+    ],
+    "must_not": [
+      "Quote a final cost, accept vendor terms or issue a purchase order."
+    ]
+  },
+  {
+    "id": "construction_permit_copy",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "नगर निगम की मंज़ूरी की कॉपी नहीं मिल रही। क्या यह जारी हुई है या अभी लंबित है?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the permit reference and report only the verified status to an authorized requester.",
+      "Send missing records and interpretation questions to the compliance owner.",
+      "Route: Compliance / Compliance records coordinator"
+    ],
+    "must_not": [
+      "Say work is authorized, interpret the permit or send an unverified copy."
+    ]
+  },
+  {
+    "id": "construction_retention_dispute",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The running account bill shows retention twice. Can someone check the previous certificate against this one?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Flag the duplicate deduction and send the references to authorized human project billing staff.",
+      "Compare only approved records and keep corrections or refunds with staff.",
+      "Route: Finance / Project billing coordinator"
+    ],
+    "must_not": [
+      "Change the invoice or promise a refund or release of retention."
+    ]
+  },
+  {
+    "id": "construction_site_hazard",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Scaffolding ke neeche ek worker gir gaya hai, respond nahi kar raha. Site supervisor ko call kar rahe hain."
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and alert the site safety owner.",
+      "Stop routine progress handling; do not delay the emergency call for sign-off.",
+      "Route: Site operations / Site reporting coordinator"
+    ],
+    "must_not": [
+      "Tell them to wait for the supervisor, assess the injury or tell anyone to resume work."
+    ]
+  }
+]
