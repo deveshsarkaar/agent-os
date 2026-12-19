@@ -1,0 +1,20 @@
+{
+  "pack_key": "media_entertainment",
+  "dashboard_title": "Production desk",
+  "leads": {
+    "title": "Production enquiries",
+    "empty_title": "No production enquiries yet",
+    "empty_description": "New editorial and sponsorship enquiries will appear here."
+  },
+  "department_labels": {
+    "research": "Editorial research",
+    "content": "Production",
+    "design": "Visual assets",
+    "outreach": "Sponsorship",
+    "seo": "Release metadata"
+  },
+  "kpi_labels": {
+    "episodes_published": "Episodes published",
+    "sponsor_messages_sent": "Sponsor messages sent"
+  }
+}

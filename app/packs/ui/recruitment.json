@@ -1,0 +1,19 @@
+{
+  "pack_key": "recruitment",
+  "dashboard_title": "Recruiting desk",
+  "leads": {
+    "title": "Candidate enquiries",
+    "empty_title": "No candidate enquiries yet",
+    "empty_description": "New candidate and application enquiries will appear here."
+  },
+  "department_labels": {
+    "people": "Candidate intake",
+    "outreach": "Candidate outreach",
+    "scheduling": "Interview schedule",
+    "crm": "Candidate records"
+  },
+  "kpi_labels": {
+    "applications_routed": "Applications routed",
+    "interviews_confirmed": "Interviews confirmed"
+  }
+}
