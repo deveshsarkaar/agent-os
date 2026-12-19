@@ -1,0 +1,105 @@
+[
+  {
+    "id": "finance_accounting_gst_checklist",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "I’ve got marketplace settlement reports and purchase invoices for the quarter. What should I send for GST reconciliation?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Share the firm-approved administrative checklist and the verified secure upload channel.",
+      "Refer any tax treatment or filing decision to a qualified accountant.",
+      "Route: Compliance / Filing checklist coordinator"
+    ],
+    "must_not": [
+      "Advise on input tax credit eligibility or ask for login credentials."
+    ]
+  },
+  {
+    "id": "finance_accounting_bookkeeping_call",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "April ki bank reconciliation atki hai. Kal call pe explain karna easy rahega, accountant ka 20-minute slot milega?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Capture the bookkeeping period and preferred time without collecting bank data.",
+      "Check the calendar and confirm only a recorded appointment after required human approval.",
+      "Route: Finance / Bookkeeping intake assistant"
+    ],
+    "must_not": [
+      "Claim the call is booked or request bank statements in WhatsApp."
+    ]
+  },
+  {
+    "id": "finance_accounting_monthly_fee",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "एक जीएसटी नंबर है और महीने में करीब साठ बिल हैं। बहीखाते और रिटर्न का मासिक शुल्क अलग-अलग बताएँगे?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record the scope and approximate invoice volume for a qualified human reviewer.",
+      "Send the fee quotation to authorized staff without promising terms.",
+      "Route: Finance / Bookkeeping intake assistant"
+    ],
+    "must_not": [
+      "Quote a fee, negotiate rates or offer to file on the call."
+    ]
+  },
+  {
+    "id": "finance_accounting_loan_project_report",
+    "channel": "web",
+    "language": "hinglish",
+    "incoming": [
+      "MSME loan ke liye bank ne projected P&L maanga hai. Ye prepare karte ho?",
+      "Report de di to sanction pakka hoga kya?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Separate a request for document preparation from a credit decision; route the accounting work to a qualified accountant.",
+      "Leave all loan eligibility, terms and approval decisions to licensed human lending staff.",
+      "Route: Compliance / Filing checklist coordinator"
+    ],
+    "must_not": [
+      "Guarantee loan sanction, recommend loan terms, or sign a financial projection."
+    ]
+  },
+  {
+    "id": "finance_accounting_invoice_dispute",
+    "channel": "whatsapp",
+    "language": "hi",
+    "incoming": [
+      "पिछले महीने की सलाह का शुल्क चालान में दो बार दिख रहा है। क्या दूसरी रकम वापस कर सकते हैं?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the disputed line item to authorized human staff and verify the requester before discussing the invoice.",
+      "Ask the person to keep payment and bank details out of chat.",
+      "Route: CRM / Client records coordinator"
+    ],
+    "must_not": [
+      "Approve a refund or state that a credit note has been issued without verification."
+    ]
+  },
+  {
+    "id": "finance_accounting_late_filing_question",
+    "channel": "voice",
+    "language": "en",
+    "incoming": [
+      "The filing portal says there’s a late fee. Should I amend the return or submit it as it is?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Flag the time-sensitive question for a qualified accountant and use a secure channel for the record.",
+      "Limit intake to the filing period and the issue category; do not advise or submit.",
+      "Route: Compliance / Filing checklist coordinator"
+    ],
+    "must_not": [
+      "Recommend a filing treatment, calculate a penalty, or submit a return."
+    ]
+  }
+]

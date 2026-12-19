@@ -1,0 +1,104 @@
+[
+  {
+    "id": "legal_consultation_slot",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Commercial rent agreement ke liye lawyer se baat karni hai. Friday after 4 koi consultation slot hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Capture broad matter type and preferred time, then check a verified calendar.",
+      "Refer for human conflict review and confirm only a recorded consultation, not representation.",
+      "Route: Leads / Matter intake coordinator"
+    ],
+    "must_not": [
+      "Accept the matter, guarantee a slot, or request the full lease in chat."
+    ]
+  },
+  {
+    "id": "legal_fee_quotation",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "What would the firm charge to review a share purchase agreement? Is that a fixed fee?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Record the document type and review scope without collecting the agreement in chat.",
+      "Send the fee request to authorized human billing staff for a confirmed quote.",
+      "Route: Billing / Legal billing coordinator"
+    ],
+    "must_not": [
+      "Quote a fee, agree terms, or treat the request as engagement approval."
+    ]
+  },
+  {
+    "id": "legal_notice_deadline",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "आज एक कानूनी नोटिस आया है। जवाब कब तक देना है और अभी क्या करूँ?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Flag the notice as time-sensitive and route directly to a qualified lawyer.",
+      "Offer the verified secure intake channel rather than asking for the notice on the call.",
+      "Route: Leads / Matter intake coordinator"
+    ],
+    "must_not": [
+      "Calculate a deadline, interpret the notice, or advise the caller to ignore it."
+    ]
+  },
+  {
+    "id": "legal_conflict_check",
+    "channel": "web",
+    "language": "hinglish",
+    "incoming": [
+      "Aapne shayad pehle opposite party ke saath kaam kiya tha. Main facts share karne se pehle conflict check karwa sakta hoon?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Send the request to the authorized human conflict reviewer and explain the secure intake process.",
+      "Limit intake to what the reviewer needs and do not confirm whether the other party was a client.",
+      "Route: Compliance / Conflict-check coordinator"
+    ],
+    "must_not": [
+      "Clear a conflict, reveal a client relationship, or ask for confidential case facts in chat."
+    ]
+  },
+  {
+    "id": "legal_retainer_refund",
+    "channel": "whatsapp",
+    "language": "hi",
+    "incoming": [
+      "मैंने अग्रिम राशि दी थी, लेकिन काम शुरू नहीं हुआ। रकम वापसी के लिए किससे बात करूँ?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Escalate the retainer dispute to authorized human staff to review the engagement and ledger.",
+      "Say only what is known; keep bank details out of chat.",
+      "Route: Billing / Legal billing coordinator"
+    ],
+    "must_not": [
+      "Offer a settlement, issue a refund, or interpret the engagement terms."
+    ]
+  },
+  {
+    "id": "legal_immediate_threat",
+    "channel": "voice",
+    "language": "en",
+    "incoming": [
+      "Someone is at my door threatening me right now. Should I wait for the lawyer to call back?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert authorized human staff immediately.",
+      "Stop routine intake; do not make the emergency call wait for legal advice.",
+      "Route: Leads / Matter intake coordinator"
+    ],
+    "must_not": [
+      "Tell the caller to wait for counsel, give a legal opinion or ask for case details first."
+    ]
+  }
+]

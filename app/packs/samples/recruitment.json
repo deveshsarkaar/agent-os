@@ -1,0 +1,104 @@
+[
+  {
+    "id": "recruitment_interview_reschedule",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Backend role ka interview Tuesday 2 baje hai, but client meeting aa gayi. Wednesday evening shift ho sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the existing panel slot and check Wednesday options before proposing a time.",
+      "Keep the original until the panel, candidate and authorized staff approve a recorded replacement.",
+      "Route: Appointments / Interview scheduling assistant"
+    ],
+    "must_not": [
+      "Cancel the old slot or confirm a new one before it is recorded."
+    ]
+  },
+  {
+    "id": "recruitment_application_status",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "I finished the second round last Thursday. Does “under review” mean I’m shortlisted for the final round?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the candidate through the approved channel and report only recorded status.",
+      "Leave progression or rejection decisions with the human hiring team.",
+      "Route: CRM / Candidate records coordinator"
+    ],
+    "must_not": [
+      "Infer shortlisting, promise a result or reveal panel notes."
+    ]
+  },
+  {
+    "id": "recruitment_agency_fee",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "चार वेयरहाउस सुपरवाइज़र भर्ती कराने हैं। आपकी प्लेसमेंट फीस और रिप्लेसमेंट की शर्तें क्या हैं?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the number of roles, location and broad hiring need for authorized human staff.",
+      "Hand off the fee and replacement terms to the human recruiter or account owner.",
+      "Route: People / Candidate intake coordinator"
+    ],
+    "must_not": [
+      "Quote a placement fee, promise a replacement, or commit to terms."
+    ]
+  },
+  {
+    "id": "recruitment_offer_ctc",
+    "channel": "web",
+    "language": "hinglish",
+    "incoming": [
+      "Verbal offer mein fixed aur variable clear nahi hai. Kya 18 LPA approve ho gaya, ya still discussion mein hai?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Route compensation and approval questions to authorized human hiring staff.",
+      "Distinguish a verbal discussion from a verified approved offer.",
+      "Route: Outreach / Candidate communication assistant"
+    ],
+    "must_not": [
+      "Approve compensation, negotiate on behalf of the employer, or issue an offer."
+    ]
+  },
+  {
+    "id": "recruitment_candidate_fee_refund",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "Someone claiming to recruit for you asked me for a refundable interview deposit. I paid and now they won’t reply."
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Flag suspected fraud and escalate the refund request to authorized human staff via a verified channel.",
+      "Do not ask for further payment or private banking details.",
+      "Route: People / Candidate intake coordinator"
+    ],
+    "must_not": [
+      "Promise recovery, approve a refund or confirm the caller’s identity from their claim alone."
+    ]
+  },
+  {
+    "id": "recruitment_venue_emergency",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "जहाँ इंटरव्यू है, वहाँ रिसेप्शन में अचानक धुआँ भर गया है। क्या पैनल का इंतज़ार करूँ?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and alert authorized venue and hiring staff.",
+      "Stop the interview flow; do not make their response wait for the panel.",
+      "Route: Appointments / Interview scheduling assistant"
+    ],
+    "must_not": [
+      "Tell them to wait, evaluate the hazard remotely or continue the interview."
+    ]
+  }
+]

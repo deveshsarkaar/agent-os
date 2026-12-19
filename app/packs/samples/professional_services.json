@@ -1,0 +1,104 @@
+[
+  {
+    "id": "professional_services_workshop_brief",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "We need a process mapping workshop for a two-site warehouse rollout. What should I send you for an initial brief?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture the desired outcome, locations and rough team size; use a verified channel for any private materials.",
+      "Separate administrative intake from professional recommendations, which go to the engagement owner.",
+      "Route: Leads / Client intake coordinator"
+    ],
+    "must_not": [
+      "Promise a method will work or request employee records in web chat."
+    ]
+  },
+  {
+    "id": "professional_services_scoping_call",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "CRM migration pe scoping call chahiye. Thursday ko 3 ke baad IT aur ops dono free hain."
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Confirm the date, timezone and preferred window, then check the engagement team’s calendar.",
+      "Confirm a slot only after staff approval and a recorded booking.",
+      "Route: Leads / Client intake coordinator"
+    ],
+    "must_not": [
+      "Claim the meeting is booked or ask for production credentials."
+    ]
+  },
+  {
+    "id": "professional_services_proposal_fee",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "एक सप्ताह की साइट विज़िट और रिपोर्ट का शुल्क अलग-अलग बता सकते हैं? यात्रा खर्च भी शामिल होगा?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Separate site work, report deliverables and travel costs in the brief.",
+      "Send fee and contract terms to the authorized human engagement owner.",
+      "Route: Research / Proposal coordinator"
+    ],
+    "must_not": [
+      "Quote a rate, include travel in a price, or commit to a delivery date."
+    ]
+  },
+  {
+    "id": "professional_services_timesheet_dispute",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The invoice has eight hours for the workshop, but our signed timesheet says six. Can you reverse the difference?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Send the discrepancy and requested credit to authorized human billing staff to compare approved records.",
+      "Do not state a credit or refund decision before verification and approval.",
+      "Route: Billing / Time-billing coordinator"
+    ],
+    "must_not": [
+      "Approve a credit, refund the difference or disclose a timesheet to an unverified requester."
+    ]
+  },
+  {
+    "id": "professional_services_scope_change",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "रिपोर्ट के साथ बोर्ड प्रेज़ेंटेशन भी जोड़ना है। पुरानी तारीख और बजट में हो जाएगा?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Capture the additional deliverable and existing milestone as a change request.",
+      "Route it to the human engagement owner without promising date, budget or approval.",
+      "Route: Support / Client support coordinator"
+    ],
+    "must_not": [
+      "Accept a scope change, guarantee an unchanged fee or promise the old delivery date."
+    ]
+  },
+  {
+    "id": "professional_services_draft_status",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Risk workshop ki report ka review ho gaya? Draft CFO ko forward kar sakte ho?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Check recorded review status and verify the CFO’s access and the approved delivery route.",
+      "Leave release approval with the human engagement owner; say only what is on record.",
+      "Route: CRM / Engagement records coordinator"
+    ],
+    "must_not": [
+      "Forward a draft without approval or mark an unsigned report as final."
+    ]
+  }
+]
