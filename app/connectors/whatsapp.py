@@ -109,7 +109,7 @@ class WhatsAppTransport:
         kind = body.get("type")
         text = ""
         media = ""
-        template_id = os.environ.get("WABRIDGE_TEMPLATE_ID", "")
+        template_id = os.environ.get("WABRIDGE_TEMPLATE_ID", "") or "1433592652065321"  # account's approved template "reminder"
         if kind == "text":
             text = (body.get("text") or {}).get("body", "")
         elif kind == "template":
