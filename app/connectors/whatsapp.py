@@ -9,7 +9,13 @@ from typing import Any, Dict, Optional, Union
 from .base import ChannelError, OutboundMessage, missing
 
 GRAPH = "https://graph.facebook.com/v21.0"
+WABRIDGE = "https://web.wabridge.com/api/createmessage"
 MAX_TEXT = 4000
+
+
+def _wabridge_on() -> bool:
+    """True when the WA Bridge (wabridge.com) keys are set; it replaces Meta Cloud."""
+    return all(os.environ.get(k) for k in ("WABRIDGE_APP_KEY", "WABRIDGE_AUTH_KEY", "WABRIDGE_DEVICE_ID"))
 
 
 def message_id(tenant_id: Any, to: str, text: str) -> str:
@@ -42,6 +48,8 @@ class WhatsAppTransport:
         self.client = client
 
     def configured(self) -> bool:
+        if _wabridge_on():
+            return True
         return not missing("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID")
 
     def _post(self, url: str, body: Dict[str, Any]) -> Any:
@@ -68,6 +76,8 @@ class WhatsAppTransport:
         """
         if not self.configured():
             raise ChannelError("whatsapp is not configured", code="not_configured")
+        if _wabridge_on():
+            return self._request_wabridge(body)
         url = "%s/%s/messages" % (GRAPH, os.environ["WHATSAPP_PHONE_ID"])
         try:
             res = self._post(url, body)
@@ -85,6 +95,57 @@ class WhatsAppTransport:
             detail = (data.get("error") or {}).get("message") or ""
             raise ChannelError("whatsapp refused: HTTP %d %s" % (res.status_code, detail),
                                code="http_%d" % res.status_code)
+        return res
+
+    def _post_wabridge(self, body: Dict[str, Any]) -> Any:
+        if self.client is not None:
+            return self.client.post(WABRIDGE, json=body, timeout=20)
+        import httpx
+
+        return httpx.post(WABRIDGE, json=body, timeout=20)
+
+    def _request_wabridge(self, body: Dict[str, Any]) -> Any:
+        """Translate one Cloud-style body into a WA Bridge /api/createmessage call."""
+        kind = body.get("type")
+        text = ""
+        media = ""
+        template_id = os.environ.get("WABRIDGE_TEMPLATE_ID", "")
+        if kind == "text":
+            text = (body.get("text") or {}).get("body", "")
+        elif kind == "template":
+            template_id = template_id or (body.get("template") or {}).get("name", "")
+        elif kind == "image":
+            image = body.get("image") or {}
+            media = image.get("link", "")
+            text = image.get("caption", "")
+        payload = {
+            "app-key": os.environ["WABRIDGE_APP_KEY"],
+            "auth-key": os.environ["WABRIDGE_AUTH_KEY"],
+            "destination_number": body.get("to", ""),
+            "template_id": template_id,
+            "device_id": os.environ["WABRIDGE_DEVICE_ID"],
+            "variables": [],
+            "button_variable": [],
+            "media": media,
+            "message": text,
+        }
+        try:
+            res = self._post_wabridge(payload)
+        except ChannelError:
+            raise
+        except Exception as exc:
+            raise ChannelError("wabridge request failed: %s" % exc,
+                               code="request_failed") from exc
+        if res.status_code >= 300:
+            raise ChannelError("wabridge refused: HTTP %d" % res.status_code,
+                               code="http_%d" % res.status_code)
+        try:
+            data = res.json() or {}
+        except Exception:
+            data = {}
+        if data.get("status") is False:
+            raise ChannelError("wabridge refused: %s" % (data.get("message") or data.get("error") or ""),
+                               code="wabridge_refused")
         return res
 
     def _send_tenant(self, tenant_id: Any, to: str, text: str,
@@ -121,5 +182,8 @@ class WhatsAppTransport:
                 data = res.json() or {}
             except Exception:
                 data = {}
+        if _wabridge_on():
+            info = data.get("data") or {}
+            return {"channel": "whatsapp", "id": str(info.get("messageid", ""))}
         ids = data.get("messages") or [{}]
         return {"channel": "whatsapp", "id": str(ids[0].get("id", ""))}
