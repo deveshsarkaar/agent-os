@@ -56,6 +56,7 @@
     border-radius:14px;padding:0 13px;font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap;
     box-shadow:none;backdrop-filter:none;text-align:left}
   .topbar .top-right .live-btn{background:#1d6bff!important;border-color:#1d6bff!important;font-weight:700}
+  #add,#meet{display:inline-flex!important}
   .topbar .top-right #run.btn.primary{background:#f97316!important;border-color:#f97316!important;font-weight:700}
   .topbar .top-right .loc{max-width:104px;white-space:normal}
   .topbar .top-right .btn::after,.topbar .top-right .loc::after,.topbar .top-right .live-btn::after{content:""}
@@ -74,7 +75,8 @@
     background:#dbe3f0!important;border:1px solid rgba(255,255,255,.10)}
   .office-canvas canvas#office3d{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
   .bubbles{position:absolute;inset:0}
-  .zone-pill{font-size:9.5px!important;padding:5px 9px!important;border-radius:999px!important;gap:5px!important}
+  .office-canvas{pointer-events:auto}
+  .zone-pill{pointer-events:auto!important;font-size:9.5px!important;padding:5px 9px!important;border-radius:999px!important;gap:5px!important}
   .m-office-foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;
     justify-content:space-between;z-index:6;pointer-events:none}
   .m-agents{display:inline-flex;align-items:center;gap:7px;pointer-events:auto;
