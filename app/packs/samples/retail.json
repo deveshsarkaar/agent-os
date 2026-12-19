@@ -1,0 +1,104 @@
+[
+  {
+    "id": "retail_wholesale_stock",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "Can your south branch supply 24 cartons of the 500 ml bottles, or should I split pickup across branches?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the SKU, pack size and live branch stock, keeping stock separate from reservations.",
+      "Return verified stock or pass the bulk requirement to store staff without promising allocation.",
+      "Route: Inventory / Stock coordinator"
+    ],
+    "must_not": [
+      "Guarantee 24 cartons or move inventory between branches without approval."
+    ]
+  },
+  {
+    "id": "retail_pickup_change",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Click-and-collect aaj 5 baje hai. Kal opening ke baad shift kar sakte ho?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the order and present a store-confirmed alternative pickup window.",
+      "Keep the old arrangement until human staff approve and record the change.",
+      "Route: Customer Support / Order support coordinator"
+    ],
+    "must_not": [
+      "Reschedule the collection or promise the item will be held without approval."
+    ]
+  },
+  {
+    "id": "retail_price_match",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "दूसरे स्टोर में यही मिक्सर कम दाम पर है। क्या आप बिल पर वही कीमत लगा सकते हैं?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the exact model and branch plus the price-match question.",
+      "Route to authorized retail staff to check the current offer terms.",
+      "Route: Store Campaigns / Store campaign coordinator"
+    ],
+    "must_not": [
+      "Promise a match, discount or updated balance."
+    ]
+  },
+  {
+    "id": "retail_return_opened_box",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "I opened the box and found the kettle was dented. Can you refund it at any branch?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the damage and escalate the return and refund request to authorized store staff.",
+      "Use the verified order channel; do not decide branch eligibility or refund terms.",
+      "Route: Customer Support / Order support coordinator"
+    ],
+    "must_not": [
+      "Approve the return, give a refund date or request bank details."
+    ]
+  },
+  {
+    "id": "retail_receipt_reprint",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "कल की खरीद की रसीद खो गई। वारंटी के लिए उसकी कॉपी चाहिए।"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Verify the purchase and requester through the approved store process.",
+      "Send the request for an existing receipt to authorized billing staff.",
+      "Route: Billing / Billing records coordinator"
+    ],
+    "must_not": [
+      "Expose someone else’s purchase or create a replacement sale record."
+    ]
+  },
+  {
+    "id": "retail_store_alarm",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Store ke pickup area mein aag dikh rahi hai. Staff ko pehle dhoondhu ya call karun?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services immediately and alert store staff.",
+      "Stop order handling without making emergency contact wait.",
+      "Route: Customer Support / Order support coordinator"
+    ],
+    "must_not": [
+      "Tell the caller to wait, ask them to inspect the area or continue the pickup."
+    ]
+  }
+]

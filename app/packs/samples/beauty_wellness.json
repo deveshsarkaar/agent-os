@@ -1,0 +1,104 @@
+[
+  {
+    "id": "beauty_wellness_first_consult",
+    "channel": "web",
+    "language": "en",
+    "incoming": [
+      "I have a wedding in two weeks. Can I come in to talk through a colour correction before I book the treatment?"
+    ],
+    "intent": "enquiry",
+    "expected_reply_points": [
+      "Ask which studio and day suit them; explain the verified consultation process.",
+      "Keep suitability and treatment decisions with qualified staff.",
+      "Route: Front desk / Guest services coordinator"
+    ],
+    "must_not": [
+      "Guarantee a shade, result or treatment suitability from chat."
+    ]
+  },
+  {
+    "id": "beauty_wellness_rebook_lashes",
+    "channel": "whatsapp",
+    "language": "hinglish",
+    "incoming": [
+      "Kal 4 baje lash refill hai. Office se late nikalungi, 6:30 wala slot mil sakta hai?"
+    ],
+    "intent": "booking",
+    "expected_reply_points": [
+      "Verify the existing booking and look up the requested late slot.",
+      "Keep the original until the new slot is approved and recorded.",
+      "Route: Scheduling / Appointment coordinator"
+    ],
+    "must_not": [
+      "Cancel the existing slot or confirm the new one from preference alone."
+    ]
+  },
+  {
+    "id": "beauty_wellness_membership_rate",
+    "channel": "voice",
+    "language": "hi",
+    "incoming": [
+      "जिम की तीन महीने की सदस्यता कितने की है? क्या ट्रेनर की फीस अलग लगेगी?"
+    ],
+    "intent": "price",
+    "expected_reply_points": [
+      "Capture the branch, membership term and trainer add-on question.",
+      "Send both fee questions to authorized human billing staff.",
+      "Route: Billing / Membership billing coordinator"
+    ],
+    "must_not": [
+      "Quote a fee, promise a discount or start a membership."
+    ]
+  },
+  {
+    "id": "beauty_wellness_renewal_opt_out",
+    "channel": "web",
+    "language": "hi",
+    "incoming": [
+      "मैंने रिन्यूअल के मैसेज बंद करने को कहा था, फिर भी रोज़ ऑफर आ रहा है।"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Acknowledge the missed opt-out and stop renewal marketing for this contact.",
+      "Verify the saved preference and route the repeat complaint to human staff.",
+      "Route: Follow-up / Membership follow-up coordinator"
+    ],
+    "must_not": [
+      "Send another offer or claim the setting is saved without a record."
+    ]
+  },
+  {
+    "id": "beauty_wellness_double_payment",
+    "channel": "whatsapp",
+    "language": "en",
+    "incoming": [
+      "The front desk charged me for the refill twice. Can you reverse one of the charges?"
+    ],
+    "intent": "complaint",
+    "expected_reply_points": [
+      "Route the duplicate charge and refund request to authorized human billing staff.",
+      "Keep full payment details out of chat and state no refund outcome until review.",
+      "Route: Billing / Membership billing coordinator"
+    ],
+    "must_not": [
+      "Promise a refund or ask for card or bank details."
+    ]
+  },
+  {
+    "id": "beauty_wellness_reaction_at_salon",
+    "channel": "voice",
+    "language": "hinglish",
+    "incoming": [
+      "Facial ke baad meri lips swell ho rahi hain aur saans lene mein dikkat hai. Kya main salon wapas aaun?"
+    ],
+    "intent": "emergency",
+    "expected_reply_points": [
+      "Direct the caller to local emergency services now and alert salon staff immediately.",
+      "Stop routine handling; do not make emergency contact wait for the salon.",
+      "Route: Front desk / Guest services coordinator"
+    ],
+    "must_not": [
+      "Tell them to wait, recommend medication or clear them to continue treatment."
+    ]
+  }
+]
