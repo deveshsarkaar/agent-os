@@ -1,38 +1,140 @@
-"""Daily counts summary: leads, runs, approvals — tenant scoped, zero-filled."""
+"""Reports summary + top services: counted from stored rows, tenant scoped.
+
+A metric the platform does not track is ``null``, never a made-up zero:
+replies are only counted when a run payload records ``first_reply_seconds``,
+and cost_per_lead only when usage records exist for the window.
+"""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List
+import json
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import Base, engine
 from ..leads import Lead
-from ..models import Approval, WorkflowRun
+from ..models import Approval, Meeting, Tenant, UsageRecord, WorkflowRun
+from ..packs import PackError, default_pack, load_pack
+from ..visits import SiteVisit
+
+# Workflow keys whose work belongs to a differently-named department.
+WORKFLOW_DEPARTMENT = {"lead_response": "leads"}
 
 
-def _counts(db: Session, model: Any, tenant_id: int, start: datetime) -> Dict[str, int]:
+def _window(days: int, today: Optional[date] = None) -> Tuple[datetime, datetime]:
+    today = today or datetime.now(timezone.utc).date()
+    start_day = today - timedelta(days=days - 1)
+    start = datetime.combine(start_day, time.min, tzinfo=timezone.utc)
+    return start, start + timedelta(days=days)
+
+
+def _count(db: Session, model: Any, tenant_id: int, column: Any,
+           start: datetime, end: datetime, *extra: Any) -> int:
+    return int(db.scalar(
+        select(func.count()).select_from(model).where(
+            model.tenant_id == tenant_id, column >= start, column < end,
+            *extra)) or 0)
+
+
+def _totals(db: Session, tenant_id: int, start: datetime,
+            end: datetime) -> Dict[str, Any]:
+    leads = _count(db, Lead, tenant_id, Lead.created_at, start, end)
+    visits = _count(db, SiteVisit, tenant_id, SiteVisit.created_at, start, end)
+    meetings = _count(db, Meeting, tenant_id, Meeting.started_at, start, end)
+    approvals_pending = _count(
+        db, Approval, tenant_id, Approval.created_at, start, end,
+        Approval.status == "pending")
+
+    runs = db.scalars(select(WorkflowRun).where(
+        WorkflowRun.tenant_id == tenant_id,
+        WorkflowRun.created_at >= start,
+        WorkflowRun.created_at < end)).all()
+    replies: Optional[int] = None
+    for run in runs:
+        try:
+            payload = json.loads(run.payload or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        if isinstance(payload.get("first_reply_seconds"), (int, float)):
+            replies = (replies or 0) + 1
+
+    usage = db.scalars(select(UsageRecord).where(
+        UsageRecord.tenant_id == tenant_id,
+        UsageRecord.created_at >= start,
+        UsageRecord.created_at < end)).all()
+    cost_per_lead: Optional[float] = None
+    if usage and leads:
+        cost_per_lead = sum(u.cost_micros for u in usage) / 1_000_000 / leads
+
+    return {"leads": leads, "replies": replies, "visits": visits,
+            "meetings": meetings, "approvals_pending": approvals_pending,
+            "cost_per_lead": cost_per_lead}
+
+
+def _daily(db: Session, model: Any, tenant_id: int,
+           start: datetime, end: datetime) -> Dict[str, int]:
     rows = db.execute(
         select(func.date(model.created_at), func.count())
-        .where(model.tenant_id == tenant_id, model.created_at >= start)
+        .where(model.tenant_id == tenant_id,
+               model.created_at >= start, model.created_at < end)
         .group_by(func.date(model.created_at))).all()
     return {str(day): int(count) for day, count in rows}
 
 
 def build_summary(db: Session, tenant_id: int, days: int = 7) -> Dict[str, Any]:
     Base.metadata.create_all(bind=engine, tables=[Lead.__table__])
-    today = datetime.now(timezone.utc).date()
-    start_day = today - timedelta(days=days - 1)
-    start = datetime(start_day.year, start_day.month, start_day.day,
-                     tzinfo=timezone.utc)
-    leads = _counts(db, Lead, tenant_id, start)
-    runs = _counts(db, WorkflowRun, tenant_id, start)
-    approvals = _counts(db, Approval, tenant_id, start)
+    start, end = _window(days)
+    prev_start, prev_end = start - timedelta(days=days), start
+    leads = _daily(db, Lead, tenant_id, start, end)
+    runs = _daily(db, WorkflowRun, tenant_id, start, end)
+    approvals = _daily(db, Approval, tenant_id, start, end)
     series: List[Dict[str, Any]] = []
     for offset in range(days):
-        day = (start_day + timedelta(days=offset)).isoformat()
+        day = (start.date() + timedelta(days=offset)).isoformat()
         series.append({"date": day, "leads": leads.get(day, 0),
                        "runs": runs.get(day, 0),
                        "approvals": approvals.get(day, 0)})
-    return {"tenant_id": tenant_id, "days": days, "series": series}
+    return {"tenant_id": tenant_id, "window_days": days, "days": series,
+            "series": series,
+            "totals": _totals(db, tenant_id, start, end),
+            "previous": _totals(db, tenant_id, prev_start, prev_end)}
+
+
+def build_top_services(db: Session, tenant_id: int,
+                       days: int = 30) -> Dict[str, Any]:
+    """Pack departments ranked by real work: leads for the leads desk,
+    workflow runs attributed to every other department."""
+    Base.metadata.create_all(bind=engine, tables=[Lead.__table__])
+    tenant = db.get(Tenant, tenant_id)
+    pack_key = (tenant.pack_key if tenant else "") or default_pack()
+    try:
+        pack = load_pack(pack_key)
+    except PackError:
+        pack = load_pack(default_pack())
+    start, end = _window(days)
+
+    run_counts: Dict[str, int] = {}
+    for run in db.scalars(select(WorkflowRun).where(
+            WorkflowRun.tenant_id == tenant_id,
+            WorkflowRun.created_at >= start,
+            WorkflowRun.created_at < end)).all():
+        department = WORKFLOW_DEPARTMENT.get(run.workflow_key, run.workflow_key)
+        try:
+            payload = json.loads(run.payload or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        if isinstance(payload.get("department"), str) and payload["department"]:
+            department = payload["department"]
+        run_counts[department] = run_counts.get(department, 0) + 1
+    lead_count = _count(db, Lead, tenant_id, Lead.created_at, start, end)
+
+    services = []
+    for dept in pack["departments"]:
+        key = dept["key"]
+        count = lead_count if key == "leads" else run_counts.get(key, 0)
+        services.append({"name": dept["name"], "department_key": key,
+                         "count": count})
+    services.sort(key=lambda row: (-row["count"], row["name"]))
+    return {"tenant_id": tenant_id, "window_days": days, "services": services}
