@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/style.css?v=25"/>
 <link rel="stylesheet" href="/mobile.css?v=5" media="(max-width:760px)"/>
+<link rel="stylesheet" href="/reports.css?v=1"/>
 </head>
 <body>
 <div class="app">
@@ -133,6 +134,49 @@
         <div id="meetingTurns" class="meeting-turns"></div>
         <form id="askForm" class="ask"><input id="askText" placeholder="Ask this agent anything" required/><button class="btn primary" type="submit">Ask</button></form>
       </section>
+      <section id="rpView" class="rp-view" aria-labelledby="rpTitle">
+        <div class="rp-head">
+          <h2 id="rpTitle">Reports</h2>
+          <button id="rpRange" class="rp-range" type="button">Last 7 Days</button>
+        </div>
+        <div class="rp-kpis">
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico blue">&#128101;</span>
+              <div class="rp-kpi-txt"><h3>Total Leads</h3><p>Real-time owner enquiries</p></div></div>
+            <div class="rp-kpi-val"><b id="rpLeads">0</b><span id="rpLeadsTrend" class="rp-chip flat">&mdash;</span></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico orange">&#128230;</span>
+              <div class="rp-kpi-txt"><h3>Total Orders</h3><p>Orders placed</p></div></div>
+            <div class="rp-kpi-val"><b id="rpOrders">&mdash;</b></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico green">&#8377;</span>
+              <div class="rp-kpi-txt"><h3>Revenue</h3><p>Collected in the period</p></div></div>
+            <div class="rp-kpi-val"><b id="rpRevenue">&mdash;</b></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico violet">&#128200;</span>
+              <div class="rp-kpi-txt"><h3>Growth</h3><p>Period over period</p></div></div>
+            <div class="rp-kpi-val"><b id="rpGrowth">&mdash;</b></div>
+          </article>
+        </div>
+        <article class="rp-chart">
+          <div class="rp-chart-head">
+            <div><h3>Revenue Overview</h3><p id="rpChartNote">Leads per day from the reports API.</p></div>
+            <span class="rp-legend"><i></i>Leads</span>
+          </div>
+          <div class="rp-chart-wrap">
+            <svg id="rpChart" class="rp-chart-svg" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="rpTip" class="rp-tip"></div>
+          </div>
+          <div id="rpAxis" class="rp-axis"></div>
+        </article>
+        <article class="rp-services">
+          <div class="rp-services-head"><h3>Top Performing Services</h3><button class="rp-viewall" type="button">View All</button></div>
+          <ul id="rpServices" class="rp-list"></ul>
+        </article>
+      </section>
     </main>
   </div>
 </div>
@@ -171,6 +215,7 @@
   <a href="#settings"><span class="ti">&#9881;</span>Settings</a>
 </nav>
 
+<script src="/reports.js?v=1" defer></script>
 <script src="/app.js?v=26"></script>
 <script src="/mobile.js?v=6" defer></script>
 </body>
