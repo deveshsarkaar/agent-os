@@ -14,7 +14,7 @@
           canvas: canvas,
           onSay: function (title, body) {
             var b = document.querySelector(".pv-assistant-bubble b");
-            var s = document.querySelector(".pv-assistant-bubble span");
+            var s = document.querySelector(".pv-assistant-bubble > div > span");
             if (b && title) b.textContent = title;
             if (s && body) s.textContent = body;
           },
