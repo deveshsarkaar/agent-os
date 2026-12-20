@@ -24,6 +24,7 @@ def test_workforce_75_employees_and_counts(client):
     assert counts == EXPECTED
     assert len(body["employees"]) == 75
     for employee in body["employees"]:
+        assert str(employee["id"]).startswith("ag_")
         for field in ("id", "name", "role", "department", "status",
                       "current_task", "last_active"):
             assert field in employee
