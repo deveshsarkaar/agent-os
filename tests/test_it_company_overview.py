@@ -55,3 +55,12 @@ def test_integrations_catalog_grouped_and_honest(client):
     only = client.get("/api/integrations?department=content").json()
     assert only["integrations"]
     assert all(i["department"] == "content" for i in only["integrations"])
+
+
+def test_activity_department_follows_workflow():
+    from app.company.routes import _workflow_department
+    assert _workflow_department("it_lead_research") == "lead_research"
+    assert _workflow_department("it_outreach") == "outreach"
+    assert _workflow_department("it_calling") == "calling"
+    assert _workflow_department("it_sales") == "sales"
+    assert _workflow_department("it_content") == "content"
