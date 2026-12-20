@@ -42,8 +42,8 @@ PROFILE: Dict[str, Any] = {
 
 
 def company_profile(tenant: Optional[Tenant]) -> Dict[str, Any]:
-    """Company block for a tenant; Propvance profile for the IT pack."""
-    if tenant is not None and (tenant.pack_key or "") == PACK_KEY:
+    """Company block for a tenant; Propvance profile only for the demo tenant."""
+    if tenant is not None and tenant.slug == settings.demo_tenant_slug:
         return dict(PROFILE)
     if tenant is None:
         return dict(PROFILE)
