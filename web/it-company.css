@@ -433,3 +433,40 @@ a{color:inherit;text-decoration:none}
  .pv-talk-pill{min-width:128px;font-size:9px;height:34px}
  .pv-book{display:none}.pv-burger{display:block}
 }
+
+
+/* ==== Live 3D hero (Dec 2026) ==== */
+.pv-hero{background:#060d1b}
+.pv-hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:0;background:#060d1b;outline:none;touch-action:pan-y}
+.pv-hero.pv-live .pv-hero-canvas{display:block}
+.pv-hero.pv-live .pv-hero-bg{display:none}
+.pv-hero.pv-live .pv-hero-shade{z-index:1;pointer-events:none;background:
+ linear-gradient(90deg,rgba(3,10,24,.55) 0%,rgba(3,10,24,.30) 24%,rgba(3,10,24,.04) 46%,rgba(3,10,24,0) 86%,rgba(3,10,24,.16) 100%),
+ linear-gradient(180deg,rgba(3,10,24,.50) 0%,rgba(3,10,24,.10) 16%,rgba(3,10,24,0) 32%,rgba(3,10,24,0) 74%,rgba(3,10,24,.22) 90%,rgba(3,10,24,.52) 100%)}
+.pv-hero.pv-live .pv-hero-grid{pointer-events:none}
+.pv-hero.pv-live .pv-hero-copy,
+.pv-hero.pv-live .pv-assistant-bubble,
+.pv-hero.pv-live .pv-teams-card{pointer-events:auto}
+.pv-hero.pv-live .pv-hero-people{pointer-events:none}
+.pv-hero.pv-live .pv-seat-tag{pointer-events:none}
+.pv-assistant-bubble span{display:block}
+.pv-live-hint{display:none;position:absolute;left:3.7vw;bottom:clamp(92px,9vw,172px);z-index:4;align-items:center;gap:7px;font:600 clamp(8px,.72vw,13px)/1.2 Inter,sans-serif;color:#e4efff;background:rgba(4,14,34,.66);border:1px solid rgba(100,160,255,.32);padding:5px 10px;border-radius:99px;backdrop-filter:blur(9px);pointer-events:none;letter-spacing:.1px;box-shadow:0 8px 22px rgba(0,0,0,.28);white-space:nowrap}
+.pv-hero.pv-live .pv-live-hint{display:inline-flex}
+.pv-live-hint i{width:6px;height:6px;border-radius:50%;background:#57e58f;box-shadow:0 0 0 4px rgba(87,229,143,.15);animation:pvLiveDot 1.4s infinite;flex-shrink:0}
+@keyframes pvLiveDot{50%{box-shadow:0 0 0 7px rgba(87,229,143,0)}}
+.pv3d-chat-layer{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.pv3d-say{position:absolute;left:0;top:0;max-width:180px;padding:6px 10px;border-radius:10px;background:rgba(7,20,46,.93);border:1px solid rgba(95,165,255,.52);color:#edf4ff;font:600 11px/1.28 Inter,sans-serif;box-shadow:0 9px 24px rgba(0,0,0,.38);opacity:0;transition:opacity .22s;white-space:nowrap;will-change:transform}
+.pv3d-say.on{opacity:1}
+.pv3d-say:after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:rgba(7,20,46,.93);border-right:1px solid rgba(95,165,255,.52);border-bottom:1px solid rgba(95,165,255,.52);transform:translateX(-50%) rotate(45deg)}
+.pv3d-tip{position:absolute;left:0;top:0;display:none;padding:6px 10px;border-radius:8px;background:rgba(4,13,30,.95);border:1px solid rgba(255,150,70,.58);color:#fff;font:600 11px/1.3 Inter,sans-serif;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.4);will-change:transform}
+.pv3d-tip.on{display:block}
+@media(max-width:760px){
+  .pv3d-say{font-size:9px;max-width:130px;padding:4px 7px}
+  .pv3d-tip{font-size:9px;white-space:normal;max-width:170px}
+  .pv-live-hint{top:auto;left:50%;transform:translateX(-50%);bottom:10px;font-size:8px;padding:4px 9px}
+}
+
+/* accurate Propvance brand lockup on dark backgrounds */
+.pv-logo img.pv-logo-full{width:auto!important;height:clamp(40px,4vw,76px)!important;border-radius:0!important;display:block;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.22))}
+.pv-logo span{display:none!important}
+@media(max-width:760px){.pv-logo img.pv-logo-full{height:42px!important}}
