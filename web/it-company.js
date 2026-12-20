@@ -16,6 +16,13 @@
     marketing:{title:'Digital Marketing', desc:'Campaigns, content and lead generation that compound — planned and executed with clear reporting.', tag:'Campaigns + content'},
     whatsapp:{title:'WhatsApp Solutions', desc:'WhatsApp Business API, automated replies, broadcast flows and notifications connected to your business systems.', tag:'Business API'}
   };
+  var OUR_TEAMS = [
+    {name:'Frontend Development Team', icon:'code', service:'web'},
+    {name:'Backend Development Team', icon:'db', service:'app'},
+    {name:'AI Developer Team', icon:'cpu', service:'ai'},
+    {name:'Software Development Team', icon:'monitor', service:'custom'},
+    {name:'Project Management Team', icon:'users', service:'marketing'}
+  ];
   var FALLBACK_COMPANY = {name:'Propvance IT Solutions Pvt. Ltd.', brand_name:'Propvance', tagline:'Build. Automate. Grow with Propvance.', owner_name:'Devesh', initials:'DJ', pack_key:'it_services', industry_label:'IT Solutions', location:'', logo_url:'/assets/propvance-logo.jpg'};
   var S = {company:Object.assign({},FALLBACK_COMPANY), departments:[], agents:[], overview:null, workforce:null, pending:[], kpis:{}, days:30, integrations:null, polling:null};
 
@@ -30,7 +37,9 @@
   function inr(v, currency){ var n=num(v); if(n===null) return '—'; var cur=(currency||'INR').toUpperCase(); var sym=cur==='INR'?'₹':cur==='USD'?'$':cur==='GBP'?'£':'€'; if(cur==='INR'){ if(Math.abs(n)>=10000000) return sym+(n/10000000).toFixed(1).replace(/\.0$/,'')+'Cr'; if(Math.abs(n)>=100000) return sym+(n/100000).toFixed(1).replace(/\.0$/,'')+'L'; if(Math.abs(n)>=1000) return sym+(n/1000).toFixed(1).replace(/\.0$/,'')+'K'; return sym+Math.round(n).toLocaleString('en-IN'); } return sym+(Math.round(n*100)/100).toLocaleString('en-US'); }
   function ago(v, createdAt){ if(num(v)!==null){ var m=num(v); if(m<1) return 'just now'; if(m<60) return m+' min ago'; if(m<1440) return Math.round(m/60)+' hr ago'; return Math.round(m/1440)+' d ago'; } if(!createdAt) return ''; var d=new Date(createdAt); if(isNaN(d.getTime())) return ''; var diff=Math.max(0,Math.round((Date.now()-d.getTime())/60000)); return ago(diff); }
   function icon(name){
-    var p={phone:'M5 4h4l2 5-2.5 1.5a14 14 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z', send:'M21 3 3 10l7 3 3 7zM10 13l11-10', chart:'M4 20V10M10 20V4M16 20v-7M22 20H2', users:'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 12a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M13.5 20a5 5 0 0 1 8-4', video:'M3 6h12v12H3zM15 10l6-3v10l-6-3z'};
+    var p={phone:'M5 4h4l2 5-2.5 1.5a14 14 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z', send:'M21 3 3 10l7 3 3 7zM10 13l11-10', chart:'M4 20V10M10 20V4M16 20v-7M22 20H2', users:'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 12a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M13.5 20a5 5 0 0 1 8-4', video:'M3 6h12v12H3zM15 10l6-3v10l-6-3z', code:'M8 6 3 12l5 6M16 6l5 6-5 6M13 4l-2 16', db:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'};
+    var raw={cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'};
+    if(raw[name]) return '<svg viewBox="0 0 24 24">'+raw[name]+'</svg>';
     return '<svg viewBox="0 0 24 24"><path d="'+(p[name]||p.users)+'"/></svg>';
   }
   async function getJSON(url){ var r=await fetch(url,{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
@@ -74,19 +83,16 @@
 
   function renderTeams(){
     var el=$('pvTeamList'); if(!el) return;
-    el.innerHTML=deptRecords().map(function(d){
-      var sub=d.working>0 ? d.working+' working · '+d.count+' specialists' : (d.count? d.count+' specialists · '+d.online+' online' : 'No specialists yet');
-      return '<button class="pv-team-item" type="button" data-dept="'+esc(d.key)+'"><span class="pv-team-ico">'+icon(d.icon)+'</span><span><b>'+esc(d.name)+'</b><small>'+esc(sub)+'</small></span><em>→</em></button>';
+    el.innerHTML=OUR_TEAMS.map(function(t){
+      return '<button class="pv-team-item" type="button" data-service="'+esc(t.service)+'"><span class="pv-team-ico">'+icon(t.icon)+'</span><span><b>'+esc(t.name)+'</b></span></button>';
     }).join('');
   }
   function renderPeople(){
     var recs=deptRecords();
     var heroEl=$('pvHeroPeople');
     if(heroEl){
-      heroEl.innerHTML=recs.map(function(d,i){
-        var a=primaryAgent(d.key); var label=a?firstWord(a.name):d.short; var sub=a?d.short:d.count+' specialists';
-        var id=a&&a.id?' data-agent="'+esc(a.id)+'"':' data-dept="'+esc(d.key)+'"';
-        return '<button class="pv-person-chip p'+(i+1)+(isWorking(a)?' working':'')+'" type="button"'+id+'><span class="dot"></span><div><b>'+esc(label)+'</b><small>'+esc(sub)+'</small></div></button>';
+      heroEl.innerHTML=OUR_TEAMS.map(function(t,i){
+        return '<span class="pv-seat-tag s'+(i+1)+'">'+esc(t.name)+'</span>';
       }).join('');
     }
     var floorEl=$('pvFloorPeople');
