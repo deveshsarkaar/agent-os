@@ -1527,7 +1527,8 @@ export function initHero3D(opts) {
   function isWorkingAgent(a) { return !!a && /work|busy|active/i.test(String(a.status || "")); }
   function agentLabel(a) {
     if (!a) return "AI specialist · loading live roster";
-    return (a.name || "Unnamed specialist") + " · " + (a.role || "AI specialist") + " · " + (a.status || "—");
+    var st = String(a.status || "—"); if (/^idle$/i.test(st)) st = "online";
+    return (a.name || "Unnamed specialist") + " · " + (a.role || "AI specialist") + " · " + st;
   }
 
   function sync(employees, summary) {
@@ -1604,7 +1605,7 @@ export function initHero3D(opts) {
     const lines = [];
     if (a) lines.push({ title: "Hello Namaste!", body: "I am " + a.name + ", " + (a.role || "front desk specialist") + ". How can I help you today?" });
     else lines.push({ title: "Hello Namaste!", body: "Welcome to Propvance. How can I help you today?" });
-    lines.push({ title: "Live 3D office", body: "Click any teammate in the office to open their real live profile." });
+    lines.push({ title: "Live 3D office", body: "Click any teammate to open their live profile." });
     if (online) lines.push({ title: "Meet the team", body: online + " AI specialists across 5 departments are online." });
     lines.push({ title: "Talk to AI Assistant", body: "Ask about Websites, Apps, AI Automation or Custom Software." });
     return lines[greetingIdx++ % lines.length];
@@ -1869,7 +1870,7 @@ export function initHero3D(opts) {
     });
 
     // DOM speech bubbles + hover tooltip projected from 3D
-    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 2.3); });
+    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 2.46); });
     if (hoverRig && hoverRig.agent) {
       tipEl.textContent = agentLabel(hoverRig.agent);
       tipEl.classList.add("on");
