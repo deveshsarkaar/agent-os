@@ -467,6 +467,6 @@ a{color:inherit;text-decoration:none}
 }
 
 /* accurate Propvance brand lockup on dark backgrounds */
-.pv-logo img.pv-logo-full{width:auto!important;height:clamp(40px,4vw,76px)!important;border-radius:0!important;display:block;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.22))}
+.pv-logo img.pv-logo-full{width:auto!important;height:clamp(46px,4.6vw,84px)!important;border-radius:0!important;display:block;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.22))}
 .pv-logo span{display:none!important}
 @media(max-width:760px){.pv-logo img.pv-logo-full{height:42px!important}}
