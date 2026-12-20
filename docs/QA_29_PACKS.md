@@ -39,3 +39,4 @@ Agent count is the number of agents defined in the pack JSON, not the number of 
 | `search_visibility_agency` | Search Visibility & AI Optimization | 5 | [ ] | [ ] | [ ] |
 | `telecom` | Telecommunication | 4 | [ ] | [ ] | [ ] |
 | `travel` | Travel & Tourism | 5 | [ ] | [ ] | [ ] |
+| `it_services` | IT Services | 75 | [ ] | [ ] | [ ] |

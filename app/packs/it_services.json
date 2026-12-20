@@ -1,0 +1,1284 @@
+{
+  "key": "it_services",
+  "name": "IT Services",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "it_leads_researched",
+      "label": "IT leads researched",
+      "formula": "count(it_lead_researched)"
+    },
+    {
+      "key": "it_outreach_replies",
+      "label": "Outreach replies",
+      "formula": "count(it_outreach_reply)"
+    },
+    {
+      "key": "it_calls_booked",
+      "label": "Discovery calls booked",
+      "formula": "count(it_call_booked)"
+    },
+    {
+      "key": "it_deals_won",
+      "label": "Deals won",
+      "formula": "count(it_deal_won)"
+    },
+    {
+      "key": "it_content_published",
+      "label": "Content published",
+      "formula": "count(it_content_published)"
+    }
+  ],
+  "departments": [
+    {
+      "id": "lead_research",
+      "key": "lead_research",
+      "name": "Lead Research",
+      "agents": [
+        {
+          "id": "it_lead_research_01",
+          "name": "Aarav Mehta",
+          "role": "Website lead researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_02",
+          "name": "Vivaan Shah",
+          "role": "Mobile app prospect researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_03",
+          "name": "Aditya Rao",
+          "role": "Software outsourcing researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_04",
+          "name": "Arjun Nair",
+          "role": "Cloud migration researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_05",
+          "name": "Kabir Malhotra",
+          "role": "SEO prospect researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_06",
+          "name": "Rohan Verma",
+          "role": "IT staffing researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_07",
+          "name": "Kunal Joshi",
+          "role": "E-commerce lead researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_08",
+          "name": "Nikhil Patil",
+          "role": "SaaS prospect researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_09",
+          "name": "Varun Iyer",
+          "role": "Startup lead researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_10",
+          "name": "Sahil Khan",
+          "role": "Enterprise account researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_11",
+          "name": "Manav Gupta",
+          "role": "SMB website researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_12",
+          "name": "Devansh Singh",
+          "role": "Healthcare IT researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_13",
+          "name": "Yash Thakur",
+          "role": "Fintech lead researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_14",
+          "name": "Harsh Vardhan",
+          "role": "Edtech prospect researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_15",
+          "name": "Rahul Mishra",
+          "role": "Real-estate tech researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_16",
+          "name": "Amitabh Bose",
+          "role": "Logistics software researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_17",
+          "name": "Pranav Kulkarni",
+          "role": "Manufacturing IT researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_18",
+          "name": "Shubham Yadav",
+          "role": "Retail tech researcher",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_19",
+          "name": "Sandeep Chauhan",
+          "role": "Data enrichment specialist",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        },
+        {
+          "id": "it_lead_research_20",
+          "name": "Vikram Reddy",
+          "role": "Lead qualification analyst",
+          "skills": [
+            "company research",
+            "technographics",
+            "contact enrichment"
+          ],
+          "tools": [
+            "apollo",
+            "hunter_io",
+            "google_maps_places"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outreach",
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "id": "it_outreach_01",
+          "name": "Ananya Sharma",
+          "role": "Cold email outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_02",
+          "name": "Priya Nair",
+          "role": "WhatsApp outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_03",
+          "name": "Sneha Kulkarni",
+          "role": "LinkedIn outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_04",
+          "name": "Kavita Singh",
+          "role": "Website offer outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_05",
+          "name": "Meera Joshi",
+          "role": "App development outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_06",
+          "name": "Divya Menon",
+          "role": "SEO outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_07",
+          "name": "Pooja Gupta",
+          "role": "Cloud services outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_08",
+          "name": "Ritu Malhotra",
+          "role": "Staffing outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_09",
+          "name": "Neha Kapoor",
+          "role": "Follow-up sequence specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_10",
+          "name": "Shreya Bose",
+          "role": "Reactivation outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_11",
+          "name": "Ishita Rao",
+          "role": "Webinar invite specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_12",
+          "name": "Tanvi Desai",
+          "role": "Demo booking outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_13",
+          "name": "Anjali Verma",
+          "role": "Partner outreach specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_14",
+          "name": "Kritika Shah",
+          "role": "Referral outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_15",
+          "name": "Simran Kaur",
+          "role": "Proposal follow-up agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_16",
+          "name": "Naina Pillai",
+          "role": "Email deliverability specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_17",
+          "name": "Rhea Kapoor",
+          "role": "Multi-channel outreach agent",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        },
+        {
+          "id": "it_outreach_18",
+          "name": "Aisha Khan",
+          "role": "Outreach copy specialist",
+          "skills": [
+            "personalised outreach",
+            "follow-up sequences",
+            "reply handling"
+          ],
+          "tools": [
+            "whatsapp_cloud_api",
+            "gmail",
+            "instantly"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calling",
+      "key": "calling",
+      "name": "Calling",
+      "agents": [
+        {
+          "id": "it_calling_01",
+          "name": "Farah Sheikh",
+          "role": "Discovery call agent",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_02",
+          "name": "Zoya Ansari",
+          "role": "Website sales caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_03",
+          "name": "Rohan Deshmukh",
+          "role": "App project caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_04",
+          "name": "Aditi Patil",
+          "role": "Software outsourcing caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_05",
+          "name": "Nikhil Bose",
+          "role": "Cloud consultation caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_06",
+          "name": "Sara Thomas",
+          "role": "SEO audit caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_07",
+          "name": "Imran Shaikh",
+          "role": "IT staffing caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_08",
+          "name": "Kavya Reddy",
+          "role": "Demo scheduling caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_09",
+          "name": "Armaan Gill",
+          "role": "Proposal discussion caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_10",
+          "name": "Tara Bhatt",
+          "role": "Renewal call agent",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_11",
+          "name": "Rohan Khanna",
+          "role": "Support escalation caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        },
+        {
+          "id": "it_calling_12",
+          "name": "Mira Sethi",
+          "role": "Inbound enquiry caller",
+          "skills": [
+            "discovery calls",
+            "objection handling",
+            "appointment booking"
+          ],
+          "tools": [
+            "twilio",
+            "exotel",
+            "vapi"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sales",
+      "key": "sales",
+      "name": "Sales",
+      "agents": [
+        {
+          "id": "it_sales_01",
+          "name": "Dev Patel",
+          "role": "Website sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_02",
+          "name": "Ira Chatterjee",
+          "role": "Mobile app sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_03",
+          "name": "Veer Anand",
+          "role": "Custom software consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_04",
+          "name": "Anika Bose",
+          "role": "Cloud solutions consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_05",
+          "name": "Rudra Pratap",
+          "role": "SEO sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_06",
+          "name": "Myra Kapoor",
+          "role": "IT staffing consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_07",
+          "name": "Advait Menon",
+          "role": "E-commerce solutions consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_08",
+          "name": "Kiara Shah",
+          "role": "SaaS sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_09",
+          "name": "Arnav Singh",
+          "role": "Enterprise sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_10",
+          "name": "Diya Nair",
+          "role": "SMB sales consultant",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_11",
+          "name": "Krish Malhotra",
+          "role": "Proposal specialist",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_12",
+          "name": "Anaya Gupta",
+          "role": "Pricing and estimation specialist",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_13",
+          "name": "Reyansh Rao",
+          "role": "Contract and onboarding specialist",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_14",
+          "name": "Ishaan Verma",
+          "role": "Account expansion specialist",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        },
+        {
+          "id": "it_sales_15",
+          "name": "Aadhya Iyer",
+          "role": "Sales pipeline manager",
+          "skills": [
+            "solution selling",
+            "estimation",
+            "proposal writing"
+          ],
+          "tools": [
+            "hubspot",
+            "zoho_crm",
+            "razorpay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "key": "content",
+      "name": "Content Creation",
+      "agents": [
+        {
+          "id": "it_content_01",
+          "name": "Vihaan Joshi",
+          "role": "SEO content writer",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_02",
+          "name": "Anvi Sharma",
+          "role": "Website copywriter",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_03",
+          "name": "Atharav Patil",
+          "role": "Social media content creator",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_04",
+          "name": "Saanvi Reddy",
+          "role": "Reel script writer",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_05",
+          "name": "Kabir Anand",
+          "role": "Case study writer",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_06",
+          "name": "Navya Menon",
+          "role": "Blog editor",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_07",
+          "name": "Rian Kapoor",
+          "role": "Email newsletter writer",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_08",
+          "name": "Aarohi Singh",
+          "role": "Video content producer",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_09",
+          "name": "Yuvan Shah",
+          "role": "Brand content strategist",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        },
+        {
+          "id": "it_content_10",
+          "name": "Prisha Bose",
+          "role": "Content calendar manager",
+          "skills": [
+            "seo writing",
+            "social content",
+            "brand voice"
+          ],
+          "tools": [
+            "meta_graph",
+            "youtube_data",
+            "canva"
+          ]
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "research-it-prospects",
+      "name": "Research IT service prospects",
+      "departments": [
+        "lead_research"
+      ],
+      "trigger": "A target segment is selected for website, app, software, cloud, SEO or staffing services.",
+      "first_message": "Which segment and city should I research first?",
+      "action": "Build a verified prospect list with company, contact and service fit. Do not contact anyone.",
+      "escalation": "none"
+    },
+    {
+      "slug": "outreach-it-offer",
+      "name": "Prepare IT services outreach",
+      "departments": [
+        "outreach"
+      ],
+      "trigger": "A researched prospect is approved for outreach.",
+      "first_message": "Shall I draft a personalised website, app or software offer for this prospect?",
+      "action": "Draft outreach for approval. Never send without explicit approval.",
+      "escalation": "it_staff"
+    },
+    {
+      "slug": "discovery-call",
+      "name": "Book a discovery call",
+      "departments": [
+        "calling"
+      ],
+      "trigger": "A prospect replies or asks for a call.",
+      "first_message": "What time suits you for a short discovery call about your project?",
+      "action": "Confirm requirement and book a call with a sales consultant.",
+      "escalation": "none"
+    },
+    {
+      "slug": "proposal-and-close",
+      "name": "Prepare proposal and close",
+      "departments": [
+        "sales"
+      ],
+      "trigger": "Discovery is complete and scope is clear.",
+      "first_message": "Shall I prepare the proposal with scope, timeline and estimate?",
+      "action": "Prepare proposal for owner approval. Do not quote or commit without approval.",
+      "escalation": "it_staff"
+    },
+    {
+      "slug": "publish-content",
+      "name": "Create IT services content",
+      "departments": [
+        "content"
+      ],
+      "trigger": "A content topic is approved in the calendar.",
+      "first_message": "Which service should this week's content focus on?",
+      "action": "Draft content for approval before publishing.",
+      "escalation": "none"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "price",
+    "approval"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "medical_answers_allowed": false,
+    "legal_answers_allowed": false,
+    "escalation_rules": [
+      {
+        "key": "price_approval_refund",
+        "condition": "A person wants a price, discount, quote, approval or refund.",
+        "priority": "human_review",
+        "route": "it_staff",
+        "expected_action": "Route to authorized staff. Do not quote, negotiate, approve or commit."
+      },
+      {
+        "key": "legal_or_dispute",
+        "condition": "A person reports a dispute, fraud, court or police matter.",
+        "priority": "human_review",
+        "route": "it_staff",
+        "expected_action": "Route to authorized staff without interpreting an obligation."
+      }
+    ]
+  }
+}
