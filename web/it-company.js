@@ -80,6 +80,7 @@
     });
   }
   function isWorking(a){ return a && ['working','busy','running'].indexOf(String(a.status||'').toLowerCase())>=0; }
+  function statusWord(s){ var v=String(s==null?'':s).trim().toLowerCase(); if(!v) return 'ready'; return v==='idle' ? 'online' : v; }
   function primaryAgent(dept){ var list=agentsFor(dept); return list.filter(isWorking)[0] || list[0] || null; }
 
   function renderTeams(){
@@ -107,24 +108,24 @@
   }
   function renderSpotlight(){
     var el=$('pvSpotlight'); if(!el) return;
-    var recs=deptRecords(); var total=0, workingTotal=0;
-    recs.forEach(function(d){ total+=d.count; workingTotal+=d.working; });
-    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists · '+workingTotal+' working now · live from backend';
+    var recs=deptRecords(); var total=0, workingTotal=0, onlineTotal=0;
+    recs.forEach(function(d){ total+=d.count; workingTotal+=d.working; onlineTotal+=(d.online||0); });
+    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists · '+onlineTotal+' online · '+workingTotal+' working now · live from backend';
     var ta=$('pvTotalAgents'); if(ta) ta.textContent=total>0?total:'—';
     var wf=$('pvWorkingNow'); if(wf) wf.textContent=S.workforce?workingTotal:'—';
-    var fw=$('pvFloorWorking'); if(fw) fw.textContent=workingTotal;
+    var fw=$('pvFloorWorking'); if(fw) fw.textContent=S.workforce ? onlineTotal+' online' : '—';
     el.innerHTML=recs.map(function(d){
       var list=agentsFor(d.key); var ordered=list.slice().sort(function(a,b){ return (isWorking(b)?1:0)-(isWorking(a)?1:0); });
       var shown=ordered.slice(0,3); var task=ordered[0]&&ordered[0].current_task||'';
       var agentsHtml=shown.length ? shown.map(function(a){ return '<button class="pv-spot-agent" type="button" data-agent="'+esc(a.id)+'"><span class="ava" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span>'+esc(firstWord(a.name))+'</button>'; }).join('') : '<span class="pv-empty">No specialists seeded yet</span>';
-      var statusTxt=d.working>0 ? d.working+' working' : (d.online>0 ? d.online+' idle' : (d.count? 'Offline' : 'Not ready'));
+      var statusTxt=d.working>0 ? d.working+' working' : (d.online>0 ? d.online+' online' : (d.count? 'Offline' : 'Not ready'));
       return '<div class="pv-spot-card'+(d.working>0?' working':'')+'"><div class="pv-spot-top"><b>'+esc(d.name)+'</b><span class="pv-spot-status">'+esc(statusTxt)+'</span></div><div class="pv-spot-agents">'+agentsHtml+'</div>'+(d.working>0&&task?'<p class="pv-spot-task">'+esc(task)+'</p>':'')+'</div>';
     }).join('');
   }
   function renderDepartments(){
     var el=$('pcDeptRow'); if(!el) return;
     el.innerHTML=deptRecords().map(function(d){
-      var chip = d.working>0 ? '<span class="pv-dept-chip neutral">'+d.working+' working</span>' : (d.online>0?'<span class="pv-dept-chip">'+d.online+' idle</span>':'');
+      var chip = d.working>0 ? '<span class="pv-dept-chip neutral">'+d.working+' working</span>' : (d.online>0?'<span class="pv-dept-chip">'+d.online+' online</span>':'');
       return '<button class="pv-dept '+d.cls+'" data-dept="'+esc(d.key)+'" type="button"><span class="pv-dept-ico">'+icon(d.icon)+'</span><span class="pv-dept-name">'+esc(d.name)+'</span><span class="pv-dept-foot"><b class="pv-dept-count">'+d.count+'</b>'+chip+'</span></button>';
     }).join('');
   }
@@ -144,7 +145,7 @@
   }
   function renderBusiness(){
     var b=(S.overview && S.overview.business) || {}; var revenue=num(b.revenue_amount), leads=num(b.leads_total);
-    var badge=$('pcBizBadge'); if(badge) badge.textContent = revenue===null ? 'Awaiting won deals' : 'DB-verified';
+    var badge=$('pcBizBadge'); if(badge) badge.textContent = revenue===null ? 'No won deals yet' : 'DB-verified';
     if(leads===null && num(S.kpis.leads_today)!==null) leads=num(S.kpis.leads_today);
     var rv=$('pcRevenue'), ld=$('pcLeads'); if(rv) rv.textContent=inr(revenue,b.revenue_currency); if(ld) ld.textContent=leads===null?'—':leads.toLocaleString('en-IN');
     var rt=$('pcRevenueTrend'), lt=$('pcLeadsTrend');
@@ -152,6 +153,7 @@
     if(lt){ lt.textContent=pct(b.leads_growth_pct); lt.classList.toggle('neg', num(b.leads_growth_pct)!==null && b.leads_growth_pct<0); }
     drawSpark($('pcLeadsSpark'),(b.leads_by_day||[]).map(function(d){ return d.count; }),true);
     drawSpark($('pcRevenueSpark'), b.revenue_by_day ? b.revenue_by_day.map(function(d){ return d.amount!=null?d.amount:d.count; }) : [], false);
+    var rSpark=$('pcRevenueSpark'); if(rSpark) rSpark.style.display=revenue===null?'none':'';
   }
   function renderCampaigns(){
     var c=(S.overview && S.overview.campaigns) || {}; var active=num(c.active_count)||0, running=num(c.running_count)||0;
@@ -219,7 +221,7 @@
     var skills=(agent.skills||[]).map(function(s){ return '<span class="pv-tag">'+esc(String(s).trim())+'</span>'; }).join('');
     var tools=(agent.tools||[]).map(function(t){ return '<span class="pv-tag grey">'+esc(t)+'</span>'; }).join('');
     var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(String(agent.department||'').replace(/_/g,' '))+'</p></div></div>'
-      +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(agent.status||'ready')+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
+      +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
       +'<h4>Skills</h4><div class="pv-tagrow">'+(skills||'<span class="pv-tag grey">General assistant</span>')+'</div>'
       +'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>'
       +'<h4>Ask this agent</h4><form class="pv-ask" id="pcAskForm"><input id="pcAskInput" placeholder="Ask in Hindi or English..." autocomplete="off"/><button class="pv-btn" type="submit">Ask</button></form><div id="pcAskOut"></div>';
