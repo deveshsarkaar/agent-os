@@ -175,7 +175,8 @@
     var pill=$('pvLivePill'), txt=$('pvLiveStatus'); if(!pill) return;
     pill.classList.toggle('err', ok===false); if(txt) txt.textContent=status;
   }
-  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); }
+  function heroSync(){ try { window.dispatchEvent(new CustomEvent("pv-hero-sync",{detail:{employees:allEmployees(),summary:(S.workforce&&S.workforce.summary)||{}}})); }catch(e){} }
+  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
 
   async function loadOverview(days){
     S.days=days||S.days;
@@ -191,7 +192,7 @@
     if(results[0].status==='fulfilled'){ S.workforce=results[0].value; S.departments=(S.workforce.departments||S.departments); }
     if(results[1].status==='fulfilled'){ S.overview=results[1].value; if(S.overview.company) S.company=mergeCompany(S.overview.company); }
     if(results[0].status==='rejected' && !silent){ setLive('Live workforce API deploying',false); } else if(results[1].status==='fulfilled'){ setLive('Live · connected',true); }
-    if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); }
+    if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
   }
   async function boot(){
     var results=await Promise.allSettled([getJSON('/api/bootstrap'),getJSON('/api/kpis'),getJSON('/api/health'),getJSON('/api/company/workforce?limit=200')]);
@@ -355,7 +356,9 @@
     });
     var dclose=$('pcDrawerClose'), dback=$('pcDrawerBackdrop'); if(dclose) dclose.onclick=closeDrawer; if(dback) dback.onclick=closeDrawer;
     var watch=$('pvWatchOffice'); if(watch) watch.onclick=function(){ var l=$('live'); if(l) l.scrollIntoView({behavior:'smooth'}); };
-    var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=openAssistant; if(talk2) talk2.onclick=openAssistant;
+    window.addEventListener('pv-agent-click',function(ev){ var a=findAgent(ev.detail&&ev.detail.id); if(a) openAgent(a); });
+    window.PV={openAgent:openAgent,allEmployees:allEmployees};
+    var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); }; if(talk2) talk2.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); };
     var allTeams=$('pvTeamsAll'), meet=$('pvMeetTeam'); if(allTeams) allTeams.onclick=openTeam; if(meet) meet.onclick=openTeam;
     var start=$('pvStartWorkday'); if(start) start.onclick=startWorkday;
     var camp=$('pcCampaignBtn'); if(camp) camp.onclick=openCampaigns;
