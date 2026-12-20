@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6bff'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='Arial'%3EG%3C/text%3E%3C/svg%3E"/>
+<title>Ghar Leads · AI Workforce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/style.css?v=25"/>
+<link rel="stylesheet" href="/mobile.css?v=8" media="(max-width:1024px)"/>
+<link rel="stylesheet" href="/reports.css?v=1"/>
+<style>
+/* full-screen office button (desktop) */
+.fs-float{display:none}
+@media (min-width:1025px){
+  .fs-float{display:grid;place-items:center;position:fixed;top:74px;right:24px;z-index:36;
+    width:38px;height:38px;border-radius:999px;background:rgba(13,20,38,.72);
+    border:1px solid rgba(255,255,255,.25);color:#fff;font-size:17px;cursor:pointer;
+    backdrop-filter:blur(8px);box-shadow:0 10px 26px rgba(3,8,20,.45)}
+  .fs-float:hover{background:#16223f}
+  .office-card.fs-on{position:fixed!important;inset:0!important;z-index:60!important;background:#05080f!important;padding:0!important}
+  .office-card.fs-on .office-canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+    border-radius:0!important;z-index:60!important;pointer-events:auto!important}
+  .office-card.fs-on .office-canvas canvas#office3d{width:100%!important;height:100%!important}
+  .office-card.fs-on .fs-float{position:fixed;top:14px;right:14px;z-index:70;background:rgba(13,20,38,.85)}
+  body:has(.office-card.fs-on) .topbar,body:has(.office-card.fs-on) .m-tabbar{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">G</div>
+      <div class="sb-brandtxt"><b>GharLeads</b><span>Smart Real Estate</span></div>
+    </div>
+    <nav class="sb-nav">
+      <a class="nav-item"><span class="ni">&#127968;</span>Dashboard</a>
+      <a class="nav-item"><span class="ni">&#128101;</span>Leads</a>
+      <a class="nav-item"><span class="ni">&#127970;</span>Properties</a>
+      <a class="nav-item"><span class="ni">&#128193;</span>CRM</a>
+      <a class="nav-item active"><span class="ni">&#10024;</span>AI Workforce<em class="tag">New</em></a>
+      <a class="nav-item"><span class="ni">&#128222;</span>Calling Agent</a>
+      <a class="nav-item"><span class="ni">&#128172;</span>WhatsApp AI</a>
+      <a class="nav-item"><span class="ni">&#128257;</span>Followup</a>
+      <a class="nav-item"><span class="ni">&#128202;</span>Reports</a>
+      <a class="nav-item"><span class="ni">&#9881;</span>Settings</a>
+    </nav>
+    <div class="sb-card">
+      <div class="sb-sky"></div>
+      <b>Mumbai MMR</b>
+      <span>Real Estate Leads<br/>Made Smarter with AI</span>
+      <button class="btn primary tiny" type="button">Upgrade Plan &rarr;</button>
+    </div>
+    <div class="sb-user">
+      <div class="avatar">DJ</div>
+      <div class="sb-usertxt"><b>Devesh Jain</b><span>Founder</span></div>
+    </div>
+  </aside>
+  <div id="sbOverlay" class="sb-overlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button id="navToggle" class="nav-toggle" type="button" aria-label="Menu">&#9776;</button>
+      <a class="m-brand" href="/" aria-label="SoftwareHub">
+        <svg class="m-logo" viewBox="0 0 34 34" width="30" height="30" aria-hidden="true"><path d="M9.5 23a5.2 5.2 0 0 1-.7-10.35A7.2 7.2 0 0 1 22.3 11.6 4.9 4.9 0 0 1 22.6 23Z" fill="none" stroke="#4d8bff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="11.6" cy="17.6" r="2.3" fill="#2f6bff"/></svg>
+        <span class="m-brandtxt"><b>SoftwareHub</b><span>Work Smarter. Grow Faster.</span></span>
+      </a>
+      <div class="welcome">
+        <h1><span class="wave">&#128075;</span> Welcome Back, Devesh!</h1>
+        <p>Your AI workforce is working 24x7 to bring more owner leads</p>
+        <span class="m-live"><i></i>Live<em>&#8250;</em></span>
+      </div>
+      <div class="top-right">
+        <button id="liveBtn" class="live-btn" type="button">&#9679; Live</button>
+        <span id="live" class="live">connecting</span>
+        <button id="add" class="btn ghost">+ Add Agent</button>
+        <button id="meet" class="btn ghost">&#128222; Call Meeting</button>
+        <button id="run" class="btn primary">Start Day</button>
+        <select id="packSelect" class="pack-select" title="Industry"><option>Real Estate</option></select>
+        <span class="loc">&#128205; Mumbai MMR &#9662;</span>
+        <span class="bell">&#128276;<i>3</i></span>
+        <div class="avatar">DJ</div>
+      </div>
+      <div class="m-top-right"><span class="bell">&#128276;<i>3</i></span><div class="avatar">DJ<span class="dot"></span></div></div>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div class="office-card">
+          <div class="office-head">
+            <h1>Your office</h1>
+            <span class="hint">Tap any person, desk or cabin to open that agent</span>
+            <button id="fsBtn" class="fs" type="button" title="Full screen">&#9974;</button>
+          </div>
+          <div class="office-canvas">
+            <canvas id="office3d"></canvas>
+            <div id="bubbles" class="bubbles"></div>
+          </div>
+          <button id="fsFloat" class="fs-float" type="button" onclick="document.getElementById('fsBtn').click()" title="Full screen" aria-label="Full screen">&#9974;</button>
+          <div class="m-office-foot">
+            <span class="m-agents"><i></i><b id="mAgents">0</b> Agents Online</span>
+            <button class="m-details" type="button" onclick="document.getElementById('fsBtn').click()">View Details &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="triple">
+        <div class="card leads-card">
+          <div class="card-top">
+            <span class="ic-badge blue">&#128101;</span>
+            <div><h3>Live Leads</h3><p class="sub">Real-time owner enquiries</p></div>
+          </div>
+          <div class="big-row"><b id="kpi-leads">0</b><span id="leadTrend" class="trend">&mdash;</span></div>
+          <svg id="leadSpark" class="spark" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="leads" class="mini-list"><p class="muted">No leads yet.</p></div>
+        </div>
+
+        <div class="card approvals-card">
+          <div class="card-top">
+            <span class="ic-badge amber">&#9200;</span>
+            <div><h3>Pending Approvals</h3><p class="sub">Work waiting on your decision</p></div>
+            <span id="approvalCount" class="chip-right">0</span>
+          </div>
+          <b class="m-appr-num" id="mApprNum">0</b>
+          <div id="approvals" class="mini-list"><p class="muted">Nothing waiting.</p></div>
+        </div>
+
+        <div class="card actions-card">
+          <div class="card-top"><div><h3>Quick Actions</h3><p class="sub">Get things done faster</p></div><button class="m-viewall" type="button">View All &rarr;</button></div>
+          <div class="qa-grid">
+            <button class="qa" id="qaProperty"><span>&#127968;</span>Add Property</button>
+            <button class="qa" id="qaImport"><span>&#128229;</span>Import Leads</button>
+            <button class="qa" id="qaCall"><span>&#128222;</span>Start Calling</button>
+            <button class="qa" id="qaCampaign"><span>&#128227;</span>Create Campaign</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="kpis">
+        <div class="kpi"><span class="ic-badge sky">&#128222;</span><div class="kpi-body"><span class="kpi-label">Today's Calls</span><b id="kpi-calls">0</b><span class="kpi-bars" id="bar-calls"></span></div></div>
+        <div class="kpi"><span class="ic-badge violet">&#128197;</span><div class="kpi-body"><span class="kpi-label">Meetings</span><b id="kpi-meetings">0</b><span class="kpi-bars" id="bar-meetings"></span></div></div>
+        <div class="kpi"><span class="ic-badge green">&#9989;</span><div class="kpi-body"><span class="kpi-label">Followups</span><b id="kpi-replies">0</b><span class="kpi-bars" id="bar-replies"></span></div></div>
+        <div class="kpi"><span class="ic-badge orange">&#8377;</span><div class="kpi-body"><span class="kpi-label">Cost per Lead</span><b id="kpi-cpl">&mdash;</b><span class="kpi-bars" id="bar-cpl"></span></div></div>
+      </section>
+
+      <section id="meeting" class="meeting hidden">
+        <div class="meeting-head"><h2 id="meetingTopic">Meeting room</h2><button id="endMeeting" class="btn ghost">End meeting</button></div>
+        <div id="meetingAgents" class="meeting-agents"></div>
+        <div id="meetingTurns" class="meeting-turns"></div>
+        <form id="askForm" class="ask"><input id="askText" placeholder="Ask this agent anything" required/><button class="btn primary" type="submit">Ask</button></form>
+      </section>
+      <section id="rpView" class="rp-view" aria-labelledby="rpTitle">
+        <div class="rp-head">
+          <h2 id="rpTitle">Reports</h2>
+          <button id="rpRange" class="rp-range" type="button">Last 7 Days</button>
+        </div>
+        <div class="rp-kpis">
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico blue">&#128101;</span>
+              <div class="rp-kpi-txt"><h3>Total Leads</h3><p>Real-time owner enquiries</p></div></div>
+            <div class="rp-kpi-val"><b id="rpLeads">0</b><span id="rpLeadsTrend" class="rp-chip flat">&mdash;</span></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico orange">&#128230;</span>
+              <div class="rp-kpi-txt"><h3>Total Orders</h3><p>Orders placed</p></div></div>
+            <div class="rp-kpi-val"><b id="rpOrders">&mdash;</b></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico green">&#8377;</span>
+              <div class="rp-kpi-txt"><h3>Revenue</h3><p>Collected in the period</p></div></div>
+            <div class="rp-kpi-val"><b id="rpRevenue">&mdash;</b></div>
+          </article>
+          <article class="rp-kpi">
+            <div class="rp-kpi-top"><span class="rp-ico violet">&#128200;</span>
+              <div class="rp-kpi-txt"><h3>Growth</h3><p>Period over period</p></div></div>
+            <div class="rp-kpi-val"><b id="rpGrowth">&mdash;</b></div>
+          </article>
+        </div>
+        <article class="rp-chart">
+          <div class="rp-chart-head">
+            <div><h3>Revenue Overview</h3><p id="rpChartNote">Leads per day from the reports API.</p></div>
+            <span class="rp-legend"><i></i>Leads</span>
+          </div>
+          <div class="rp-chart-wrap">
+            <svg id="rpChart" class="rp-chart-svg" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="rpTip" class="rp-tip"></div>
+          </div>
+          <div id="rpAxis" class="rp-axis"></div>
+        </article>
+        <article class="rp-services">
+          <div class="rp-services-head"><h3>Top Performing Services</h3><button class="rp-viewall" type="button">View All</button></div>
+          <ul id="rpServices" class="rp-list"></ul>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+
+<aside id="livePanel" class="live-panel hidden">
+  <div class="lp-head"><b>Live activity</b><button id="liveClose" class="btn ghost sm" type="button">Close</button></div>
+  <div id="liveFeed" class="lp-feed"><p class="muted">Waiting for the first event.</p></div>
+</aside>
+
+<div id="drawer" class="drawer hidden">
+  <div class="drawer-inner">
+    <button id="closeDrawer" class="btn ghost close">Close</button>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden">
+  <form id="agentForm" class="modal-inner">
+    <h2>New agent</h2>
+    <label>Name<input name="name" required placeholder="Aarav"/></label>
+    <label>Designation<select name="role" id="role"></select></label>
+    <label>Leads<select name="department" id="dept"></select></label>
+    <label>Access<select name="connector" id="connector"></select></label>
+    <label>Notes<textarea name="notes" rows="2" placeholder="Anything this agent should know"></textarea></label>
+    <div class="row">
+      <button type="button" id="cancelModal" class="btn ghost">Cancel</button>
+      <button type="submit" class="btn primary">Hire agent</button>
+    </div>
+  </form>
+</div>
+
+<nav class="m-tabbar" aria-label="Primary">
+  <a class="on" href="#top"><span class="ti">&#127968;</span>Dashboard</a>
+  <a href="#reports"><span class="ti">&#128202;</span>Reports</a>
+  <a href="#tools"><span class="ti">&#9638;</span>Tools</a>
+  <a href="#settings"><span class="ti">&#9881;</span>Settings</a>
+</nav>
+
+<script src="/reports.js?v=1" defer></script>
+<script src="/app.js?v=26"></script>
+<script src="/mobile.js?v=6" defer></script>
+</body>
+</html>
