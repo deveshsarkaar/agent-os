@@ -11,7 +11,7 @@ is still a tenant-scoped write on `POST /api/agents`.
 | Piece | Count | Stored in |
 |---|---|---|
 | Divisions (label, icon, colour) | 18 | `app/agency/data/divisions.json` |
-| Specialist personas | 283 | `app/agency/data/specialists/<division>.json` |
+| Specialist personas | 283 | `app/agency/data/specialists/*.json` (chunks of up to 20) |
 | Scenario runbooks with team rosters | 4 | `app/agency/data/runbooks.json` |
 | Phase playbooks (0–6) and coordination guides | 7 + 3 | `app/agency/data/playbooks.json` |
 
