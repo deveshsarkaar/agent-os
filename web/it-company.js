@@ -57,6 +57,7 @@
     return S.agents||[];
   }
   function roleText(r){ var s=String(r==null?'':r).replace(/\s+/g,' ').trim(); s=s.replace(/\bCopyWriter\b/g,'Copywriter').replace(/\bCopy Writer\b/g,'Copywriter'); return s||'AI specialist'; }
+  function deptLabel(v){ var k=String(v==null?'':v).trim(); if(!k) return ''; for(var i=0;i<DEPT_SPECS.length;i++){ if(DEPT_SPECS[i].key===k) return DEPT_SPECS[i].short; } return k.replace(/_/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
   function allEmployees(){
     var base=(S.agents||[]).slice();
     var live=workforceEmployees(); var byId={};
@@ -173,7 +174,7 @@
   function renderActivity(){
     var list=(S.overview && S.overview.recent_activity) || []; var el=$('pcActivityList'); if(!el) return;
     if(!list.length){ el.innerHTML='<li class="pv-empty">No activity yet. New leads and agent work will show here.</li>'; return; }
-    el.innerHTML=list.slice(0,6).map(function(a){ var m=moduleFor(a.kind,a.title,a.department); var tag=String(a.department||m[2]||'').replace(/_/g,' '); return '<li><span class="pv-act-ico '+m[0]+'">'+m[1]+'</span><span class="pv-act-text"><b>'+esc(a.title||'Activity')+'</b></span><span class="pv-act-ago">'+esc(ago(a.ago_minutes,a.created_at))+'</span><span class="pv-act-tag '+m[0]+'">'+esc(tag)+'</span></li>'; }).join('');
+    el.innerHTML=list.slice(0,6).map(function(a){ var m=moduleFor(a.kind,a.title,a.department); var tag=deptLabel(a.department||m[2]); return '<li><span class="pv-act-ico '+m[0]+'">'+m[1]+'</span><span class="pv-act-text"><b>'+esc(a.title||'Activity')+'</b></span><span class="pv-act-ago">'+esc(ago(a.ago_minutes,a.created_at))+'</span><span class="pv-act-tag '+m[0]+'">'+esc(tag)+'</span></li>'; }).join('');
   }
   function setLive(status, ok){
     var pill=$('pvLivePill'), txt=$('pvLiveStatus'); if(!pill) return;
@@ -220,7 +221,7 @@
     if(!agent) return; var id=agentIdNum(agent); var color=colorFor(agent.department+agent.name);
     var skills=(agent.skills||[]).map(function(s){ return '<span class="pv-tag">'+esc(String(s).trim())+'</span>'; }).join('');
     var tools=(agent.tools||[]).map(function(t){ return '<span class="pv-tag grey">'+esc(t)+'</span>'; }).join('');
-    var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(String(agent.department||'').replace(/_/g,' '))+'</p></div></div>'
+    var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(deptLabel(agent.department))+'</p></div></div>'
       +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
       +'<h4>Skills</h4><div class="pv-tagrow">'+(skills||'<span class="pv-tag grey">General assistant</span>')+'</div>'
       +'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>'
@@ -330,7 +331,7 @@
 
   function wireSearch(){
     var input=$('pvSearchInput'), box=$('pvSearchResults'); if(!input||!box) return;
-    function render(q){ q=(q||'').trim().toLowerCase(); if(!q){ box.classList.add('hidden'); box.innerHTML=''; return; } var found=allEmployees().filter(function(a){ return ((a.name||'')+' '+(a.role||'')+' '+(a.department||'')+' '+(a.skills||[]).join(' ')).toLowerCase().indexOf(q)>=0; }).slice(0,8); box.innerHTML=found.length ? found.map(function(a){ return '<button class="pv-sr-item" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'')+' · '+esc(String(a.department||'').replace(/_/g,' '))+'</span></span></button>'; }).join('') : '<div style="padding:12px;font-size:10px;color:#8da6ca">No specialist matches "'+esc(q)+'"</div>'; box.classList.remove('hidden'); }
+    function render(q){ q=(q||'').trim().toLowerCase(); if(!q){ box.classList.add('hidden'); box.innerHTML=''; return; } var found=allEmployees().filter(function(a){ return ((a.name||'')+' '+(a.role||'')+' '+(a.department||'')+' '+(a.skills||[]).join(' ')).toLowerCase().indexOf(q)>=0; }).slice(0,8); box.innerHTML=found.length ? found.map(function(a){ return '<button class="pv-sr-item" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'')+' · '+esc(deptLabel(a.department))+'</span></span></button>'; }).join('') : '<div style="padding:12px;font-size:10px;color:#8da6ca">No specialist matches "'+esc(q)+'"</div>'; box.classList.remove('hidden'); }
     input.addEventListener('input',function(){ render(input.value); }); input.addEventListener('focus',function(){ if(input.value.trim()) render(input.value); });
     document.addEventListener('click',function(ev){ if(!ev.target.closest('.pv-search-wrap')) box.classList.add('hidden'); });
     document.addEventListener('keydown',function(ev){ if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'){ ev.preventDefault(); input.focus(); input.select(); } if(ev.key==='Escape'){ box.classList.add('hidden'); closeDrawer(); } });
