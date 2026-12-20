@@ -7,7 +7,7 @@
     if (window.__pvHeroStarting) return;
     window.__pvHeroStarting = true;
 
-    import("/office3d.js?v=4").then(function (mod) {
+    import("/office3d.js?v=5").then(function (mod) {
       var api;
       try {
         api = mod.initHero3D({
@@ -30,6 +30,7 @@
       } catch (err) {
         console.warn("Propvance live 3D hero unavailable", err);
         hero.classList.remove("pv-live");
+        hero.classList.add("pv-no-webgl");
         window.__pvHeroStarting = false;
         return;
       }
@@ -54,6 +55,7 @@
     }).catch(function (err) {
       console.warn("Propvance live 3D module failed to load", err);
       hero.classList.remove("pv-live");
+      hero.classList.add("pv-no-webgl");
       window.__pvHeroStarting = false;
     });
   }
