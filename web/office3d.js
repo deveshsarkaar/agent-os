@@ -1643,7 +1643,11 @@ export function initHero3D(opts) {
     convTimers.push(setTimeout(function () {
       if (document.hidden) return;
       if (standerA.sayEl) standerA.sayEl.classList.remove("on");
-      if (standerB.sayEl) { standerB.sayEl.textContent = lines[1]; standerB.sayEl.classList.add("on"); }
+      // let A's bubble fade out fully before B's bubble fades in
+      convTimers.push(setTimeout(function () {
+        if (document.hidden) return;
+        if (standerB.sayEl) { standerB.sayEl.textContent = lines[1]; standerB.sayEl.classList.add("on"); }
+      }, 260));
     }, 2400));
     convTimers.push(setTimeout(function () { if (standerB.sayEl) standerB.sayEl.classList.remove("on"); }, 5400));
     standerA.gestureUntil = now + 2400; standerB.gestureUntil = now + 5200;
@@ -1865,7 +1869,7 @@ export function initHero3D(opts) {
     });
 
     // DOM speech bubbles + hover tooltip projected from 3D
-    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 1.95); });
+    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 2.3); });
     if (hoverRig && hoverRig.agent) {
       tipEl.textContent = agentLabel(hoverRig.agent);
       tipEl.classList.add("on");
