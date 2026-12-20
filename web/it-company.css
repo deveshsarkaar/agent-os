@@ -475,3 +475,18 @@ a{color:inherit;text-decoration:none}
 /* no poster flash before live 3D; keep image only as explicit no-WebGL fallback */
 .pv-hero-bg{background:radial-gradient(ellipse at 55% 35%,#132b52 0%,#081526 55%,#040913 100%)!important}
 .pv-hero.pv-no-webgl .pv-hero-bg{background:url('/assets/propvance-hero.jpg') center center/cover no-repeat!important}
+
+/* QA polish pass: breathing room inside desktop hero flyout and live-floor overlays */
+@media(min-width:861px){
+  .pv-teams-card{padding-bottom:clamp(11px,.9vw,18px)}
+  .pv-team-list{gap:clamp(3px,.26vw,5px)}
+  .pv-floor-tag{left:24px;top:24px}
+  .pv-floor-zoom{right:24px;bottom:24px}
+  .pv-floor-chip.f3{left:auto;right:26px;top:53%}
+  .pv-floor-chip.f5{left:auto;right:26px;top:67%}
+  .pv-spotlight{max-height:none;overflow:visible}
+}
+@media(min-width:1181px){
+  .pv-card-quick{display:flex;flex-direction:column}
+  .pv-card-quick .pv-quick-grid{flex:1;align-content:stretch}
+}
