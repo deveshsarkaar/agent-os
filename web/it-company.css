@@ -449,7 +449,8 @@ a{color:inherit;text-decoration:none}
 .pv-hero.pv-live .pv-teams-card{pointer-events:auto}
 .pv-hero.pv-live .pv-hero-people{pointer-events:none}
 .pv-hero.pv-live .pv-seat-tag{pointer-events:none}
-.pv-assistant-bubble span{display:block}
+.pv-assistant-bubble>div>span{display:block}
+.pv-assistant-bubble span.pv-wave{display:flex!important}
 .pv-live-hint{display:none;position:absolute;left:3.7vw;bottom:clamp(92px,9vw,172px);z-index:4;align-items:center;gap:7px;font:600 clamp(8px,.72vw,13px)/1.2 Inter,sans-serif;color:#e4efff;background:rgba(4,14,34,.66);border:1px solid rgba(100,160,255,.32);padding:5px 10px;border-radius:99px;backdrop-filter:blur(9px);pointer-events:none;letter-spacing:.1px;box-shadow:0 8px 22px rgba(0,0,0,.28);white-space:nowrap}
 .pv-hero.pv-live .pv-live-hint{display:inline-flex}
 .pv-live-hint i{width:6px;height:6px;border-radius:50%;background:#57e58f;box-shadow:0 0 0 4px rgba(87,229,143,.15);animation:pvLiveDot 1.4s infinite;flex-shrink:0}
@@ -470,3 +471,7 @@ a{color:inherit;text-decoration:none}
 .pv-logo img.pv-logo-full{width:auto!important;height:clamp(46px,4.6vw,84px)!important;border-radius:0!important;display:block;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.22))}
 .pv-logo span{display:none!important}
 @media(max-width:760px){.pv-logo img.pv-logo-full{height:42px!important}}
+
+/* no poster flash before live 3D; keep image only as explicit no-WebGL fallback */
+.pv-hero-bg{background:radial-gradient(ellipse at 55% 35%,#132b52 0%,#081526 55%,#040913 100%)!important}
+.pv-hero.pv-no-webgl .pv-hero-bg{background:url('/assets/propvance-hero.jpg') center center/cover no-repeat!important}
