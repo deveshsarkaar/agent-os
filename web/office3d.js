@@ -1174,7 +1174,7 @@ export function initHero3D(opts) {
   [0.8, 5.0, 7.55].forEach(function (y) { const m = new THREE.Mesh(new THREE.BoxGeometry(21, 0.09, 0.16), mullionMat); m.position.set(4.6, y, -10.27); scene.add(m); });
 
   // blue-lit glass meeting rooms on right mid-ground
-  const frameBlue = new THREE.MeshBasicMaterial({ color: "#2f7dff", toneMapped: false });
+  const frameBlue = new THREE.MeshBasicMaterial({ color: "#4a7699", transparent: true, opacity: 0.32, depthWrite: false, toneMapped: true });
   const glassRoomMat = new THREE.MeshPhysicalMaterial({ color: "#73b4ff", transparent: true, opacity: 0.08, roughness: 0.12, metalness: 0.1 });
   function glassRoom(cx, cz, w, h, d) {
     const g = new THREE.Group(); g.position.set(cx, 0, cz);
