@@ -64,3 +64,5 @@ def test_activity_department_follows_workflow():
     assert _workflow_department("it_calling") == "calling"
     assert _workflow_department("it_sales") == "sales"
     assert _workflow_department("it_content") == "content"
+    # legacy workflow keys keep their previous tag
+    assert _workflow_department("lead_response") == "sales"
