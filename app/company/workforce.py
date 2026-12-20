@@ -137,9 +137,9 @@ def build_workforce(db: Session, tenant_id: int,
     employees = []
     for agent in sorted(agents, key=lambda a: (order.get(a.department, 99),
                                                a.id))[:limit]:
-        active = _aware(last_active.get(agent.id) or agent.created_at)
+        active = _aware(last_active.get(agent.id))
         employees.append({
-            "id": agent.id, "name": agent.name, "role": agent.role,
+            "id": "ag_%d" % agent.id, "name": agent.name, "role": agent.role,
             "department": agent.department, "status": agent.status,
             "current_task": agent.current_task,
             "last_active": active.isoformat() if active else None,
