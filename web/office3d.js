@@ -1158,9 +1158,8 @@ export function initHero3D(opts) {
   slatShelf.position.set(-2.6, 5.55, -8.65); scene.add(slatShelf);
   const wallWash = new THREE.PointLight("#ff9b4a", 20, 8, 2); wallWash.position.set(-2.8, 4.6, -7.6); scene.add(wallWash);
   const brandWall = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.64), new THREE.MeshBasicMaterial({ map: brandWallTexture(), transparent: true, toneMapped: false, depthWrite: false }));
-  brandWall.position.set(-2.35, 4.22, -8.58); scene.add(brandWall);
+  brandWall.position.set(-2.35, 4.22, -8.58); brandWall.visible = false; scene.add(brandWall);
   const pvLogoTexLoader = new THREE.TextureLoader();
-  pvLogoTexLoader.load("/assets/propvance-logo-light.png?v=1", function (tex) { tex.colorSpace = THREE.SRGBColorSpace; brandWall.material.map = tex; brandWall.material.needsUpdate = true; });
 
   // dusk skyline glass wall on right/back
   const skyTexture = skylineTexture();
@@ -1417,8 +1416,8 @@ export function initHero3D(opts) {
   /* ---------- characters ---------- */
   const receptionist = (function () {
     const h = buildHuman({ female: true, jacket: "#121722", blouse: "#f4f1ea", skin: "#e8b48d", hair: "#1d1512", longHair: true, lip: "#b74859", seed: 2 });
-    h.group.scale.setScalar(1.04);
-    h.group.position.set(-1.13, 0, -1.22);
+    h.group.scale.setScalar(1.22);
+    h.group.position.set(-1.08, 0, -0.98);
     h.group.rotation.y = 0.03;
     h.kind = "receptionist";
     h.phase = 0.6;
