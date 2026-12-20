@@ -127,21 +127,32 @@ def agent_dict(agent: Agent, tools: List[str] | None = None) -> Dict[str, Any]:
 
 
 def execute_task(db: Session, task: TaskRun) -> None:
+    from .company.workforce import mark_idle, mark_working, pick_agent
+    from .models import UsageRecord
+
     run = db.get(WorkflowRun, task.run_id)
     payload = json.loads(run.payload) if run else {}
-    agent = db.scalar(select(Agent).where(Agent.tenant_id == task.tenant_id)) if False else None
-    if agent is None:
-        agent = db.scalar(select(Agent).where(Agent.tenant_id == task.tenant_id).limit(1))
+    agent = pick_agent(db, task.tenant_id, task.step)
     if agent is None:
         complete(db, task, {"text": "no agent available"})
         return
+    mark_working(db, agent, task.step, payload)
     if task.step in APPROVAL_STEPS:
+        mark_idle(agent)
         request_approval(db, task, "Approval required before %s" % task.step)
         return
     try:
         result = get_provider().run(agent, task.step, payload)
+        db.add(UsageRecord(
+            tenant_id=task.tenant_id, agent_id=agent.id,
+            provider=result.get("provider", "deterministic"),
+            tokens_in=result.get("tokens_in", 0),
+            tokens_out=result.get("tokens_out", 0),
+            cost_micros=result.get("cost_micros", 0)))
+        mark_idle(agent)
         complete(db, task, result)
     except Exception as exc:  # noqa: BLE001
+        mark_idle(agent)
         fail(db, task, str(exc))
 
 
@@ -171,9 +182,10 @@ async def lifespan(app: FastAPI):
         seed_demo(db)
         from .demo.company import ensure_it_company_demo
         ensure_it_company_demo(db)
-    from .workflows import lead_response, missed_call
+    from .workflows import it_workforce, lead_response, missed_call
     lead_response.register()
     missed_call.register()
+    it_workforce.register()
     stop = threading.Event()
     thread = threading.Thread(target=worker_loop, args=(stop,), daemon=True)
     thread.start()
