@@ -83,9 +83,9 @@ def _workflow_department(key: str) -> str:
         if key == workflow_key or key.startswith(workflow_key + "_"):
             return department
     lowered = (key or "").lower()
-    if "lead" in lowered or "research" in lowered:
+    if "lead_research" in lowered or "research" in lowered:
         return "lead_research"
-    if "outreach" in lowered or "campaign" in lowered:
+    if "outreach" in lowered:
         return "outreach"
     if "call" in lowered:
         return "calling"
