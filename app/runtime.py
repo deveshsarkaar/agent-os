@@ -7,6 +7,7 @@ import json
 import os
 from typing import Any, Dict
 
+from .agency.catalog import persona_prompt
 from .models import Agent
 
 
@@ -31,8 +32,14 @@ class DeterministicProvider:
 
 
 def _system_prompt(agent: Agent) -> str:
-    return "You are %s, a %s in the %s department. Be brief, factual and helpful." % (
+    base = "You are %s, a %s in the %s department. Be brief, factual and helpful." % (
         agent.name, agent.role or "specialist", agent.department)
+    slug = getattr(agent, "specialist", "") or ""
+    if slug:
+        persona = persona_prompt(slug)
+        if persona:
+            return base + "\n\n" + persona
+    return base
 
 
 class GeminiProvider:

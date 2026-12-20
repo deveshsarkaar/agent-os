@@ -16,6 +16,7 @@ from typing import Any, Dict, Iterable, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..agency.catalog import default_specialist
 from ..config import settings
 from ..leads import Lead
 from ..models import Agent, Approval, TaskRun, Tenant, WorkflowRun
@@ -38,15 +39,19 @@ def _demo_tenant(db: Session) -> Tenant:
 def _seed_agents(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> int:
     specs = [(dept["key"], spec) for dept in pack["departments"]
              for spec in dept["agents"]][:AGENTS_PER_PACK]
-    existing = {(a.department, a.name, a.role) for a in db.scalars(
-        select(Agent).where(Agent.tenant_id == tenant.id))}
+    rows = list(db.scalars(select(Agent).where(Agent.tenant_id == tenant.id)))
+    existing = {(a.department, a.name, a.role) for a in rows}
+    for agent in rows:
+        if not agent.specialist:
+            agent.specialist = default_specialist(agent.department)
     added = 0
     for department, spec in specs:
         if (department, spec["name"], spec.get("role", "")) in existing:
             continue
         db.add(Agent(tenant_id=tenant.id, name=spec["name"], department=department,
                      role=spec.get("role", ""),
-                     skills=", ".join(spec.get("skills", []))))
+                     skills=", ".join(spec.get("skills", [])),
+                     specialist=default_specialist(department)))
         added += 1
     return added
 

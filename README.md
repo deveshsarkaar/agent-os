@@ -46,6 +46,11 @@ Key pieces:
 - `app/models.py` — tenants, users, memberships, agents, workflow runs, task
   runs, approvals, audit events, the event outbox, usage records, meetings.
 - `app/packs/` — one JSON file per industry (roles, workflows, KPIs).
+- `app/agency/` — specialist roster vendored from `msitarzewski/agency-agents`
+  (MIT): 283 personas in 18 divisions, 4 scenario runbooks and 7 phase
+  playbooks. An agent whose `specialist` slug is set gets that persona in its
+  system prompt; browse it at `GET /api/agency/specialists`. See
+  [docs/AGENCY_ROSTER.md](docs/AGENCY_ROSTER.md).
 - `app/runtime.py` — model provider abstraction; Gemini when configured.
 - `app/decisions/` — decision engine: deterministic rules by default, Jev as
   an optional provider, with per-tenant policy overrides and metrics.
