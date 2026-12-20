@@ -113,7 +113,9 @@ def department_cards(db: Session, tenant_id: int) -> List[Dict[str, Any]]:
     for agent in agents:
         if agent.department not in seen:
             seen.append(agent.department)
-    return [{"id": slug, "name": slug.replace("-", " ").title(), "color": PALETTE[i % len(PALETTE)],
+    counts = {slug: sum(1 for a in agents if a.department == slug) for slug in seen}
+    return [{"id": slug, "key": slug, "name": slug.replace("_", " ").replace("-", " ").title(),
+             "count": counts[slug], "color": PALETTE[i % len(PALETTE)],
              "x": i % 4, "y": i // 4} for i, slug in enumerate(seen)]
 
 
@@ -167,6 +169,8 @@ async def lifespan(app: FastAPI):
         apply_lead_status(engine)
         from .demo.seed import seed_demo
         seed_demo(db)
+        from .demo.company import ensure_it_company_demo
+        ensure_it_company_demo(db)
     from .workflows import lead_response, missed_call
     lead_response.register()
     missed_call.register()
@@ -219,6 +223,10 @@ def create_app() -> FastAPI:
 
     from .reports.routes import router as reports_router
     app.include_router(reports_router)
+    from .company.routes import router as company_router
+    app.include_router(company_router)
+    from .integrations.routes import router as integrations_router
+    app.include_router(integrations_router)
     # ---- auth
     from .visits.routes import router as visits_router
     app.include_router(visits_router)
@@ -279,7 +287,9 @@ def create_app() -> FastAPI:
                     "leads": json.loads(r.payload).get("lead", {}), "next": ["send"]}
                    for r in db.scalars(select(WorkflowRun).where(
                        WorkflowRun.tenant_id == tenant_id, WorkflowRun.status == "running")).all()]
-        return {"departments": department_cards(db, tenant_id), "agents": agents,
+        from .demo.company import company_profile
+        return {"company": company_profile(tenant_row),
+                "departments": department_cards(db, tenant_id), "agents": agents,
                 "connectors": [], "templates": {}, "pending": pending}
 
     @app.get("/api/kpis")
