@@ -614,3 +614,25 @@
   .pv3d-say { font-size: 8.5px !important; max-width: 110px !important; padding: 3px 6px !important; }
   .pv3d-tip { font-size: 8.5px !important; max-width: 150px !important; }
 }
+
+/* ==== Mobile 3D stage alignment (Dec 2026) ==== */
+@media (max-width: 600px) {
+  .pv-hero-canvas {
+    left: 12px !important;
+    right: auto !important;
+    width: calc(100% - 24px) !important;
+  }
+  .pv3d-chat-layer {
+    position: absolute !important;
+    inset: auto !important;
+    left: 12px !important;
+    top: auto !important;
+    bottom: 112px !important;
+    width: calc(100% - 24px) !important;
+    height: 300px !important;
+    overflow: hidden !important;
+    border-radius: 20px !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+  }
+}
