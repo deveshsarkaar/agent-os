@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/it-company.css?v=3"/>
+<link rel="stylesheet" href="/it-company.css?v=4"/>
 <link rel="stylesheet" href="/it-company-mobile.css?v=1"/>
 </head>
 <body>
@@ -45,6 +45,7 @@
   <main>
     <section class="pv-hero" id="home">
       <div class="pv-hero-bg" aria-hidden="true"></div>
+      <canvas class="pv-hero-canvas" id="pvHeroCanvas" aria-hidden="true"></canvas>
       <div class="pv-hero-shade" aria-hidden="true"></div>
       <div class="pv-hero-grid">
         <div class="pv-hero-copy">
@@ -72,6 +73,7 @@
       </div>
 
       <div class="pv-hero-people" id="pvHeroPeople" aria-label="Team at work"></div>
+      <div class="pv-live-hint" aria-hidden="true"><i></i> Live 3D office · click any teammate</div>
 
       <div class="pv-services-dock" id="services">
         <div class="pv-dock-label">
@@ -210,7 +212,8 @@
 </aside>
 <datalist id="pcDeptList"></datalist>
 <div class="pv-toast hidden" id="pcToast" role="status"></div>
-<script src="/it-company.js?v=3"></script>
+<script src="/it-company.js?v=4"></script>
+<script type="module" src="/hero-boot.js?v=1"></script>
 <script src="/it-company-mobile.js?v=1" defer></script>
 </body>
 </html>
