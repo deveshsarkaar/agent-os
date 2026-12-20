@@ -56,14 +56,15 @@
     if(S.workforce && Array.isArray(S.workforce.employees) && S.workforce.employees.length) return S.workforce.employees;
     return S.agents||[];
   }
+  function roleText(r){ var s=String(r==null?'':r).replace(/\s+/g,' ').trim(); s=s.replace(/\bCopyWriter\b/g,'Copywriter').replace(/\bCopy Writer\b/g,'Copywriter'); return s||'AI specialist'; }
   function allEmployees(){
     var base=(S.agents||[]).slice();
     var live=workforceEmployees(); var byId={};
     live.forEach(function(e){ byId[String(e.id)]=e; });
     if(base.length){
-      return base.map(function(a){ var l=byId[String(a.id)]; if(l) return Object.assign({},a,{status:l.status||a.status,current_task:l.current_task||a.current_task,last_active:l.last_active||a.last_active}); return a; });
+      return base.map(function(a){ var l=byId[String(a.id)]; var m=l?Object.assign({},a,{status:l.status||a.status,current_task:l.current_task||a.current_task,last_active:l.last_active||a.last_active}):Object.assign({},a); m.role=roleText(m.role); return m; });
     }
-    return live;
+    return live.map(function(e){ var m=Object.assign({},e); m.role=roleText(m.role); return m; });
   }
   function agentsFor(dept){ return allEmployees().filter(function(a){ return a.department===dept; }); }
   function deptRecords(){
@@ -116,14 +117,14 @@
       var list=agentsFor(d.key); var ordered=list.slice().sort(function(a,b){ return (isWorking(b)?1:0)-(isWorking(a)?1:0); });
       var shown=ordered.slice(0,3); var task=ordered[0]&&ordered[0].current_task||'';
       var agentsHtml=shown.length ? shown.map(function(a){ return '<button class="pv-spot-agent" type="button" data-agent="'+esc(a.id)+'"><span class="ava" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span>'+esc(firstWord(a.name))+'</button>'; }).join('') : '<span class="pv-empty">No specialists seeded yet</span>';
-      var statusTxt=d.working>0 ? d.working+' working' : (d.count? d.online+' online' : 'Not ready');
+      var statusTxt=d.working>0 ? d.working+' working' : (d.online>0 ? d.online+' idle' : (d.count? 'Offline' : 'Not ready'));
       return '<div class="pv-spot-card'+(d.working>0?' working':'')+'"><div class="pv-spot-top"><b>'+esc(d.name)+'</b><span class="pv-spot-status">'+esc(statusTxt)+'</span></div><div class="pv-spot-agents">'+agentsHtml+'</div>'+(d.working>0&&task?'<p class="pv-spot-task">'+esc(task)+'</p>':'')+'</div>';
     }).join('');
   }
   function renderDepartments(){
     var el=$('pcDeptRow'); if(!el) return;
     el.innerHTML=deptRecords().map(function(d){
-      var chip = d.working>0 ? '<span class="pv-dept-chip neutral">'+d.working+' working</span>' : (d.online>0?'<span class="pv-dept-chip">'+d.online+' online</span>':'');
+      var chip = d.working>0 ? '<span class="pv-dept-chip neutral">'+d.working+' working</span>' : (d.online>0?'<span class="pv-dept-chip">'+d.online+' idle</span>':'');
       return '<button class="pv-dept '+d.cls+'" data-dept="'+esc(d.key)+'" type="button"><span class="pv-dept-ico">'+icon(d.icon)+'</span><span class="pv-dept-name">'+esc(d.name)+'</span><span class="pv-dept-foot"><b class="pv-dept-count">'+d.count+'</b>'+chip+'</span></button>';
     }).join('');
   }
@@ -143,6 +144,7 @@
   }
   function renderBusiness(){
     var b=(S.overview && S.overview.business) || {}; var revenue=num(b.revenue_amount), leads=num(b.leads_total);
+    var badge=$('pcBizBadge'); if(badge) badge.textContent = revenue===null ? 'Awaiting won deals' : 'DB-verified';
     if(leads===null && num(S.kpis.leads_today)!==null) leads=num(S.kpis.leads_today);
     var rv=$('pcRevenue'), ld=$('pcLeads'); if(rv) rv.textContent=inr(revenue,b.revenue_currency); if(ld) ld.textContent=leads===null?'—':leads.toLocaleString('en-IN');
     var rt=$('pcRevenueTrend'), lt=$('pcLeadsTrend');
