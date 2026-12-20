@@ -91,6 +91,7 @@ class Agent(Base):
     name: Mapped[str] = mapped_column(String(120))
     department: Mapped[str] = mapped_column(String(80), index=True)
     role: Mapped[str] = mapped_column(String(120), default="")
+    specialist: Mapped[str] = mapped_column(String(120), default="")
     skills: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="idle")
     current_task: Mapped[str] = mapped_column(String(300), default="Waiting for work")

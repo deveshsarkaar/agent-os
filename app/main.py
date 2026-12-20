@@ -18,6 +18,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .agency.catalog import get_specialist
 from .config import settings
 from .decisions.engine import DecisionEngine, DecisionValidationError
 from .decisions.policies import DEFAULT_POLICIES
@@ -53,6 +54,7 @@ class AgentRequest(BaseModel):
     department: str
     role: str = ""
     connector: str = ""
+    specialist: str = ""
 
 
 class DecideRequest(BaseModel):
@@ -119,7 +121,8 @@ def department_cards(db: Session, tenant_id: int) -> List[Dict[str, Any]]:
 
 def agent_dict(agent: Agent, tools: List[str] | None = None) -> Dict[str, Any]:
     return {"id": "ag_%d" % agent.id, "name": agent.name, "department": agent.department,
-            "role": agent.role, "skills": [s for s in agent.skills.split(",") if s],
+            "role": agent.role, "specialist": getattr(agent, "specialist", "") or "",
+            "skills": [s for s in agent.skills.split(",") if s],
             "status": agent.status, "current_task": agent.current_task,
             "stats": {"done_today": 0, "failed_today": 0}, "tools": tools or []}
 
@@ -165,6 +168,8 @@ async def lifespan(app: FastAPI):
         ensure_demo(db)
         from .migrations.lead_status import apply as apply_lead_status
         apply_lead_status(engine)
+        from .migrations.agency_specialist import apply as apply_agency_specialist
+        apply_agency_specialist(engine)
         from .demo.seed import seed_demo
         seed_demo(db)
     from .workflows import lead_response, missed_call
@@ -188,6 +193,8 @@ def create_app() -> FastAPI:
         app.state.voice_available = False
     from .packs.routes import router as packs_router
     app.include_router(packs_router)
+    from .agency.routes import router as agency_router
+    app.include_router(agency_router)
     from .meetings.routes import router as meeting_router
     app.include_router(meeting_router)
     from .agents.routes import router as agents_router
@@ -314,9 +321,14 @@ def create_app() -> FastAPI:
         known = {d["id"] for d in department_cards(db, tenant_id)}
         if req.department not in known:
             raise HTTPException(status_code=400, detail="unknown department")
-        agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department, role=req.role)
+        specialist = (req.specialist or "").strip()
+        if specialist and get_specialist(specialist) is None:
+            raise HTTPException(status_code=422, detail="unknown specialist")
+        agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department,
+                      role=req.role, specialist=specialist)
         db.add(agent)
-        audit(db, tenant_id, "dashboard", "agent.created", req.name, {"department": req.department})
+        audit(db, tenant_id, "dashboard", "agent.created", req.name,
+              {"department": req.department, "specialist": specialist})
         db.add(EventOutbox(tenant_id=tenant_id, kind="agent.added", payload=json.dumps({"name": req.name})))
         db.commit()
         grant_permissions(db, tenant_id)

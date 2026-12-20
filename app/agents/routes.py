@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..agency.catalog import persona_prompt
 from ..config import settings
 from ..db import bind_tenant, get_db
 from ..leads import Lead
@@ -69,10 +70,12 @@ def _today_count(db: Session, model: Any, tenant_id: int, start: datetime) -> in
 def _context(db: Session, tenant_id: int, agent: Agent) -> Dict[str, Any]:
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0,
                                                microsecond=0)
-    return {
+    slug = getattr(agent, "specialist", "") or ""
+    ctx: Dict[str, Any] = {
         "agent": agent.name,
         "role": agent.role or "specialist",
         "department": agent.department,
+        "specialist": slug,
         "skills": [x.strip() for x in (agent.skills or "").split(",") if x.strip()],
         "status": agent.status,
         "current_task": agent.current_task,
@@ -83,6 +86,9 @@ def _context(db: Session, tenant_id: int, agent: Agent) -> Dict[str, Any]:
             "approvals": _today_count(db, Approval, tenant_id, today),
         },
     }
+    if slug:
+        ctx["specialist_persona"] = persona_prompt(slug, max_chars=1200)
+    return ctx
 
 
 def _fallback_answer(ctx: Dict[str, Any], text: str) -> str:
@@ -114,6 +120,9 @@ def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
         "facts in the JSON context; never invent numbers. If today's counts "
         "are all zero, say clearly that there is no data today."
         % (ctx["agent"], ctx["role"], ctx["department"], language or "auto"))
+    persona = ctx.get("specialist_persona") or ""
+    if persona:
+        prompt = prompt + "\n\n" + persona
     body = {
         "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [{"text": json.dumps(
