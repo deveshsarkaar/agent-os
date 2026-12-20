@@ -1,100 +1,154 @@
+import json
+from pathlib import Path
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 from app.db import Base
-from app.demo.seed import seed_demo, seed_demo_pack
+from app.demo.seed import seed_demo, seed_demo_tenant
 from app.leads import Lead
+from app.main import create_app
 from app.models import Agent, Approval, TaskRun, Tenant, WorkflowRun
-from app.packs import list_packs, load_pack
+from app.orchestrator import decide
+from app.packs import load_pack
 
 
-@pytest.fixture()
+SEEDED = {"agents": 2, "leads": 3, "approvals": 1, "runs": 1}
+EMPTY = {key: 0 for key in SEEDED}
+MODELS = (Agent, Lead, Approval, WorkflowRun)
+PACK_KEYS = sorted(path.stem for path in (Path(__file__).resolve().parents[1] / "app" / "packs").glob("*.json"))
+
+
+@pytest.fixture
 def db():
     engine = create_engine("sqlite://")
-    Base.metadata.create_all(bind=engine)
-    with sessionmaker(bind=engine)() as session:
+    Base.metadata.create_all(engine)
+    with Session(engine, autoflush=False) as session:
         yield session
+    engine.dispose()
 
 
-def count(db, model, *where):
-    return db.scalar(select(func.count()).select_from(model).where(*where))
-
-
-def demo_tenant(db):
-    return db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-
-
-def test_every_pack_gets_2_agents_3_leads_1_approval_1_run(db):
-    summary = seed_demo(db)
-    tenant = demo_tenant(db)
-    assert tenant is not None
-    assert sorted(summary) == sorted(list_packs())
-    for key in list_packs():
-        pack = load_pack(key)
-        first_two = [(dept["key"], spec["name"], spec["role"])
-                       for dept in pack["departments"]
-                       for spec in dept["agents"]][:2]
-        present = {(a.department, a.name, a.role) for a in db.scalars(
-            select(Agent).where(Agent.tenant_id == tenant.id))}
-        assert all(triple in present for triple in first_two), key
-        assert count(db, Lead, Lead.tenant_id == tenant.id,
-                     Lead.source == "demo-seed:%s" % key) == 3, key
-        run = db.scalar(select(WorkflowRun).where(
-            WorkflowRun.tenant_id == tenant.id,
-            WorkflowRun.idempotency_key == "demo-seed:%s:approval" % key))
-        assert run is not None, key
-        assert count(db, Approval, Approval.run_id == run.id,
-                     Approval.status == "pending") == 1, key
-    assert count(db, Lead, Lead.tenant_id == tenant.id) == 3 * len(list_packs())
-    assert count(db, Approval, Approval.tenant_id == tenant.id) == len(list_packs())
-    assert count(db, WorkflowRun, WorkflowRun.tenant_id == tenant.id) == len(list_packs())
-
-
-def test_seed_is_idempotent(db):
-    seed_demo(db)
-    tenant = demo_tenant(db)
-    before = {model: count(db, model, model.tenant_id == tenant.id)
-              for model in (Agent, Lead, Approval, WorkflowRun, TaskRun)}
-    again = seed_demo(db)
-    assert all(added == {"agents": 0, "leads": 0, "approvals": 0, "runs": 0}
-               for added in again.values())
-    after = {model: count(db, model, model.tenant_id == tenant.id)
-             for model in (Agent, Lead, Approval, WorkflowRun, TaskRun)}
-    assert after == before
-
-
-def test_single_pack_seed_adds_exactly_2_3_1_1(db):
-    tenant = Tenant(slug=settings.demo_tenant_slug, name="Demo Company",
-                    pack_key="clinic")
+def create_tenant(db, pack_key, slug=None):
+    tenant = Tenant(name="Example", slug=slug or settings.demo_tenant_slug, pack_key=pack_key)
     db.add(tenant)
     db.flush()
-    added = seed_demo_pack(db, tenant, "clinic")
+    return tenant
+
+
+def count(db, model, tenant_id):
+    return db.scalar(select(func.count()).select_from(model).where(model.tenant_id == tenant_id))
+
+
+def agents(db, tenant_id):
+    rows = db.scalars(select(Agent).where(Agent.tenant_id == tenant_id).order_by(Agent.id))
+    return [(row.department, row.name, row.role) for row in rows]
+
+
+def expected_agents(pack_key):
+    return [(department["key"], agent["name"], agent["role"])
+            for department in load_pack(pack_key)["departments"] for agent in department["agents"]][:2]
+
+
+@pytest.mark.parametrize("pack_key", PACK_KEYS)
+def test_empty_demo_seeds_only_its_current_pack(db, pack_key):
+    tenant = create_tenant(db, pack_key)
+    assert seed_demo_tenant(db, tenant.id) == SEEDED
     db.commit()
-    assert added == {"agents": 2, "leads": 3, "approvals": 1, "runs": 1}
-    assert tenant.pack_key == "clinic"  # existing demo tenant is reused, not reset
-
-
-def test_approval_is_parked_and_decidable(db):
-    seed_demo(db, ["real_estate"])
-    tenant = demo_tenant(db)
-    task = db.scalar(select(TaskRun).where(TaskRun.tenant_id == tenant.id))
-    assert task.step == "send"
-    assert task.status == "waiting_approval"  # worker must never claim demo work
-    from app.orchestrator import decide
-    assert decide(db, tenant.id, "demo-seed:real_estate:approval", True, "test")
+    assert [count(db, model, tenant.id) for model in MODELS] == [2, 3, 1, 1]
+    assert agents(db, tenant.id) == expected_agents(pack_key)
+    lead_rows = db.scalars(select(Lead).where(Lead.tenant_id == tenant.id)).all()
+    assert {lead.source for lead in lead_rows} == {f"demo-seed:{pack_key}"}
+    messages = " ".join(lead.message for lead in lead_rows)
+    assert all(locality in messages for locality in ("Andheri West", "Thane West", "Vashi"))
+    assert {lead.name for lead in lead_rows} == {"Aarav Shah", "Ananya Rao", "Ishaan Mehta"}
+    run = db.scalar(select(WorkflowRun).where(WorkflowRun.tenant_id == tenant.id))
     approval = db.scalar(select(Approval).where(Approval.tenant_id == tenant.id))
-    assert approval.status == "approved"
-    # a decided demo approval is not resurrected by reseeding
-    assert seed_demo(db, ["real_estate"])["real_estate"]["approvals"] == 0
-    assert count(db, Approval, Approval.tenant_id == tenant.id) == 1
+    assert json.loads(run.payload)["pack"] == pack_key
+    assert approval.run_id == run.id and approval.status == "pending"
+    assert count(db, TaskRun, tenant.id) == 0
 
 
-def test_no_seed_outside_demo_mode(db):
-    object.__setattr__(settings, "demo_mode", False)
+def test_repeat_seed_returns_zeros_and_decision_does_not_queue_work(db):
+    tenant = create_tenant(db, "clinic")
+    assert seed_demo(db) == SEEDED
+    run = db.scalar(select(WorkflowRun).where(WorkflowRun.tenant_id == tenant.id))
+    assert decide(db, tenant.id, run.idempotency_key, True, "demo reviewer")
+    assert seed_demo_tenant(db, tenant.id) == EMPTY
+    assert seed_demo(db) == EMPTY
+    assert [count(db, model, tenant.id) for model in MODELS] == [2, 3, 1, 1]
+    assert count(db, TaskRun, tenant.id) == 0
+
+
+def test_seed_isolated_from_other_tenant_and_uses_pack_names(db, monkeypatch):
+    clinic = create_tenant(db, "clinic")
+    estate = create_tenant(db, "real_estate", "second-test-demo")
+    assert seed_demo_tenant(db, estate.id) == EMPTY
+    assert seed_demo_tenant(db, clinic.id) == SEEDED
+    assert [count(db, model, estate.id) for model in MODELS] == [0, 0, 0, 0]
+    clinic_agents = agents(db, clinic.id)
+    monkeypatch.setattr("app.demo.seed.settings", settings.__class__(demo_tenant_slug=estate.slug))
+    assert seed_demo_tenant(db, estate.id) == SEEDED
+    assert agents(db, estate.id) == expected_agents("real_estate")
+    assert agents(db, clinic.id) == clinic_agents == expected_agents("clinic")
+    assert {item[1] for item in clinic_agents} != {item[1] for item in agents(db, estate.id)}
+
+
+def test_existing_demo_data_is_not_changed(db):
+    tenant = create_tenant(db, "clinic")
+    db.add(Agent(tenant_id=tenant.id, name="Existing", department="frontdesk", role="Staff"))
+    assert seed_demo(db) == EMPTY
+    assert agents(db, tenant.id) == [("frontdesk", "Existing", "Staff")]
+    assert [count(db, model, tenant.id) for model in MODELS] == [1, 0, 0, 0]
+
+
+def test_missing_tenant_or_demo_mode_off_is_noop(db, monkeypatch):
+    assert seed_demo(db) == EMPTY
+    assert seed_demo_tenant(db, 999) == EMPTY
+    tenant = create_tenant(db, "clinic")
+    monkeypatch.setattr("app.demo.seed.settings", settings.__class__(demo_mode=False))
+    assert seed_demo(db) == EMPTY
+    assert seed_demo_tenant(db, tenant.id) == EMPTY
+    assert [count(db, model, tenant.id) for model in MODELS] == [0, 0, 0, 0]
+
+
+def test_missing_current_pack_uses_configured_default_not_every_pack(db, monkeypatch):
+    tenant = create_tenant(db, "")
+    monkeypatch.setenv("DEFAULT_PACK", "clinic")
+    assert seed_demo(db) == SEEDED
+    assert agents(db, tenant.id) == expected_agents("clinic")
+    assert [count(db, model, tenant.id) for model in MODELS] == [2, 3, 1, 1]
+
+
+def test_rolling_back_seed_does_not_leave_marker_or_other_rows(db):
+    tenant = create_tenant(db, "clinic")
+    tenant_id = tenant.id
+    db.commit()
+    assert seed_demo_tenant(db, tenant_id) == SEEDED
+    db.rollback()
+    assert [count(db, model, tenant_id) for model in MODELS] == [0, 0, 0, 0]
+    assert seed_demo_tenant(db, tenant_id) == SEEDED
+
+
+def test_fresh_sqlite_boot_and_restart_seed_current_pack_once(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'demo.db'}")
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, autoflush=False)
+    monkeypatch.setattr("app.main.init_db", lambda: None)
+    monkeypatch.setattr("app.main.SessionLocal", sessions)
+    monkeypatch.setattr("app.main.worker_loop", lambda stop: None)
+    monkeypatch.setenv("DEFAULT_PACK", "clinic")
+    monkeypatch.setenv("ENABLED_PACKS", "clinic,real_estate")
     try:
-        assert seed_demo(db) == {}
+        for _ in range(2):
+            with TestClient(create_app()) as client, sessions() as db:
+                assert client.get("/api/health").status_code == 200
+                tenant_id = db.scalar(select(Tenant.id).where(Tenant.slug == settings.demo_tenant_slug))
+                assert tenant_id is not None
+                assert [count(db, model, tenant_id) for model in MODELS] == [2, 3, 1, 1]
+                assert agents(db, tenant_id) == expected_agents("clinic")
+                assert count(db, TaskRun, tenant_id) == 0
     finally:
-        object.__setattr__(settings, "demo_mode", True)
-    assert demo_tenant(db) is None
+        engine.dispose()
