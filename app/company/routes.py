@@ -50,6 +50,33 @@ def _aware(value: Optional[datetime]) -> Optional[datetime]:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
+WORKFLOW_LABELS = {
+    "it_lead_research": "IT Lead Research",
+    "it_outreach": "IT Outreach",
+    "it_calling": "IT Calling",
+    "it_sales": "IT Sales",
+    "it_content": "IT Content",
+}
+RUN_STATUS_WORDS = {
+    "running": "run in progress",
+    "queued": "run queued",
+    "completed": "run completed",
+    "failed": "run failed",
+}
+
+
+def _workflow_label(key: str) -> str:
+    if key in WORKFLOW_LABELS:
+        return WORKFLOW_LABELS[key]
+    return key.replace("_", " ").strip().title()
+
+
+def _run_activity_title(key: str, status: str) -> str:
+    label = _workflow_label(key)
+    state = RUN_STATUS_WORDS.get(status, "run %s" % status)
+    return "%s %s" % (label, state)
+
+
 def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any]:
     tenant = db.get(Tenant, tenant_id)
     now = datetime.now(timezone.utc)
@@ -118,7 +145,7 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
             channel = ""
         key = (run.workflow_key, run.status, channel)
         item = campaign_rows.setdefault(key, {
-            "name": run.workflow_key.replace("_", " ").title(),
+            "name": _workflow_label(run.workflow_key),
             "status": run.status, "channel": channel or "outreach",
             "sent": 0, "replied": None})
         item["sent"] += 1
@@ -138,8 +165,7 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
         created = _aware(run.created_at)
         activity.append({
             "kind": run.workflow_key,
-            "title": "%s run %s" % (run.workflow_key.replace("_", " ").title(),
-                                    run.status),
+            "title": _run_activity_title(run.workflow_key, run.status),
             "department": "outreach" if "outreach" in run.workflow_key
             else "sales",
             "ago_minutes": int((now - created).total_seconds() // 60)
