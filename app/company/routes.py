@@ -77,6 +77,23 @@ def _run_activity_title(key: str, status: str) -> str:
     return "%s %s" % (label, state)
 
 
+def _workflow_department(key: str) -> str {
+    """Department that owns a workflow run, for activity tags."""
+    for department, (workflow_key, _steps) in DEPARTMENT_WORKFLOWS.items():
+        if key == workflow_key or key.startswith(workflow_key + "_"):
+            return department
+    lowered = (key or "").lower()
+    if "lead" in lowered or "research" in lowered:
+        return "lead_research"
+    if "outreach" in lowered or "campaign" in lowered:
+        return "outreach"
+    if "call" in lowered:
+        return "calling"
+    if "content" in lowered:
+        return "content"
+    return "sales"
+
+
 def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any]:
     tenant = db.get(Tenant, tenant_id)
     now = datetime.now(timezone.utc)
@@ -166,8 +183,7 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
         activity.append({
             "kind": run.workflow_key,
             "title": _run_activity_title(run.workflow_key, run.status),
-            "department": "outreach" if "outreach" in run.workflow_key
-            else "sales",
+            "department": _workflow_department(run.workflow_key),
             "ago_minutes": int((now - created).total_seconds() // 60)
             if created else None,
             "created_at": created.isoformat() if created else None})
