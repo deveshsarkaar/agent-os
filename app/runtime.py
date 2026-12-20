@@ -25,6 +25,17 @@ class DeterministicProvider:
         elif step == "draft":
             text = "Hi %s, I can send two options that fit %s. Shall I?" % (
                 lead.get("name", "there"), lead.get("interest", "your requirement"))
+        elif step == "call":
+            text = "Call script for %s: %s" % (
+                lead.get("name", "the lead"),
+                payload.get("instruction") or "introduce Propvance IT services")
+        elif step == "proposal":
+            text = "Proposal outline for %s: %s" % (
+                lead.get("company", lead.get("name", "the lead")),
+                payload.get("instruction") or "scope, timeline and pricing")
+        elif step == "content":
+            text = "Content draft: %s" % (
+                payload.get("instruction") or "Propvance IT services overview")
         else:
             text = "Completed %s" % step
         return {"text": text, "provider": self.name, "tokens_in": 0, "tokens_out": 0, "cost_micros": 0}

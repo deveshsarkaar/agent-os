@@ -11,7 +11,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,7 +20,12 @@ from ..db import get_db
 from ..demo.company import DEPARTMENTS, company_profile
 from ..leads import Lead
 from ..models import Agent, Approval, Tenant, WorkflowRun
+from ..orchestrator import enqueue
 from ..security import demo_read_tenant_id
+from ..workflows.it_workforce import DEPARTMENT_WORKFLOWS, register
+from .workforce import build_workforce, dispatch_payload
+
+register()
 
 router = APIRouter(prefix="/api/company", tags=["company"])
 
@@ -185,3 +191,33 @@ def overview(days: int = Query(default=30, ge=1, le=365),
              tenant_id: int = Depends(demo_read_tenant_id),
              db: Session = Depends(get_db)) -> Dict[str, Any]:
     return build_overview(db, tenant_id, days)
+
+
+@router.get("/workforce")
+def workforce(limit: int = Query(default=200, ge=1, le=1000),
+              tenant_id: int = Depends(demo_read_tenant_id),
+              db: Session = Depends(get_db)) -> Dict[str, Any]:
+    return build_workforce(db, tenant_id, limit)
+
+
+class DispatchRequest(BaseModel):
+    department: str
+    instruction: str = ""
+    lead: Optional[Dict[str, Any]] = None
+
+
+@router.post("/workforce/dispatch")
+def dispatch(req: DispatchRequest,
+             tenant_id: int = Depends(demo_read_tenant_id),
+             db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Enqueue a real workflow run for one department via the orchestrator."""
+    if req.department not in DEPARTMENT_WORKFLOWS:
+        raise HTTPException(
+            status_code=400,
+            detail="department must be one of: %s"
+            % ", ".join(sorted(DEPARTMENT_WORKFLOWS)))
+    workflow_key, _steps = DEPARTMENT_WORKFLOWS[req.department]
+    run = enqueue(db, tenant_id, workflow_key,
+                  dispatch_payload(req.department, req.instruction, req.lead))
+    return {"run_id": run.id, "status": run.status,
+            "department": req.department, "workflow_key": workflow_key}
