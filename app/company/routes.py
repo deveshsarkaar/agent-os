@@ -77,7 +77,7 @@ def _run_activity_title(key: str, status: str) -> str:
     return "%s %s" % (label, state)
 
 
-def _workflow_department(key: str) -> str {
+def _workflow_department(key: str) -> str:
     """Department that owns a workflow run, for activity tags."""
     for department, (workflow_key, _steps) in DEPARTMENT_WORKFLOWS.items():
         if key == workflow_key or key.startswith(workflow_key + "_"):
