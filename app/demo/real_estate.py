@@ -13,7 +13,11 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..models import Agent, AgentPermission, MeetingTurn, Tenant, UsageRecord
+from ..models import (
+    Agent, AgentPermission, Approval, MeetingTurn, TaskRun, Tenant, UsageRecord,
+    WorkflowRun,
+)
+from ..leads import Lead
 from ..packs import load_pack
 from ..voice.profiles import resolve_voice_profile
 
@@ -105,5 +109,26 @@ def ensure_real_estate_demo(db: Session) -> Dict[str, int]:
                      role=role, skills=", ".join(spec.get("skills", [])),
                      gender=gender, voice=voice))
         added += 1
+    stale_runs = db.scalars(select(WorkflowRun).where(
+        WorkflowRun.tenant_id == tenant.id,
+        WorkflowRun.idempotency_key.like("demo-seed:%"),
+        ~WorkflowRun.idempotency_key.like("demo-seed:real_estate%"))).all()
+    removed_runs = 0
+    for run in stale_runs:
+        for task in db.scalars(select(TaskRun).where(
+                TaskRun.run_id == run.id)).all():
+            db.delete(task)
+        for approval in db.scalars(select(Approval).where(
+                Approval.run_id == run.id)).all():
+            db.delete(approval)
+        db.delete(run)
+        removed_runs += 1
+    stale_leads = db.scalars(select(Lead).where(
+        Lead.tenant_id == tenant.id,
+        Lead.source.like("demo-seed:%"),
+        ~Lead.source.like("demo-seed:real_estate%"))).all()
+    for lead in stale_leads:
+        db.delete(lead)
     db.commit()
-    return {"agents": added, "removed": removed}
+    return {"agents": added, "removed": removed,
+            "removed_leads": len(stale_leads), "removed_runs": removed_runs}
