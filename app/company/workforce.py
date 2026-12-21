@@ -143,7 +143,7 @@ def build_workforce(db: Session, tenant_id: int,
             "online": sum(1 for a in rows if a.status != "offline"),
         })
 
-    order = {key: i for i, (key, _n, _c) in enumerate(DEPARTMENTS)}
+    order = {row["key"]: i for i, row in enumerate(departments)}
     employees = []
     for agent in sorted(agents, key=lambda a: (order.get(a.department, 99),
                                                a.id))[:limit]:
