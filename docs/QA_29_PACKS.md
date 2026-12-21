@@ -32,7 +32,7 @@ Agent count is the number of agents defined in the pack JSON, not the number of 
 | `media_entertainment` | Media & Entertainment | 5 | [ ] | [ ] | [ ] |
 | `nonprofit` | Nonprofit & NGO | 4 | [ ] | [ ] | [ ] |
 | `professional_services` | Professional Services | 5 | [ ] | [ ] | [ ] |
-| `real_estate` | Real Estate | 8 | [ ] | [ ] | [ ] |
+| `real_estate` | Real Estate | 30 | [ ] | [ ] | [ ] |
 | `recruitment` | Recruitment & HR | 4 | [ ] | [ ] | [ ] |
 | `retail` | Retail & Wholesale | 4 | [ ] | [ ] | [ ] |
 | `saas` | SaaS / Technology | 5 | [ ] | [ ] | [ ] |
