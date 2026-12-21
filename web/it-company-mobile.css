@@ -146,7 +146,7 @@
   .pv-dock-label b { font-size: 13px; line-height: 1.2; }
   .pv-dock-label span { font-size: 8.5px; line-height: 1.3; color: #a7bbdc; }
   .pv-service {
-    flex: 0 0 auto; flex-direction: column; align-items: flex-start; justify-content: center;
+    flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center;
     gap: 5px; min-width: 104px; min-height: 68px;
     padding: 8px 10px; border-radius: 14px;
     background: rgba(255,255,255,.035);
@@ -157,7 +157,7 @@
   .pv-service:active { background: rgba(37,99,235,.24); }
   .pv-service:focus-visible { outline: 2px solid #4a9dff; outline-offset: 2px; }
   .pv-sico { width: 30px; height: 30px; border-radius: 10px; font-size: 14px; }
-  .pv-service b { font-size: 10.5px; line-height: 1.25; font-weight: 600; white-space: normal; }
+  .pv-service b { font-size: 10.5px; line-height: 1.25; font-weight: 600; white-space: normal; text-align: center; }
   /* the in-flow assistant bubble above now carries this CTA; keeps the dock short */
   .pv-talk-pill { display: none; }
 
@@ -606,8 +606,8 @@
     bottom: 120px !important;
     transform: none !important;
     display: none !important;
-    font-size: 10.5px !important;
-    padding: 4px 10px !important;
+    font-size: 12px !important;
+    padding: 5px 11px !important;
     z-index: 5 !important;
   }
   .pv-hero.pv-live .pv-live-hint { display: inline-flex !important; }
