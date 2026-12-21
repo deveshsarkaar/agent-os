@@ -20,6 +20,7 @@ from ..config import settings
 from ..leads import Lead
 from ..models import Agent, Approval, TaskRun, Tenant, WorkflowRun
 from ..packs import default_pack, list_packs, load_pack
+from ..voice.profiles import resolve_voice_profile
 
 AGENTS_PER_PACK = 2
 LEADS_PER_PACK = 3
@@ -44,9 +45,12 @@ def _seed_agents(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> int:
     for department, spec in specs:
         if (department, spec["name"], spec.get("role", "")) in existing:
             continue
+        gender, voice = resolve_voice_profile(
+            spec["name"], spec.get("gender", ""), spec.get("voice", ""))
         db.add(Agent(tenant_id=tenant.id, name=spec["name"], department=department,
                      role=spec.get("role", ""),
-                     skills=", ".join(spec.get("skills", []))))
+                     skills=", ".join(spec.get("skills", [])),
+                     gender=gender, voice=voice))
         added += 1
     return added
 
