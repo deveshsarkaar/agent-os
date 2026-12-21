@@ -111,7 +111,7 @@ def ensure_real_estate_demo(db: Session) -> Dict[str, int]:
         added += 1
     stale_runs = db.scalars(select(WorkflowRun).where(
         WorkflowRun.tenant_id == tenant.id,
-        WorkflowRun.idempotency_key.like("demo-seed:%"),
+        ~WorkflowRun.workflow_key.like("re_%"),
         ~WorkflowRun.idempotency_key.like("demo-seed:real_estate%"))).all()
     removed_runs = 0
     for run in stale_runs:
