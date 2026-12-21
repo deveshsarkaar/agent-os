@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Agent, Membership, Tenant, User
 from ..packs import PackError, list_packs, load_pack
+from ..voice.profiles import resolve_voice_profile
 
 
 def slugify(name: str) -> str:
@@ -36,9 +37,12 @@ def create_tenant(db: Session, user: User, name: str, pack_key: str) -> Dict[str
     agents = 0
     for dept in pack["departments"]:
         for spec in dept["agents"]:
+            gender, voice = resolve_voice_profile(
+                spec["name"], spec.get("gender", ""), spec.get("voice", ""))
             db.add(Agent(tenant_id=tenant.id, name=spec["name"],
                          department=dept["key"], role=spec.get("role", ""),
-                         skills=", ".join(spec.get("skills", []))))
+                         skills=", ".join(spec.get("skills", [])),
+                         gender=gender, voice=voice))
             agents += 1
     db.commit()
     return {"tenant_id": tenant.id, "slug": slug, "name": tenant.name,
@@ -64,9 +68,12 @@ def seed_pack_agents(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> int:
         for spec in dept["agents"]:
             if (dept["key"], spec["name"]) in existing:
                 continue
+            gender, voice = resolve_voice_profile(
+                spec["name"], spec.get("gender", ""), spec.get("voice", ""))
             db.add(Agent(tenant_id=tenant.id, name=spec["name"],
                          department=dept["key"], role=spec.get("role", ""),
-                         skills=", ".join(spec.get("skills", []))))
+                         skills=", ".join(spec.get("skills", [])),
+                         gender=gender, voice=voice))
             added += 1
     return added
 
@@ -81,14 +88,17 @@ def tenant_me(db: Session, tenant_id: int) -> Dict[str, Any]:
     for agent in agents:
         dept = departments.setdefault(agent.department,
                                       {"key": agent.department, "agents": []})
+        gender, voice = resolve_voice_profile(agent.name, agent.gender, agent.voice)
         dept["agents"].append({"id": agent.id, "name": agent.name,
                                "role": agent.role, "skills": agent.skills,
-                               "status": agent.status})
+                               "status": agent.status, "gender": gender,
+                               "voice": voice})
     return {"tenant_id": tenant.id, "name": tenant.name, "slug": tenant.slug,
             "pack_key": tenant.pack_key or "",
             "departments": list(departments.values()),
-            "agents": [{"id": a.id, "name": a.name, "department": a.department,
-                        "role": a.role, "skills": a.skills, "status": a.status}
+            "agents": [dict({"id": a.id, "name": a.name, "department": a.department,
+                             "role": a.role, "skills": a.skills, "status": a.status},
+                            **dict(zip(("gender", "voice"), resolve_voice_profile(a.name, a.gender, a.voice))))
                        for a in agents]}
 
 
