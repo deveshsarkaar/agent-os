@@ -1870,7 +1870,7 @@ export function initHero3D(opts) {
     });
 
     // DOM speech bubbles + hover tooltip projected from 3D
-    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 2.46); });
+    [standerA, standerB].forEach(function (r) { projectEl(r.sayEl, r, 2.60); });
     if (hoverRig && hoverRig.agent) {
       tipEl.textContent = agentLabel(hoverRig.agent);
       tipEl.classList.add("on");
