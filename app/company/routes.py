@@ -17,15 +17,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..demo.company import DEPARTMENTS, company_profile
+from ..demo.real_estate import company_profile
 from ..leads import Lead
 from ..models import Agent, Approval, Tenant, WorkflowRun
 from ..orchestrator import enqueue
 from ..security import demo_read_tenant_id
+from ..workflows import real_estate_workforce
 from ..workflows.it_workforce import DEPARTMENT_WORKFLOWS, register
+from ..workflows.real_estate_workforce import (
+    DEPARTMENT_WORKFLOWS as RE_WORKFLOWS, WORKFLOW_LABELS as RE_WORKFLOW_LABELS,
+)
+from .structure import department_catalog
 from .workforce import build_workforce, dispatch_payload
 
 register()
+real_estate_workforce.register()
 
 router = APIRouter(prefix="/api/company", tags=["company"])
 
@@ -57,6 +63,7 @@ WORKFLOW_LABELS = {
     "it_sales": "IT Sales",
     "it_content": "IT Content",
 }
+WORKFLOW_LABELS.update(RE_WORKFLOW_LABELS)
 RUN_STATUS_WORDS = {
     "running": "run in progress",
     "queued": "run queued",
@@ -79,9 +86,10 @@ def _run_activity_title(key: str, status: str) -> str:
 
 def _workflow_department(key: str) -> str:
     """Department that owns a workflow run, for activity tags."""
-    for department, (workflow_key, _steps) in DEPARTMENT_WORKFLOWS.items():
-        if key == workflow_key or key.startswith(workflow_key + "_"):
-            return department
+    for mapping in (DEPARTMENT_WORKFLOWS, RE_WORKFLOWS):
+        for department, (workflow_key, _steps) in mapping.items():
+            if key == workflow_key or key.startswith(workflow_key + "_"):
+                return department
     lowered = (key or "").lower()
     if "lead_research" in lowered or "research" in lowered:
         return "lead_research"
@@ -105,9 +113,10 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
 
     agents = db.scalars(select(Agent).where(
         Agent.tenant_id == tenant_id)).all()
+    catalog = department_catalog(tenant, agents)
     departments: List[Dict[str, Any]] = []
-    known = {key for key, _name, _count in DEPARTMENTS}
-    for key, name, _expected in DEPARTMENTS:
+    known = {key for key, _name, _count in catalog}
+    for key, name, _expected in catalog:
         rows = [a for a in agents if a.department == key]
         departments.append({
             "key": key, "name": name, "count": len(rows),
@@ -168,13 +177,16 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
         item["sent"] += 1
     items = list(campaign_rows.values())
 
+    real_estate = bool(tenant and tenant.pack_key == "real_estate")
+    lead_department = "leads" if real_estate else "lead_research"
+    approval_department = "crm" if real_estate else "sales"
     activity: List[Dict[str, Any]] = []
     for lead in sorted(current, key=lambda x: _aware(x.created_at) or now,
                        reverse=True)[:10]:
         created = _aware(lead.created_at)
         activity.append({
             "kind": "lead", "title": "New lead: %s" % lead.name,
-            "department": "lead_research",
+            "department": lead_department,
             "ago_minutes": int((now - created).total_seconds() // 60)
             if created else None,
             "created_at": created.isoformat() if created else None})
@@ -195,7 +207,7 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
         activity.append({
             "kind": "approval",
             "title": approval.reason or "Approval %s" % approval.status,
-            "department": "sales",
+            "department": approval_department,
             "ago_minutes": int((now - created).total_seconds() // 60)
             if created else None,
             "created_at": created.isoformat() if created else None})
@@ -253,12 +265,15 @@ def dispatch(req: DispatchRequest,
              tenant_id: int = Depends(demo_read_tenant_id),
              db: Session = Depends(get_db)) -> Dict[str, Any]:
     """Enqueue a real workflow run for one department via the orchestrator."""
-    if req.department not in DEPARTMENT_WORKFLOWS:
+    tenant = db.get(Tenant, tenant_id)
+    workflows = (RE_WORKFLOWS if tenant is not None
+                 and tenant.pack_key == "real_estate" else DEPARTMENT_WORKFLOWS)
+    if req.department not in workflows:
         raise HTTPException(
             status_code=400,
             detail="department must be one of: %s"
-            % ", ".join(sorted(DEPARTMENT_WORKFLOWS)))
-    workflow_key, _steps = DEPARTMENT_WORKFLOWS[req.department]
+            % ", ".join(sorted(workflows)))
+    workflow_key, _steps = workflows[req.department]
     run = enqueue(db, tenant_id, workflow_key,
                   dispatch_payload(req.department, req.instruction, req.lead))
     return {"run_id": run.id, "status": run.status,

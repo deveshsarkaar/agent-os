@@ -94,6 +94,8 @@ class Agent(Base):
     skills: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="idle")
     current_task: Mapped[str] = mapped_column(String(300), default="Waiting for work")
+    gender: Mapped[str] = mapped_column(String(16), default="")
+    voice: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

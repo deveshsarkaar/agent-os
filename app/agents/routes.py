@@ -18,7 +18,7 @@ import json
 import os
 import wave
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Literal, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
@@ -28,9 +28,10 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import bind_tenant, get_db
 from ..leads import Lead
-from ..models import Agent, Approval, Tenant, User, WorkflowRun
+from ..models import Agent, Approval, AuditEvent, Tenant, User, WorkflowRun
 from ..security import current_user, resolve_tenant
 from ..tooling import tools_for_agent
+from ..voice.profiles import VOICE_OPTIONS, public_profile, resolve_voice_profile
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
@@ -43,6 +44,11 @@ _API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateConte
 class AskRequest(BaseModel):
     text: str
     language: str = ""
+
+
+class VoiceUpdate(BaseModel):
+    gender: Optional[Literal["male", "female"]] = None
+    voice: Optional[str] = None
 
 
 def _tenant(authorization: str = Header(default=""),
@@ -59,6 +65,11 @@ def _tenant(authorization: str = Header(default=""),
     if row is None:
         raise HTTPException(status_code=404, detail="demo tenant not found")
     return bind_tenant(db, row.id)
+
+
+def _agent_profile(agent: Agent) -> Dict[str, Any]:
+    return public_profile(agent.id, agent.name, agent.role or "",
+                          agent.department, agent.gender, agent.voice)
 
 
 def _today_count(db: Session, model: Any, tenant_id: int, start: datetime) -> int:
@@ -142,8 +153,9 @@ def _pcm_to_wav(pcm: bytes, rate: int = 24000) -> bytes:
     return buf.getvalue()
 
 
-def gemini_tts(api_key: str, text: str) -> Tuple[str, str]:
-    """Gemini TTS clip as (base64, mime). Model/voice fixed by ticket."""
+def gemini_tts(api_key: str, text: str,
+               voice: str = TTS_VOICE) -> Tuple[str, str]:
+    """Gemini TTS clip as (base64, mime) in the agent's own voice."""
     import httpx
 
     body = {
@@ -151,7 +163,7 @@ def gemini_tts(api_key: str, text: str) -> Tuple[str, str]:
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {
-                "voiceName": TTS_VOICE}}},
+                "voiceName": voice or TTS_VOICE}}},
         },
     }
     response = httpx.post(_API % TTS_MODEL, params={"key": api_key},
@@ -192,6 +204,7 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
     if not text:
         raise HTTPException(status_code=422, detail="text is required")
     ctx = _context(db, tenant_id, agent)
+    profile = _agent_profile(agent)
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI") or "").strip()
     answer: Optional[str] = None
     if api_key:
@@ -205,8 +218,51 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
     audio_mime: Optional[str] = None
     if api_key:
         try:
-            audio_base64, audio_mime = gemini_tts(api_key, answer)
+            audio_base64, audio_mime = gemini_tts(
+                api_key, answer, profile["voice"])
         except Exception:
             audio_base64, audio_mime = None, None
     return {"answer": answer, "audio_base64": audio_base64,
             "audio_mime": audio_mime}
+
+
+@router.get("/{agent_id}/voice-profile")
+def voice_profile(agent_id: int, tenant_id: int = Depends(_tenant),
+                  db: Session = Depends(get_db)) -> Dict[str, Any]:
+    agent = db.get(Agent, agent_id)
+    if agent is None or agent.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="agent not found")
+    return _agent_profile(agent)
+
+
+@router.patch("/{agent_id}/voice")
+def update_voice(agent_id: int, req: VoiceUpdate,
+                 tenant_id: int = Depends(_tenant),
+                 db: Session = Depends(get_db)) -> Dict[str, Any]:
+    agent = db.get(Agent, agent_id)
+    if agent is None or agent.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="agent not found")
+    if req.gender is None and req.voice is None:
+        raise HTTPException(status_code=422, detail="gender or voice is required")
+    current_gender, current_voice = resolve_voice_profile(
+        agent.name, agent.gender, agent.voice)
+    new_gender = req.gender or current_gender
+    if req.voice is not None:
+        if req.voice not in VOICE_OPTIONS[new_gender]:
+            raise HTTPException(
+                status_code=422,
+                detail="voice must be one of: %s"
+                       % ", ".join(VOICE_OPTIONS[new_gender]))
+        new_voice = req.voice
+    elif new_gender != current_gender:
+        new_gender, new_voice = resolve_voice_profile(
+            agent.name, new_gender, "")
+    else:
+        new_voice = current_voice
+    agent.gender = new_gender
+    agent.voice = new_voice
+    db.add(AuditEvent(tenant_id=tenant_id, actor="dashboard",
+                      action="agent.voice_updated", target=agent.name,
+                      meta=json.dumps({"gender": new_gender, "voice": new_voice})))
+    db.commit()
+    return _agent_profile(agent)

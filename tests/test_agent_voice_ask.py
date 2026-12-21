@@ -44,8 +44,9 @@ def test_ask_returns_gemini_answer_and_tts_audio(client, monkeypatch):
         seen["text"] = text
         return "Main %s hoon, aaj ka data dekh raha hoon." % ctx["agent"]
 
-    def fake_tts(api_key, text):
+    def fake_tts(api_key, text, voice="Kore"):
         seen["tts_text"] = text
+        seen["tts_voice"] = voice
         return base64.b64encode(b"RIFFfake-wav").decode(), "audio/wav"
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
@@ -60,6 +61,8 @@ def test_ask_returns_gemini_answer_and_tts_audio(client, monkeypatch):
     assert base64.b64decode(body["audio_base64"]) == b"RIFFfake-wav"
     assert body["audio_mime"] == "audio/wav"
     assert seen["ctx"]["today"].keys() == {"leads", "runs", "approvals"}
+    assert seen["tts_voice"] in ("Puck", "Charon", "Fenrir", "Orus",
+                                "Kore", "Aoede", "Leda", "Zephyr")
     assert agent_routes.TTS_MODEL == "gemini-2.5-flash-preview-tts"
     assert agent_routes.TTS_VOICE == "Kore"
 
@@ -82,7 +85,7 @@ def test_ask_tts_failure_still_returns_text(client, monkeypatch):
     monkeypatch.setattr(agent_routes, "gemini_answer",
                         lambda *a: "Hinglish jawab hai.")
 
-    def boom(api_key, text):
+    def boom(api_key, text, voice="Kore"):
         raise RuntimeError("tts down")
 
     monkeypatch.setattr(agent_routes, "gemini_tts", boom)
