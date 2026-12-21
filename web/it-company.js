@@ -111,7 +111,7 @@
     var el=$('pvSpotlight'); if(!el) return;
     var recs=deptRecords(); var total=0, workingTotal=0, onlineTotal=0;
     recs.forEach(function(d){ total+=d.count; workingTotal+=d.working; onlineTotal+=(d.online||0); });
-    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists · '+onlineTotal+' online · '+workingTotal+' working now · live from backend';
+    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists · '+onlineTotal+' online · '+(workingTotal>0?workingTotal+' working now':'none working right now')+' · live from backend';
     var ta=$('pvTotalAgents'); if(ta) ta.textContent=total>0?total:'—';
     var wf=$('pvWorkingNow'); if(wf) wf.textContent=S.workforce?workingTotal:'—';
     var fw=$('pvFloorWorking'); if(fw) fw.textContent=S.workforce ? onlineTotal+' online' : '—';
