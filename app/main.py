@@ -30,6 +30,7 @@ from .runtime import get_provider
 from .security import current_user, hash_password, issue_token, resolve_tenant, verify_password
 from .taxonomy import preview, seed_taxonomy
 from .tooling import grant_permissions, tools_for_agent
+from .voice.profiles import resolve_voice_profile
 
 PALETTE = ["#cdbcff", "#b9e2ff", "#ffd1e8", "#c8f0d9", "#ffe7b9", "#dcf3b9", "#c1eaff", "#ffcaca"]
 
@@ -102,8 +103,9 @@ def ensure_demo(db: Session) -> None:
                 ("Kabir", "calling", "Calling agent"), ("Isha", "followup", "Follow-up agent"),
                 ("Dev", "crm", "CRM steward"), ("Meera", "content", "Writer")]
         for name, dept, role in seed:
+            gender, voice = resolve_voice_profile(name)
             db.add(Agent(tenant_id=tenant.id, name=name, department=dept, role=role,
-                         skills="conversation, follow-up"))
+                         skills="conversation, follow-up", gender=gender, voice=voice))
     db.commit()
 
 
@@ -120,9 +122,11 @@ def department_cards(db: Session, tenant_id: int) -> List[Dict[str, Any]]:
 
 
 def agent_dict(agent: Agent, tools: List[str] | None = None) -> Dict[str, Any]:
+    gender, voice = resolve_voice_profile(agent.name, agent.gender, agent.voice)
     return {"id": "ag_%d" % agent.id, "name": agent.name, "department": agent.department,
             "role": agent.role, "skills": [s for s in agent.skills.split(",") if s],
             "status": agent.status, "current_task": agent.current_task,
+            "gender": gender, "voice": voice,
             "stats": {"done_today": 0, "failed_today": 0}, "tools": tools or []}
 
 
@@ -173,6 +177,8 @@ def worker_loop(stop: threading.Event) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    from .migrations.agent_voice import apply as apply_agent_voice
+    apply_agent_voice(engine)
     with SessionLocal() as db:
         seed_taxonomy(db)
         ensure_demo(db)
@@ -180,12 +186,13 @@ async def lifespan(app: FastAPI):
         apply_lead_status(engine)
         from .demo.seed import seed_demo
         seed_demo(db)
-        from .demo.company import ensure_it_company_demo
-        ensure_it_company_demo(db)
-    from .workflows import it_workforce, lead_response, missed_call
+        from .demo.real_estate import ensure_real_estate_demo
+        ensure_real_estate_demo(db)
+    from .workflows import it_workforce, lead_response, missed_call, real_estate_workforce
     lead_response.register()
     missed_call.register()
     it_workforce.register()
+    real_estate_workforce.register()
     stop = threading.Event()
     thread = threading.Thread(target=worker_loop, args=(stop,), daemon=True)
     thread.start()
@@ -299,7 +306,7 @@ def create_app() -> FastAPI:
                     "leads": json.loads(r.payload).get("lead", {}), "next": ["send"]}
                    for r in db.scalars(select(WorkflowRun).where(
                        WorkflowRun.tenant_id == tenant_id, WorkflowRun.status == "running")).all()]
-        from .demo.company import company_profile
+        from .demo.real_estate import company_profile
         return {"company": company_profile(tenant_row),
                 "departments": department_cards(db, tenant_id), "agents": agents,
                 "connectors": [], "templates": {}, "pending": pending}
@@ -336,7 +343,9 @@ def create_app() -> FastAPI:
         known = {d["id"] for d in department_cards(db, tenant_id)}
         if req.department not in known:
             raise HTTPException(status_code=400, detail="unknown department")
-        agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department, role=req.role)
+        gender, voice = resolve_voice_profile(req.name)
+        agent = Agent(tenant_id=tenant_id, name=req.name, department=req.department,
+                      role=req.role, gender=gender, voice=voice)
         db.add(agent)
         audit(db, tenant_id, "dashboard", "agent.created", req.name, {"department": req.department})
         db.add(EventOutbox(tenant_id=tenant_id, kind="agent.added", payload=json.dumps({"name": req.name})))
