@@ -439,8 +439,11 @@ def create_app() -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def dashboard():
+        from pathlib import Path
+
         from fastapi.responses import FileResponse
-        return FileResponse("web/index.html")
+        ghar_leads = Path("web/ghar-leads.html")
+        return FileResponse(ghar_leads if ghar_leads.exists() else "web/index.html")
 
     from .setup.routes import router as setup_router
     app.include_router(setup_router)
