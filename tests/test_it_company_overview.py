@@ -1,30 +1,31 @@
-"""Company overview + integrations API contract (DB-counted, honest)."""
+"""Company overview + integrations API contract for the Ghar Leads demo."""
 
 
-def test_bootstrap_has_company_and_75_agents(client):
+def test_bootstrap_has_company_and_real_estate_roster(client):
     body = client.get("/api/bootstrap").json()
-    assert body["company"]["name"] == "Propvance IT Solutions Pvt. Ltd."
-    assert body["company"]["brand_name"] == "Propvance"
-    assert body["company"]["pack_key"] == "it_services"
-    assert body["company"]["initials"] == "DJ"
-    assert len(body["agents"]) == 75
+    assert body["company"]["name"] == "Ghar Leads"
+    assert body["company"]["brand_name"] == "Ghar Leads"
+    assert body["company"]["pack_key"] == "real_estate"
+    assert body["company"]["initials"] == "GL"
+    assert len(body["agents"]) == 30
     counts = {}
     for agent in body["agents"]:
         counts[agent["department"]] = counts.get(agent["department"], 0) + 1
-    assert counts == {"lead_research": 20, "outreach": 18, "calling": 12,
-                      "sales": 15, "content": 10}
-    # existing fields kept for the old frontend
+        assert agent["gender"] in ("male", "female")
+        assert agent["voice"]
+    assert counts == {"leads": 5, "calling": 5, "followup": 5, "crm": 5,
+                      "outreach": 5, "content": 5}
     for field in ("departments", "connectors", "templates", "pending"):
         assert field in body
 
 
 def test_company_overview_shape_and_db_numbers(client):
     body = client.get("/api/company/overview?days=30").json()
-    assert body["company"]["brand_name"] == "Propvance"
+    assert body["company"]["brand_name"] == "Ghar Leads"
     depts = {d["key"]: d for d in body["departments"]}
-    assert depts["lead_research"]["count"] == 20
-    assert depts["calling"]["count"] == 12
-    assert depts["content"]["name"] == "Content Creation"
+    assert depts["leads"]["count"] == 5
+    assert depts["calling"]["count"] == 5
+    assert depts["content"]["name"] == "Content"
     business = body["business"]
     assert business["revenue_currency"] == "INR"
     assert business["revenue_amount"] is None or \
@@ -64,5 +65,8 @@ def test_activity_department_follows_workflow():
     assert _workflow_department("it_calling") == "calling"
     assert _workflow_department("it_sales") == "sales"
     assert _workflow_department("it_content") == "content"
-    # legacy workflow keys keep their previous tag
+    assert _workflow_department("re_leads") == "leads"
+    assert _workflow_department("re_calling") == "calling"
+    assert _workflow_department("re_followup") == "followup"
+    assert _workflow_department("re_crm") == "crm"
     assert _workflow_department("lead_response") == "sales"
