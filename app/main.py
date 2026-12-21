@@ -185,7 +185,7 @@ async def lifespan(app: FastAPI):
         from .migrations.lead_status import apply as apply_lead_status
         apply_lead_status(engine)
         from .demo.seed import seed_demo
-        seed_demo(db)
+        seed_demo(db, ["real_estate"])
         from .demo.real_estate import ensure_real_estate_demo
         ensure_real_estate_demo(db)
     from .workflows import it_workforce, lead_response, missed_call, real_estate_workforce
