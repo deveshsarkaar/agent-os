@@ -4,33 +4,485 @@
   "version": "1.0.0",
   "currency": "INR",
   "timezone": "Asia/Kolkata",
-  "kpis": ["leads_new", "first_reply_seconds", "visits_booked", "cost_per_lead"],
-  "decisions": ["lead.intent", "lead.budget_fit", "lead.routing", "risk.classify"],
-  "policy": {"lead.intent": {"provider": "jev", "threshold": 0.65}, "risk.classify": {"provider": "rules", "threshold": 0.5}},
+  "kpis": [
+    "leads_new",
+    "first_reply_seconds",
+    "visits_booked",
+    "cost_per_lead"
+  ],
+  "decisions": [
+    "lead.intent",
+    "lead.budget_fit",
+    "lead.routing",
+    "risk.classify"
+  ],
+  "policy": {
+    "lead.intent": {
+      "provider": "jev",
+      "threshold": 0.65
+    },
+    "risk.classify": {
+      "provider": "rules",
+      "threshold": 0.5
+    }
+  },
   "departments": [
-    {"key": "leads", "name": "Leads", "agents": [
-      {"name": "Nia", "role": "Lead responder", "skills": ["conversation", "requirement capture"], "tools": ["whatsapp", "portal", "crm"]},
-      {"name": "Kabir", "role": "Qualifier", "skills": ["intent scoring", "budget fit"], "tools": ["portal", "crm"]}
-    ]},
-    {"key": "calling", "name": "Calling", "agents": [
-      {"name": "Sana", "role": "Calling agent", "skills": ["outbound calling"], "tools": ["voice", "calendar", "crm"]},
-      {"name": "Ravi", "role": "Calling agent", "skills": ["objection handling"], "tools": ["voice", "calendar"]}
-    ]},
-    {"key": "followup", "name": "Follow-up", "agents": [
-      {"name": "Isha", "role": "Follow-up agent", "skills": ["reminders", "rescheduling"], "tools": ["whatsapp", "calendar", "crm"]}
-    ]},
-    {"key": "crm", "name": "CRM", "agents": [
-      {"name": "Dev", "role": "CRM steward", "skills": ["data hygiene"], "tools": ["crm", "portal"]}
-    ]},
-    {"key": "outreach", "name": "Outreach", "agents": [
-      {"name": "Meera", "role": "Outreach agent", "skills": ["personalised messaging"], "tools": ["whatsapp", "gmail", "instagram"]}
-    ]},
-    {"key": "content", "name": "Content", "agents": [
-      {"name": "Arjun", "role": "Writer", "skills": ["copywriting", "brand voice"], "tools": ["cms", "instagram"]}
-    ]}
+    {
+      "key": "leads",
+      "name": "Leads",
+      "agents": [
+        {
+          "name": "Nia",
+          "role": "Lead responder",
+          "skills": [
+            "conversation",
+            "requirement capture"
+          ],
+          "tools": [
+            "whatsapp",
+            "portal",
+            "crm"
+          ],
+          "gender": "female"
+        },
+        {
+          "name": "Kabir",
+          "role": "Qualifier",
+          "skills": [
+            "intent scoring",
+            "budget fit"
+          ],
+          "tools": [
+            "portal",
+            "crm"
+          ],
+          "gender": "male"
+        },
+        {
+          "name": "Amit",
+          "role": "Senior Lead Responder",
+          "gender": "male",
+          "skills": [
+            "conversation",
+            "requirement capture",
+            "Hindi Hinglish"
+          ],
+          "tools": [
+            "whatsapp",
+            "portal",
+            "crm"
+          ]
+        },
+        {
+          "name": "Neha",
+          "role": "Lead Qualifier",
+          "gender": "female",
+          "skills": [
+            "intent scoring",
+            "budget fit",
+            "site visit booking"
+          ],
+          "tools": [
+            "whatsapp",
+            "portal",
+            "crm"
+          ]
+        },
+        {
+          "name": "Tina",
+          "role": "Portal Lead Responder",
+          "gender": "female",
+          "skills": [
+            "portal enquiries",
+            "first response",
+            "appointment capture"
+          ],
+          "tools": [
+            "whatsapp",
+            "portal",
+            "crm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "calling",
+      "name": "Calling",
+      "agents": [
+        {
+          "name": "Sana",
+          "role": "Calling agent",
+          "skills": [
+            "outbound calling"
+          ],
+          "tools": [
+            "voice",
+            "calendar",
+            "crm"
+          ],
+          "gender": "female"
+        },
+        {
+          "name": "Ravi",
+          "role": "Calling agent",
+          "skills": [
+            "objection handling"
+          ],
+          "tools": [
+            "voice",
+            "calendar"
+          ],
+          "gender": "male"
+        },
+        {
+          "name": "Priya",
+          "role": "Calling Agent",
+          "gender": "female",
+          "skills": [
+            "outbound calling",
+            "qualification"
+          ],
+          "tools": [
+            "voice",
+            "calendar",
+            "crm"
+          ]
+        },
+        {
+          "name": "Kunal",
+          "role": "Calling Agent",
+          "gender": "male",
+          "skills": [
+            "outbound calling",
+            "follow-up calls"
+          ],
+          "tools": [
+            "voice",
+            "calendar",
+            "crm"
+          ]
+        },
+        {
+          "name": "Vikram",
+          "role": "Senior Calling Agent",
+          "gender": "male",
+          "skills": [
+            "objection handling",
+            "site visit confirmation"
+          ],
+          "tools": [
+            "voice",
+            "calendar",
+            "crm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "followup",
+      "name": "Follow-up",
+      "agents": [
+        {
+          "name": "Isha",
+          "role": "Follow-up agent",
+          "skills": [
+            "reminders",
+            "rescheduling"
+          ],
+          "tools": [
+            "whatsapp",
+            "calendar",
+            "crm"
+          ],
+          "gender": "female"
+        },
+        {
+          "name": "Rohan",
+          "role": "Follow-up Agent",
+          "gender": "male",
+          "skills": [
+            "reminders",
+            "rescheduling"
+          ],
+          "tools": [
+            "whatsapp",
+            "calendar",
+            "crm"
+          ]
+        },
+        {
+          "name": "Sneha",
+          "role": "Site Visit Coordinator",
+          "gender": "female",
+          "skills": [
+            "visit coordination",
+            "reminders"
+          ],
+          "tools": [
+            "whatsapp",
+            "calendar",
+            "crm"
+          ]
+        },
+        {
+          "name": "Manish",
+          "role": "Follow-up Agent",
+          "gender": "male",
+          "skills": [
+            "nurture sequences",
+            "re-engagement"
+          ],
+          "tools": [
+            "whatsapp",
+            "calendar",
+            "crm"
+          ]
+        },
+        {
+          "name": "Kavya",
+          "role": "Reminder Agent",
+          "gender": "female",
+          "skills": [
+            "visit reminders",
+            "no-show recovery"
+          ],
+          "tools": [
+            "whatsapp",
+            "calendar",
+            "crm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "crm",
+      "name": "CRM",
+      "agents": [
+        {
+          "name": "Dev",
+          "role": "CRM steward",
+          "skills": [
+            "data hygiene"
+          ],
+          "tools": [
+            "crm",
+            "portal"
+          ],
+          "gender": "male"
+        },
+        {
+          "name": "Anjali",
+          "role": "CRM Data Steward",
+          "gender": "female",
+          "skills": [
+            "data hygiene",
+            "lead deduplication"
+          ],
+          "tools": [
+            "crm",
+            "portal"
+          ]
+        },
+        {
+          "name": "Nikhil",
+          "role": "CRM Integration Agent",
+          "gender": "male",
+          "skills": [
+            "CRM sync",
+            "field mapping"
+          ],
+          "tools": [
+            "crm",
+            "portal"
+          ]
+        },
+        {
+          "name": "Pooja",
+          "role": "Lead Data Specialist",
+          "gender": "female",
+          "skills": [
+            "lead enrichment",
+            "data quality"
+          ],
+          "tools": [
+            "crm",
+            "portal"
+          ]
+        },
+        {
+          "name": "Sameer",
+          "role": "CRM Reporting Agent",
+          "gender": "male",
+          "skills": [
+            "pipeline reporting",
+            "owner digest"
+          ],
+          "tools": [
+            "crm",
+            "portal"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "outreach",
+      "name": "Outreach",
+      "agents": [
+        {
+          "name": "Meera",
+          "role": "Outreach agent",
+          "skills": [
+            "personalised messaging"
+          ],
+          "tools": [
+            "whatsapp",
+            "gmail",
+            "instagram"
+          ],
+          "gender": "female"
+        },
+        {
+          "name": "Aarav",
+          "role": "Outreach Specialist",
+          "gender": "male",
+          "skills": [
+            "personalised messaging",
+            "WhatsApp outreach"
+          ],
+          "tools": [
+            "whatsapp",
+            "gmail",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Zoya",
+          "role": "Outreach Agent",
+          "gender": "female",
+          "skills": [
+            "personalised messaging",
+            "follow-up sequences"
+          ],
+          "tools": [
+            "whatsapp",
+            "gmail",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Harsh",
+          "role": "Campaign Outreach Agent",
+          "gender": "male",
+          "skills": [
+            "campaign sequencing",
+            "offer messaging"
+          ],
+          "tools": [
+            "whatsapp",
+            "gmail",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Divya",
+          "role": "NRI Outreach Agent",
+          "gender": "female",
+          "skills": [
+            "timezone-aware replies",
+            "NRI messaging"
+          ],
+          "tools": [
+            "whatsapp",
+            "gmail",
+            "instagram"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "content",
+      "name": "Content",
+      "agents": [
+        {
+          "name": "Arjun",
+          "role": "Writer",
+          "skills": [
+            "copywriting",
+            "brand voice"
+          ],
+          "tools": [
+            "cms",
+            "instagram"
+          ],
+          "gender": "male"
+        },
+        {
+          "name": "Riya",
+          "role": "Content Creator",
+          "gender": "female",
+          "skills": [
+            "reels",
+            "copywriting"
+          ],
+          "tools": [
+            "cms",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Yash",
+          "role": "Video Script Writer",
+          "gender": "male",
+          "skills": [
+            "short-form scripts",
+            "property reels"
+          ],
+          "tools": [
+            "cms",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Ananya",
+          "role": "Social Media Content Agent",
+          "gender": "female",
+          "skills": [
+            "content calendar",
+            "social posts"
+          ],
+          "tools": [
+            "cms",
+            "instagram"
+          ]
+        },
+        {
+          "name": "Karan",
+          "role": "Content Designer",
+          "gender": "male",
+          "skills": [
+            "property creatives",
+            "templates"
+          ],
+          "tools": [
+            "cms",
+            "instagram"
+          ]
+        }
+      ]
+    }
   ],
   "workflows": [
-    {"key": "lead_response", "description": "Reply to a portal lead, qualify it, book a visit",
-     "steps": ["validate", "decide", "reply", "qualify", "book", "notify_human"]}
+    {
+      "key": "lead_response",
+      "description": "Reply to a portal lead, qualify it, book a visit",
+      "steps": [
+        "validate",
+        "decide",
+        "reply",
+        "qualify",
+        "book",
+        "notify_human"
+      ]
+    }
   ]
 }
