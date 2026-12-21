@@ -7,7 +7,7 @@
     if (window.__pvHeroStarting) return;
     window.__pvHeroStarting = true;
 
-    import("/office3d.js?v=8").then(function (mod) {
+    import("/office3d.js?v=9").then(function (mod) {
       var api;
       try {
         api = mod.initHero3D({
