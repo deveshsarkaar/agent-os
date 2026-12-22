@@ -1,0 +1,20 @@
+{
+  "pack_key": "search_visibility_agency",
+  "dashboard_title": "Search visibility desk",
+  "leads": {
+    "title": "Visibility enquiries",
+    "empty_title": "No visibility enquiries yet",
+    "empty_description": "New search and listings enquiries will appear here."
+  },
+  "department_labels": {
+    "research": "Search research",
+    "content": "Content review",
+    "seo": "Search and listings",
+    "ads": "Paid media",
+    "crm": "Client reports"
+  },
+  "kpi_labels": {
+    "citation_observations_recorded": "Citation observations recorded",
+    "listing_corrections_confirmed": "Listing corrections confirmed"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "pack_key": "manufacturing",
+  "dashboard_title": "Factory operations",
+  "leads": {
+    "title": "Production enquiries",
+    "empty_title": "No production enquiries yet",
+    "empty_description": "New production and order enquiries will appear here."
+  },
+  "department_labels": {
+    "production": "Production planning",
+    "quality": "Quality inspections",
+    "procurement": "Materials desk",
+    "dispatch": "Factory dispatch",
+    "finance": "Factory accounts"
+  },
+  "kpi_labels": {
+    "batch_plans_approved": "Batch plans approved",
+    "inspections_recorded": "Inspections recorded"
+  }
+}

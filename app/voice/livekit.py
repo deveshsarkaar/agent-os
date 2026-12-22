@@ -44,11 +44,15 @@ def _b64(raw: bytes) -> str:
 
 
 def issue_token(key: str, secret: str, room: str, identity: str,
-                now: int | None = None) -> str:
+                now: int | None = None,
+                metadata: str | None = None) -> str:
     """Mint a 15-minute LiveKit JWT for one identity in one room.
 
     The video grant lets the caller join that room and publish/subscribe
     audio (and data), which a bare roomJoin grant does not allow.
+    ``metadata`` (named-agent JSON) rides in the room configuration so
+    the worker knows who speaks, and as participant metadata as a
+    fallback; without it the claims are exactly as before.
     """
     issued = int(time.time()) if now is None else now
     header = {"alg": "HS256", "typ": "JWT"}
@@ -67,6 +71,9 @@ def issue_token(key: str, secret: str, room: str, identity: str,
             "canPublishData": True,
         },
     }
+    if metadata:
+        claims["metadata"] = metadata
+        claims["roomConfig"] = {"name": room, "metadata": metadata}
     signing = "%s.%s" % (_b64(json.dumps(header).encode()),
                          _b64(json.dumps(claims).encode()))
     signature = hmac.new(secret.encode(), signing.encode(), hashlib.sha256).digest()

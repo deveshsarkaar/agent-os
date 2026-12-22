@@ -3,12 +3,19 @@
 Run beside the API:  python -m app.voice.agent dev
 It joins every room the token endpoint creates, speaks Hinglish, and records the
 outcome through the same backend the dashboard reads, so nothing is invented.
+
+Named agents (MUSE-VOICE-02): when the room metadata carries
+``{agent_id, agent_name}`` (stamped by GET /api/voice/token?agent=...),
+that agent itself answers, with instructions from its real role,
+department, pack and ask-context, in its own gender-pool voice.  No
+metadata (or malformed metadata) keeps the existing Nia broker.
 """
 from __future__ import annotations
 
 import json
 import os
 import urllib.request
+from typing import Any, Dict, Optional, Tuple
 
 try:
     from livekit import agents
@@ -51,8 +58,17 @@ AGENT_PROMPT = (
 
 
 class Broker(Agent):
-    def __init__(self) -> None:
-        super().__init__(instructions=AGENT_PROMPT.format(broker=BROKER_NAME))
+    """Default Nia broker; also the base for a named agent.
+
+    ``agent_id`` is posted with every tool record (null in Nia mode)
+    so the dashboard knows which agent spoke.
+    """
+
+    def __init__(self, instructions: Optional[str] = None,
+                 agent_id: Optional[int] = None) -> None:
+        super().__init__(instructions=instructions
+                         or AGENT_PROMPT.format(broker=BROKER_NAME))
+        self.agent_id = agent_id
 
     @function_tool
     async def book_site_visit(self, context: RunContext, project: str, when: str,
@@ -66,7 +82,8 @@ class Broker(Agent):
             phone: caller number if given.
         """
         result = post("/api/voice/visit", {"project": project, "when": when,
-                                           "name": name, "phone": phone})
+                                           "name": name, "phone": phone,
+                                           "agent_id": self.agent_id})
         return "Visit noted as %s. The team will confirm on WhatsApp." % result.get("id", "new")
 
     @function_tool
@@ -76,20 +93,69 @@ class Broker(Agent):
         Args:
             reason: why a human is needed.
         """
-        post("/api/voice/handover", {"reason": reason})
+        post("/api/voice/handover", {"reason": reason,
+                                     "agent_id": self.agent_id})
         return "A team member will call back shortly."
+
+
+def select_speaker(metadata_raw: Any) -> Tuple[Broker, Optional[str]]:
+    """Pick who speaks from room metadata; returns (agent, tts_voice).
+
+    No/malformed metadata -> Nia broker, default TTS voice (None).
+    Named metadata -> that agent; if the DB lookup fails the agent
+    still answers under its metadata name with unknown role/counts
+    (dash), never silently as Nia or another agent.
+    """
+    from .named import (build_instructions, livekit_tts_voice,
+                        load_named_agent, parse_room_metadata)
+    from .profiles import resolve_voice_profile
+
+    choice = parse_room_metadata(metadata_raw)
+    if choice is None:
+        return Broker(), None
+    loaded = load_named_agent(choice["agent_id"])
+    if loaded is not None:
+        profile = loaded["profile"]
+        instructions = build_instructions(profile, loaded["context"],
+                                          loaded["pack_key"])
+    else:
+        gender, voice = resolve_voice_profile(choice["agent_name"])
+        profile = {"id": choice["agent_id"], "name": choice["agent_name"],
+                   "role": "", "department": "",
+                   "gender": gender, "voice": voice}
+        instructions = build_instructions(profile, None, "")
+    speaker = Broker(instructions=instructions, agent_id=profile["id"])
+    return speaker, livekit_tts_voice(profile["voice"])
+
+
+def _room_metadata(ctx: Any) -> Any:
+    room = getattr(ctx, "room", None)
+    metadata = getattr(room, "metadata", None)
+    if metadata:
+        return metadata
+    job = getattr(ctx, "job", None)
+    return getattr(job, "metadata", None)
 
 
 async def entrypoint(ctx: agents.JobContext) -> None:
     await ctx.connect()
+    speaker, tts_voice = select_speaker(_room_metadata(ctx))
+    tts_kwargs: Dict[str, Any] = {"language": "hi-IN"}
+    if tts_voice:
+        tts_kwargs["voice_name"] = tts_voice
     session = AgentSession(
         stt=deepgram.STT(model="nova-3", language="multi"),
         llm=google.LLM(model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")),
-        tts=google.TTS(language="hi-IN"),
+        tts=google.TTS(**tts_kwargs),
         vad=silero.VAD.load(),
     )
-    await session.start(room=ctx.room, agent=Broker())
-    await session.generate_reply(instructions="Greet the caller in Hinglish and ask what they are looking for.")
+    await session.start(room=ctx.room, agent=speaker)
+    if speaker.agent_id is None:
+        greeting = "Greet the caller in Hinglish and ask what they are looking for."
+    else:
+        greeting = ("Greet the caller in Hinglish as yourself, say your "
+                    "name, and ask how you can help.")
+    await session.generate_reply(instructions=greeting)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,20 @@
+{
+  "pack_key": "ecommerce",
+  "dashboard_title": "Online store desk",
+  "leads": {
+    "title": "Order enquiries",
+    "empty_title": "No order enquiries yet",
+    "empty_description": "New online order and delivery enquiries will appear here."
+  },
+  "department_labels": {
+    "support": "Order support",
+    "inventory": "Stock and catalogue",
+    "ads": "Store campaigns",
+    "crm": "Customer records",
+    "billing": "Store billing"
+  },
+  "kpi_labels": {
+    "order_enquiries_resolved": "Order enquiries resolved",
+    "stock_discrepancies_corrected": "Stock discrepancies corrected"
+  }
+}

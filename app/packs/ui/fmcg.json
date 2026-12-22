@@ -1,0 +1,20 @@
+{
+  "pack_key": "fmcg",
+  "dashboard_title": "Brand operations",
+  "leads": {
+    "title": "Distributor enquiries",
+    "empty_title": "No distributor enquiries yet",
+    "empty_description": "New distributor orders and stock enquiries will appear here."
+  },
+  "department_labels": {
+    "production": "Production planning",
+    "quality": "Quality desk",
+    "dispatch": "Order dispatch",
+    "ads": "Brand campaigns",
+    "crm": "Distributor desk"
+  },
+  "kpi_labels": {
+    "distributor_orders_confirmed": "Distributor orders confirmed",
+    "quality_cases_routed": "Quality cases routed"
+  }
+}

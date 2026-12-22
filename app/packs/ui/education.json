@@ -1,0 +1,19 @@
+{
+  "pack_key": "education",
+  "dashboard_title": "School office",
+  "leads": {
+    "title": "Admissions enquiries",
+    "empty_title": "No admissions enquiries yet",
+    "empty_description": "New admissions and school office enquiries will appear here."
+  },
+  "department_labels": {
+    "admissions": "Admissions",
+    "followup": "Guardian updates",
+    "support": "School office",
+    "billing": "School billing"
+  },
+  "kpi_labels": {
+    "admission_enquiries_routed": "Admissions enquiries routed",
+    "guardian_notices_sent": "Guardian notices sent"
+  }
+}

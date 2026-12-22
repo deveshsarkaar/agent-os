@@ -13,22 +13,30 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..demo.company import DEPARTMENTS, company_profile
+from ..demo.real_estate import company_profile
 from ..leads import Lead
 from ..models import Agent, Approval, Tenant, UsageRecord, WorkflowRun
+from ..voice.profiles import resolve_voice_profile
 from ..workflows.it_workforce import DEPARTMENT_WORKFLOWS, STEP_DEPARTMENTS
+from ..workflows.real_estate_workforce import (
+    DEPARTMENT_WORKFLOWS as RE_WORKFLOWS, STEP_DEPARTMENTS as RE_STEP_DEPARTMENTS,
+)
+from .structure import department_catalog
 
 WORKING_STATUSES = ("working", "busy", "running")
 IDLE_TASK = "Waiting for work"
 
 
-def department_for_step(step: str) -> Optional[str]:
+def department_for_step(step: str, pack_key: str = "") -> Optional[str]:
+    if pack_key == "real_estate":
+        return RE_STEP_DEPARTMENTS.get(step) or STEP_DEPARTMENTS.get(step)
     return STEP_DEPARTMENTS.get(step)
 
 
 def pick_agent(db: Session, tenant_id: int, step: str) -> Optional[Agent]:
     """Idle agent from the step's department first, then any in it."""
-    department = department_for_step(step)
+    tenant = db.get(Tenant, tenant_id)
+    department = department_for_step(step, tenant.pack_key if tenant else "")
     if department:
         agent = db.scalar(select(Agent).where(
             Agent.tenant_id == tenant_id, Agent.department == department,
@@ -90,8 +98,10 @@ def _activity(db: Session, tenant_id: int, limit: int = 30) -> List[Dict[str, An
                            .limit(limit)).all():
         add("lead", "New lead: %s" % lead.name, "lead_research",
             lead.created_at)
-    workflow_department = {key: dept for dept, (key, _steps)
-                           in DEPARTMENT_WORKFLOWS.items()}
+    workflow_department = {}
+    for mapping in (DEPARTMENT_WORKFLOWS, RE_WORKFLOWS):
+        for dept, (key, _steps) in mapping.items():
+            workflow_department[key] = dept
     for run in db.scalars(select(WorkflowRun).where(
             WorkflowRun.tenant_id == tenant_id)
             .order_by(WorkflowRun.created_at.desc()).limit(limit)).all():
@@ -124,7 +134,7 @@ def build_workforce(db: Session, tenant_id: int,
         .group_by(UsageRecord.agent_id)).all())
 
     departments: List[Dict[str, Any]] = []
-    for key, name, _expected in DEPARTMENTS:
+    for key, name, _expected in department_catalog(tenant, agents):
         rows = [a for a in agents if a.department == key]
         departments.append({
             "key": key, "name": name, "count": len(rows),
@@ -133,15 +143,18 @@ def build_workforce(db: Session, tenant_id: int,
             "online": sum(1 for a in rows if a.status != "offline"),
         })
 
-    order = {key: i for i, (key, _n, _c) in enumerate(DEPARTMENTS)}
+    order = {row["key"]: i for i, row in enumerate(departments)}
     employees = []
     for agent in sorted(agents, key=lambda a: (order.get(a.department, 99),
                                                a.id))[:limit]:
         active = _aware(last_active.get(agent.id))
+        gender, voice = resolve_voice_profile(
+            agent.name, agent.gender, agent.voice)
         employees.append({
             "id": "ag_%d" % agent.id, "name": agent.name, "role": agent.role,
             "department": agent.department, "status": agent.status,
             "current_task": agent.current_task,
+            "gender": gender, "voice": voice,
             "last_active": active.isoformat() if active else None,
         })
 

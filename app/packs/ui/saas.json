@@ -1,0 +1,20 @@
+{
+  "pack_key": "saas",
+  "dashboard_title": "Product operations",
+  "leads": {
+    "title": "Product enquiries",
+    "empty_title": "No product enquiries yet",
+    "empty_description": "New product, trial and demo enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Product enquiries",
+    "outreach": "Trial onboarding",
+    "support": "Product support",
+    "crm": "Account records",
+    "content": "Release notes"
+  },
+  "kpi_labels": {
+    "trial_checkins_sent": "Trial check-ins sent",
+    "support_cases_closed": "Support cases closed"
+  }
+}

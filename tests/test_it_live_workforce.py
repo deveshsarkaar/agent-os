@@ -10,23 +10,25 @@ from app.db import SessionLocal
 from app.models import Agent, TaskRun, Tenant, WorkflowRun, utcnow
 from app.orchestrator import enqueue
 
-EXPECTED = {"calling": 12, "outreach": 18, "sales": 15,
-            "lead_research": 20, "content": 10}
+IT_EXPECTED = {"calling": 12, "outreach": 18, "sales": 15,
+               "lead_research": 20, "content": 10}
+DEMO_EXPECTED = {"leads": 5, "calling": 5, "followup": 5, "crm": 5,
+                 "outreach": 5, "content": 5}
 
 
-def test_workforce_75_employees_and_counts(client):
+def test_workforce_30_employees_and_counts(client):
     body = client.get("/api/company/workforce?limit=200").json()
-    assert body["company"]["brand_name"] == "Propvance"
-    assert body["summary"]["total"] == 75
-    assert body["summary"]["working"] + body["summary"]["idle"] <= 75
-    assert len(body["departments"]) == 5
+    assert body["company"]["brand_name"] == "Ghar Leads"
+    assert body["summary"]["total"] == 30
+    assert body["summary"]["working"] + body["summary"]["idle"] <= 30
+    assert len(body["departments"]) == 6
     counts = {d["key"]: d["count"] for d in body["departments"]}
-    assert counts == EXPECTED
-    assert len(body["employees"]) == 75
+    assert counts == DEMO_EXPECTED
+    assert len(body["employees"]) == 30
     for employee in body["employees"]:
         assert str(employee["id"]).startswith("ag_")
         for field in ("id", "name", "role", "department", "status",
-                      "current_task", "last_active"):
+                      "current_task", "last_active", "gender", "voice"):
             assert field in employee
     assert len(body["recent_activity"]) <= 30
 
@@ -52,7 +54,7 @@ def _tenant_with_agents(db):
     db.add(tenant)
     db.flush()
     agents = {}
-    for dept in EXPECTED:
+    for dept in IT_EXPECTED:
         agent = Agent(tenant_id=tenant.id, name=dept + " agent",
                       department=dept, role="Specialist")
         db.add(agent)
@@ -97,7 +99,7 @@ def test_status_transition_working_to_idle_department_matched(monkeypatch):
         # tenant scoping: this tenant sees only its own 5 agents
         body = build_workforce(db, tenant.id)
         assert body["summary"]["total"] == 5
-        assert {e["department"] for e in body["employees"]} == set(EXPECTED)
+        assert {e["department"] for e in body["employees"]} == set(IT_EXPECTED)
 
 
 def test_status_reset_on_failure_and_approval(monkeypatch):
@@ -124,9 +126,9 @@ def test_status_reset_on_failure_and_approval(monkeypatch):
 
 def test_dispatch_each_department(client):
     for department, workflow_key in (
-            ("calling", "it_calling"), ("outreach", "it_outreach"),
-            ("sales", "it_sales"), ("lead_research", "it_lead_research"),
-            ("content", "it_content")):
+            ("leads", "re_leads"), ("calling", "re_calling"),
+            ("followup", "re_followup"), ("crm", "re_crm"),
+            ("outreach", "re_outreach"), ("content", "re_content")):
         response = client.post("/api/company/workforce/dispatch", json={
             "department": department, "instruction": "test dispatch",
             "lead": {"name": "Acme", "company": "Acme Ltd"}})
@@ -144,5 +146,5 @@ def test_dispatch_each_department(client):
 
 def test_dispatch_rejects_unknown_department(client):
     response = client.post("/api/company/workforce/dispatch",
-                           json={"department": "leads"})
+                           json={"department": "unknown_department"})
     assert response.status_code == 400
