@@ -43,3 +43,33 @@ python -m app.voice.agent dev
 2. Visit booking writes to `workflow_runs`, visible on the dashboard.
 3. SIP trunk and one Indian number for the pilot broker.
 4. Recordings to storage, transcript summary on the call record.
+
+## Named agents (MUSE-VOICE-02)
+
+- `GET /api/voice/token?agent=<id|name>`: optional selector (id, full
+  name, or first name; case-insensitive) resolved inside the demo
+  tenant only. Unknown or ambiguous (shared first name) -> 404, blank
+  -> 422, missing LiveKit keys -> 503 (checked first, as before).
+  Without `agent`, behaviour is unchanged: Nia answers.
+- The response adds `agent {id, name, role, department, gender,
+  voice}` (same profile as `GET /api/agents/{id}/voice-profile`), and
+  the token carries `{agent_id, agent_name}` JSON in the LiveKit room
+  configuration metadata (plus participant metadata as fallback).
+- The worker reads room metadata in its entrypoint. With an agent it
+  builds instructions from that agent's real name, role, department,
+  tenant pack and the same context helper as
+  `POST /api/agents/{id}/ask` (real counts only; unknown stays `-`,
+  never invented). Malformed/missing metadata keeps the Nia broker.
+  If the metadata agent cannot be loaded from the DB, it still answers
+  under its metadata name with unknown role/counts — never silently as
+  Nia or another agent.
+- Voice mapping (`app/voice/named.py`): Gemini profile voices
+  (male Puck/Charon/Fenrir/Orus, female Kore/Aoede/Leda/Zephyr) map to
+  Google Cloud TTS Chirp3-HD names `hi-IN-Chirp3-HD-<voice>` for the
+  LiveKit google plugin, so the gender pools carry over unchanged.
+  Verify `voice_name` support against the deployed plugin version.
+- `book_site_visit` and `hand_over` post `agent_id` with their records
+  (null in Nia mode) so the dashboard knows which agent spoke.
+- The agent never states a price, discount or approval and escalates
+  to a human when asked. Live 503 on the VPS is a deploy/env issue
+  (Twin), not this code path.
