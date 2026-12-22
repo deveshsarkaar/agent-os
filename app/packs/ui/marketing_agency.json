@@ -1,0 +1,21 @@
+{
+  "pack_key": "marketing_agency",
+  "dashboard_title": "Agency workspace",
+  "leads": {
+    "title": "Campaign enquiries",
+    "empty_title": "No campaign enquiries yet",
+    "empty_description": "New campaign and creative enquiries will appear here."
+  },
+  "department_labels": {
+    "research": "Audience research",
+    "creative": "Creative studio",
+    "media": "Media buying",
+    "social": "Social publishing"
+  },
+  "kpi_labels": {
+    "posts_published": "Posts published",
+    "inbound_replies": "Inbound replies",
+    "cpl": "Cost per lead",
+    "approval_pending": "Pending approvals"
+  }
+}

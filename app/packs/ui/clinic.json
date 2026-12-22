@@ -1,0 +1,22 @@
+{
+  "pack_key": "clinic",
+  "dashboard_title": "Clinic desk",
+  "leads": {
+    "title": "Patient enquiries",
+    "empty_title": "No patient enquiries yet",
+    "empty_description": "New appointment and clinic enquiries will appear here."
+  },
+  "department_labels": {
+    "frontdesk": "Reception",
+    "appointments": "Appointment diary",
+    "followup": "Appointment follow-up",
+    "billing": "Clinic billing",
+    "reviews": "Patient feedback"
+  },
+  "kpi_labels": {
+    "appointments_booked": "Appointments booked",
+    "no_show_rate": "Missed appointment rate",
+    "first_reply_seconds": "Time to first reply",
+    "review_requests_sent": "Review requests sent"
+  }
+}

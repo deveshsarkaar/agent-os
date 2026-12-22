@@ -1,0 +1,19 @@
+{
+  "pack_key": "finance_accounting",
+  "dashboard_title": "Accounting practice",
+  "leads": {
+    "title": "Client enquiries",
+    "empty_title": "No client enquiries yet",
+    "empty_description": "New bookkeeping and filing enquiries will appear here."
+  },
+  "department_labels": {
+    "finance": "Bookkeeping",
+    "compliance": "Filing reviews",
+    "followup": "Document follow-up",
+    "crm": "Client records"
+  },
+  "kpi_labels": {
+    "reconciliation_packets_reviewed": "Reconciliation packets reviewed",
+    "filing_checklists_reviewed": "Filing checklists reviewed"
+  }
+}

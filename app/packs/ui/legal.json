@@ -1,0 +1,20 @@
+{
+  "pack_key": "legal",
+  "dashboard_title": "Legal practice",
+  "leads": {
+    "title": "Matter enquiries",
+    "empty_title": "No matter enquiries yet",
+    "empty_description": "New matter intake requests will appear here."
+  },
+  "department_labels": {
+    "leads": "Matter intake",
+    "research": "Document preparation",
+    "compliance": "Conflict checks",
+    "billing": "Legal billing",
+    "crm": "Matter records"
+  },
+  "kpi_labels": {
+    "intakes_reviewed": "Matter intakes reviewed",
+    "conflict_checks_reviewed": "Conflict checks reviewed"
+  }
+}

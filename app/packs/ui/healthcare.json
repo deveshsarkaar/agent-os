@@ -1,0 +1,20 @@
+{
+  "pack_key": "healthcare",
+  "dashboard_title": "Care coordination office",
+  "leads": {
+    "title": "Care enquiries",
+    "empty_title": "No care enquiries yet",
+    "empty_description": "New patient appointment and care enquiries will appear here."
+  },
+  "department_labels": {
+    "frontdesk": "Patient reception",
+    "nursing": "Care coordination",
+    "billing": "Patient billing"
+  },
+  "kpi_labels": {
+    "appointments_booked": "Appointments booked",
+    "no_show_rate": "Missed appointment rate",
+    "first_reply_seconds": "Time to first reply",
+    "pending_approvals": "Pending approvals"
+  }
+}
