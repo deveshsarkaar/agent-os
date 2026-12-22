@@ -1,0 +1,20 @@
+{
+  "pack_key": "events",
+  "dashboard_title": "Event planning desk",
+  "leads": {
+    "title": "Event enquiries",
+    "empty_title": "No event enquiries yet",
+    "empty_description": "New event and venue enquiries will appear here."
+  },
+  "department_labels": {
+    "leads": "Event enquiries",
+    "crm": "Client records",
+    "procurement": "Vendor coordination",
+    "billing": "Event billing",
+    "design": "Event design"
+  },
+  "kpi_labels": {
+    "event_briefs_recorded": "Event briefs recorded",
+    "vendor_reservations_recorded": "Vendor reservations recorded"
+  }
+}

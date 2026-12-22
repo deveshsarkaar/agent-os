@@ -1,0 +1,20 @@
+{
+  "pack_key": "hospitality",
+  "dashboard_title": "Guest services desk",
+  "leads": {
+    "title": "Guest enquiries",
+    "empty_title": "No guest enquiries yet",
+    "empty_description": "New reservation and guest enquiries will appear here."
+  },
+  "department_labels": {
+    "frontdesk": "Guest desk",
+    "scheduling": "Reservations",
+    "kitchen": "Kitchen planning",
+    "inventory": "Stock room",
+    "support": "Guest support"
+  },
+  "kpi_labels": {
+    "reservations_confirmed": "Reservations confirmed",
+    "guest_cases_closed": "Guest cases closed"
+  }
+}
