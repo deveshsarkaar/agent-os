@@ -73,3 +73,28 @@ python -m app.voice.agent dev
 - The agent never states a price, discount or approval and escalates
   to a human when asked. Live 503 on the VPS is a deploy/env issue
   (Twin), not this code path.
+
+## Tool records (MUSE-VOICE-03)
+
+- `POST /api/voice/visit {project, when, name, phone, agent_id?}` and
+  `POST /api/voice/handover {reason, agent_id?}` now exist; the worker
+  tools were posting to endpoints that stored nothing. Both answer
+  201 `{id, type, status, agent_id}` (handover also `approval_id`).
+  Missing/blank required fields -> 422; extra worker fields are kept
+  in the record payload, never rejected.
+- A visit is a `workflow_runs` row (`voice_site_visit`, status
+  `queued`, payload with project/when/name/phone,
+  `confirmation_pending: true`) — the human team confirms after the
+  call. It is not a `site_visits` row: that needs a lead id, property
+  id and parsed slot, which a caller does not give; inventing those
+  rows would fake inventory.
+- A handover is a `workflow_runs` row (`voice_handover`, status
+  `waiting`) plus a pending `approvals` row (`step: voice_handover`)
+  so a human picks it up from the approval queue. It asks a human to
+  take over; it promises the caller no price, discount or approval.
+- `agent_id` has no column on these models, so the validated id and
+  name are stored structured in the run payload JSON. Only a
+  demo-tenant agent is attached; unknown or other-tenant ids are
+  ignored (stored null) — no crash, no cross-tenant leak. Records
+  are demo-tenant scoped like the token endpoint and store even
+  though demo reads are read-only: the record is the call outcome.
