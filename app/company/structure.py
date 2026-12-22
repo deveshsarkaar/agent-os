@@ -1,7 +1,7 @@
 """Tenant-aware department catalogue built from the tenant's own pack."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from ..models import Agent, Tenant
 from ..packs import PackError, load_pack
