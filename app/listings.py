@@ -59,7 +59,10 @@ def _budget_score(listing: Listing, budget: Optional[int]) -> float:
 
 
 def score(listing: Listing, req: Requirement) -> float:
-    if listing.status != "available":
+    # "available" is this module's original word; the inventory API
+    # stores the same state as "active".  Both rank; archived/sold
+    # (or anything else) never does.
+    if listing.status not in ("available", "active"):
         return 0.0
     if req.budget and listing.price > req.budget * 1.10:
         return 0.0
