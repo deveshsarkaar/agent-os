@@ -1,0 +1,65 @@
+/* Ghar Leads — voice assistant bottom sheet + drawer voice chooser */
+.pvv-backdrop{position:fixed;inset:0;z-index:100;background:rgba(2,8,22,.66);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.pvv-panel{position:fixed;z-index:110;left:50%;bottom:26px;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));max-height:calc(100vh - 52px);overflow:auto;box-sizing:border-box;padding:18px 20px 20px;border-radius:24px;border:1px solid rgba(95,150,255,.32);background:linear-gradient(180deg,rgba(10,26,58,.98),rgba(6,18,40,.99));color:#eaf2ff;box-shadow:0 26px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);font-family:Inter,system-ui,sans-serif}
+.pvv-panel *{box-sizing:border-box}
+.pvv-grab{display:none}
+.pvv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.pvv-head h3{font:700 19px/1.2 Sora,Inter,sans-serif;margin:0 0 4px;color:#fff}
+.pvv-head p{margin:0;font-size:12px;line-height:1.45;color:#9db4d6}
+.pvv-close{width:32px;height:32px;border-radius:10px;border:1px solid rgba(130,170,240,.24);background:rgba(255,255,255,.05);color:#dbe7f8;font-size:13px;flex-shrink:0;cursor:pointer}
+.pvv-close:hover{border-color:#ff9a3d;color:#ffd5ac}
+.pvv-microw{display:flex;align-items:center;gap:16px;margin:6px 0 14px}
+.pvv-mic{width:68px;height:68px;border-radius:50%;border:0;flex-shrink:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#f97316,#ff5f1f);box-shadow:0 10px 26px rgba(249,115,22,.38),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s,filter .15s}
+.pvv-mic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pvv-mic:hover{filter:brightness(1.06)}
+.pvv-mic:active{transform:scale(.96)}
+.pvv-mic.listening{background:linear-gradient(135deg,#2f7bff,#2563eb);animation:pvvPulse 1.4s infinite}
+@keyframes pvvPulse{0%{box-shadow:0 0 0 0 rgba(74,157,255,.55)}70%{box-shadow:0 0 0 16px rgba(74,157,255,0)}100%{box-shadow:0 0 0 0 rgba(74,157,255,0)}}
+.pvv-mic:disabled,.pvv-mic.off{opacity:.4;cursor:not-allowed;animation:none;background:#233a63;box-shadow:none}
+.pvv-state{min-width:0;display:flex;flex-direction:column;gap:5px}
+.pvv-status{font-size:14px;line-height:1.35;font-weight:600;color:#fff}
+.pvv-heard{font-size:12px;line-height:1.4;color:#9db4d6}
+.pvv-answer{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(120,165,240,.2);background:rgba(255,255,255,.045);display:flex;flex-direction:column;gap:4px}
+.pvv-who{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#ffad66}
+.pvv-text{font-size:13.5px;line-height:1.55;color:#e8f0ff;white-space:pre-wrap}
+.pvv-err{color:#ff9a9a}
+.pvv-thinking{font-size:12.5px;color:#9db4d6}
+.pvv-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pvv-replay,.pvv-again{height:36px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(67,143,255,.55);color:#dbeaff;background:rgba(22,72,166,.35)}
+.pvv-replay{background:linear-gradient(90deg,#f97316,#ff6a00);border-color:transparent;color:#fff}
+.pvv-again{background:rgba(255,255,255,.05);border-color:rgba(130,170,240,.28);color:#dbeaff}
+.pvv-replay:hover,.pvv-again:hover{filter:brightness(1.08)}
+.pvv-form{display:flex;gap:8px}
+.pvv-form input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid rgba(130,170,240,.24);background:rgba(5,17,42,.75);color:#fff;padding:0 14px;font-size:13px;outline:none;font-family:inherit}
+.pvv-form input::placeholder{color:#7f95b8}
+.pvv-form input:focus{border-color:rgba(90,165,255,.7);box-shadow:0 0 0 3px rgba(37,99,235,.22)}
+.pvv-send{height:46px;padding:0 20px;border-radius:14px;border:0;background:linear-gradient(90deg,#f97316,#ff6a00);color:#fff;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0}
+.pvv-send:hover{filter:brightness(1.06)}
+.pvv-note{margin:10px 0 0;font-size:11px;line-height:1.45;color:#8ea6c8}
+
+/* Drawer: voice / gender chooser + replay */
+.pv-voice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 11px;border-radius:13px;border:1px solid rgba(120,165,240,.18);background:rgba(255,255,255,.035)}
+.pv-voice-info{display:flex;align-items:center;gap:8px;min-width:0}
+.pv-voice-lab{font-size:11px;font-weight:700;color:#ffad66;letter-spacing:.2px;flex-shrink:0}
+.pv-voice-chip{font-size:11px;font-weight:600;color:#dfeaff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-voice-choose{display:inline-flex;padding:2px;border-radius:999px;border:1px solid rgba(130,170,240,.24);background:rgba(5,17,42,.6);gap:2px}
+.pv-voice-choose button{height:28px;padding:0 12px;border-radius:999px;border:0;background:transparent;color:#9db4d6;font-size:11px;font-weight:700;cursor:pointer}
+.pv-voice-choose button.on{background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.35)}
+.pv-voice-choose button:disabled{opacity:.55;cursor:wait}
+.pv-voice-choose.busy{opacity:.8}
+.pv-replay{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(67,143,255,.5);background:rgba(22,72,166,.35);color:#dbeaff;font-size:11.5px;font-weight:700;cursor:pointer}
+.pv-replay:hover{background:rgba(37,99,235,.4)}
+
+@keyframes pvvUp{from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}}
+@media(max-width:600px){
+  .pvv-backdrop{background:rgba(2,8,22,.74)}
+  .pvv-panel{left:0;right:0;bottom:0;width:auto;transform:none;border-radius:22px 22px 0 0;max-height:92vh;max-height:92dvh;padding:10px 16px calc(18px + env(safe-area-inset-bottom));border-left:0;border-right:0;border-bottom:0;animation:pvvUp .22s ease-out}
+  .pvv-grab{display:block;width:40px;height:4px;border-radius:999px;background:rgba(160,190,240,.35);margin:0 auto 12px}
+  .pvv-head h3{font-size:17px}
+  .pvv-mic{width:62px;height:62px}
+  .pvv-mic svg{width:27px;height:27px}
+  .pvv-status{font-size:13px}
+  .pvv-form input{font-size:14px}
+  .pvv-replay,.pvv-again{height:40px}
+}
+@media(prefers-reduced-motion:reduce){.pvv-mic.listening{animation:none}.pvv-panel{animation:none}}

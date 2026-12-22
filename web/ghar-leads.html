@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ghar Leads · Har property, sahi grahak tak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/ghar-leads.css?v=1"/>
+<link rel="stylesheet" href="/voice-ui.css?v=1"/>
+</head>
+<body>
+<div class="pv-page">
+  <header class="pv-nav" id="pvTopNav">
+    <a class="pv-logo gl-logo" href="#home" aria-label="Ghar Leads home">
+      <span class="gl-mark" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15.5 16 5l12 10.5"/><path d="M7.5 13.5V27h17V13.5"/><path d="M13.5 27v-8h5v8"/></svg></span>
+      <span class="gl-word"><b>Ghar Leads</b><em>Real Estate · AI Team</em></span>
+    </a>
+    <nav class="pv-links" aria-label="Main">
+      <a href="#home" class="on">Home</a>
+      <button type="button" data-pv="services">Services <span>⌄</span></button>
+      <a href="#about">About Us</a>
+      <button type="button" data-pv="work">Our Work</button>
+      <button type="button" data-pv="team">Careers</button>
+      <button type="button" data-pv="contact">Contact</button>
+    </nav>
+    <div class="pv-nav-right">
+      <button class="pv-book" type="button" data-action="outreach"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Book a Meeting <span>→</span></button>
+      <button class="pv-burger" id="pvBurger" type="button" aria-label="Menu">☰</button>
+    </div>
+  </header>
+
+  <div class="pv-mobile-menu hidden" id="pvMobileMenu">
+    <a href="#home">Home</a>
+    <button type="button" data-pv="services">Services</button>
+    <a href="#about">About Us</a>
+    <button type="button" data-pv="work">Our Work</button>
+    <button type="button" data-pv="team">Team</button>
+    <button type="button" data-pv="contact">Contact</button>
+    <button type="button" data-action="outreach">Book a Meeting</button>
+  </div>
+
+  <main>
+    <section class="pv-hero" id="home">
+      <div class="pv-hero-bg" aria-hidden="true"></div>
+      <canvas class="pv-hero-canvas" id="pvHeroCanvas" aria-hidden="true"></canvas>
+      <div class="pv-hero-shade" aria-hidden="true"></div>
+      <div class="pv-hero-grid">
+        <div class="pv-hero-copy">
+          <h1>Find. Match.<br/>Close with <span>Ghar Leads</span></h1>
+          <p>Har property, sahi grahak tak — powered by a live AI team<br/>for leads, matches and site visits</p>
+          <div class="pv-hero-cta">
+            <button class="pv-cta orange" type="button" data-scroll="services">Explore Our Services <span>→</span></button>
+            <button class="pv-cta ghost" type="button" id="pvWatchOffice"><i>▶</i> Watch Our Office</button>
+          </div>
+        </div>
+
+        <div class="pv-assistant-bubble">
+          <span class="pv-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div><b>Hello Namaste!</b><span>Welcome to Ghar Leads.<br/>How can I help you today?</span></div>
+          <button type="button" id="pvTalk" aria-label="Talk to AI Assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+        </div>
+
+        <aside class="pv-teams-card" aria-label="Our teams">
+          <div class="pv-teams-head">
+            <div><span>Our Teams</span></div>
+            <button type="button" id="pvTeamsAll" aria-label="Open all teams">→</button>
+          </div>
+          <div class="pv-team-list" id="pvTeamList"></div>
+        </aside>
+      </div>
+
+      <div class="pv-hero-people" id="pvHeroPeople" aria-label="Team at work"></div>
+      <div class="pv-live-hint" aria-hidden="true"><i></i> Live 3D office · Click any teammate</div>
+
+      <div class="pv-services-dock" id="services">
+        <div class="pv-dock-label">
+          <b>Our Services</b>
+          <span>Explore what we do →</span>
+        </div>
+        <button class="pv-service" type="button" data-service="capture"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 3 12l5 6M16 6l5 6-5 6M13 4l-2 16"/></svg></span><b>Lead Capture</b></button>
+        <button class="pv-service" type="button" data-service="qualify"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></span><b>Lead Qualification</b></button>
+        <button class="pv-service" type="button" data-service="match"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><b>Property Matching</b></button>
+        <button class="pv-service" type="button" data-service="visits"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.5 4.5 0 0 0 7 18Z"/></svg></span><b>Site Visits</b></button>
+        <button class="pv-service" type="button" data-service="followup"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-6M7 8l4-3 3 2 5-4"/></svg></span><b>Follow-ups</b></button>
+        <button class="pv-service" type="button" data-service="reports"><span class="pv-sico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c.5 3 2.5 5 5.5 5.5"/></svg></span><b>Reports</b></button>
+        <button class="pv-talk-pill" type="button" id="pvTalk2"><span class="pv-wave mini"><i></i><i></i><i></i><i></i><i></i></span> Talk to AI Assistant</button>
+      </div>
+    </section>
+
+    <section class="pv-section pv-live" id="live">
+      <div class="pv-section-head">
+        <div>
+          <span class="pv-kicker">Live office</span>
+          <h2>Your AI team, at work</h2>
+          <p>Every status and number below comes from real backend activity.</p>
+        </div>
+        <div class="pv-live-pill" id="pvLivePill"><i></i><span id="pvLiveStatus">Connecting…</span></div>
+      </div>
+      <div class="pv-live-grid">
+        <div class="pv-floor">
+          <img src="/assets/office-hero.jpg" alt="Ghar Leads office"/>
+          <div class="pv-floor-shade"></div>
+          <div class="pv-floor-tag"><i></i> Live Floor <span id="pvFloorWorking">—</span></div>
+          <div class="pv-floor-people" id="pvFloorPeople"></div>
+          <button class="pv-floor-zoom" type="button" id="pvMeetTeam">Meet all specialists <span>→</span></button>
+        </div>
+        <div class="pv-live-panel">
+          <div class="pv-live-panel-head">
+            <div><h3>Employees on duty</h3><p id="pvSpotlightNote">Loading the live roster…</p></div>
+            <button class="pv-btn bright" type="button" id="pvStartWorkday">Start AI workday</button>
+          </div>
+          <div class="pv-spotlight" id="pvSpotlight"></div>
+          <div id="pvDispatchResult" class="pv-result hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pv-section pv-work" id="work">
+      <div class="pv-section-head">
+        <div>
+          <span class="pv-kicker">Command centre</span>
+          <h2>Business overview</h2>
+          <p>Your departments, campaigns and results in one place.</p>
+        </div>
+        <select id="pcRange" class="pv-select" aria-label="Reporting period">
+          <option value="30">Last 30 days</option>
+          <option value="7">Last 7 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </div>
+
+      <div class="pv-dept-row" id="pcDeptRow"></div>
+
+      <div class="pv-dash-grid">
+        <article class="pv-card pv-card-biz">
+          <div class="pv-card-head"><h3>Business pulse</h3><span class="pv-chip muted" id="pcBizBadge">Live data</span></div>
+          <div class="pv-biz-grid">
+            <div class="pv-biz-stat"><span>Total Revenue</span><div><b id="pcRevenue">—</b><em id="pcRevenueTrend"></em></div><svg id="pcRevenueSpark" viewBox="0 0 220 54" preserveAspectRatio="none"></svg></div>
+            <div class="pv-biz-stat"><span>Total Leads</span><div><b id="pcLeads">—</b><em id="pcLeadsTrend"></em></div><svg id="pcLeadsSpark" viewBox="0 0 220 54" preserveAspectRatio="none"></svg></div>
+          </div>
+        </article>
+
+        <article class="pv-card pv-card-campaigns">
+          <div class="pv-card-head"><h3>Active campaigns</h3><span class="pv-chip">Live</span></div>
+          <div class="pv-camp-body">
+            <div><b id="pcCampaignCount">0</b><p id="pcCampaignSub">No active campaigns yet</p></div>
+            <div class="pv-ring" id="pcCampaignRing"><i></i></div>
+          </div>
+          <button class="pv-btn dark" type="button" id="pcCampaignBtn">View details <span>→</span></button>
+        </article>
+
+        <article class="pv-card pv-card-quick">
+          <div class="pv-card-head"><h3>Quick actions</h3><span class="pv-chip muted">Run now</span></div>
+          <div class="pv-quick-grid" id="pcQuickGrid">
+            <button type="button" data-action="outreach"><i>✉</i><b>Send Outreach</b><span>Start a real run</span></button>
+            <button type="button" data-action="team"><i>👥</i><b>Team Management</b><span>See all specialists</span></button>
+            <button type="button" data-action="projects"><i>▤</i><b>Campaigns</b><span>Track active work</span></button>
+            <button type="button" data-action="reports"><i>▥</i><b>Reports</b><span>See performance</span></button>
+          </div>
+        </article>
+
+        <article class="pv-card pv-card-activity">
+          <div class="pv-card-head"><h3>Recent activity</h3><button class="pv-link" type="button" id="pcActivityAll">View all →</button></div>
+          <ul class="pv-activity-list" id="pcActivityList"><li class="pv-empty">Loading real activity…</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="pv-section pv-about" id="about">
+      <div class="pv-about-copy">
+        <span class="pv-kicker">About Ghar Leads</span>
+        <h2>Har property, sahi grahak tak</h2>
+        <p>Ghar Leads is the real-estate team that never lets an enquiry go cold. New leads from your website, WhatsApp and portals are answered, qualified by budget, area and BHK, matched to the right property, and followed all the way to a site visit — one AI team, end to end.</p>
+        <div class="pv-about-points">
+          <div><b>Capture</b><span>Every enquiry from website, WhatsApp and portals lands in one place.</span></div>
+          <div><b>Match</b><span>Budget, area and BHK decide which property each lead hears about.</span></div>
+          <div><b>Close</b><span>Calling, follow-ups and site-visit reminders turn warm leads into buyers.</span></div>
+        </div>
+        <div class="pv-about-actions">
+          <button class="pv-cta orange" type="button" data-action="outreach">Book a Meeting <span>→</span></button>
+          <button class="pv-cta dark" type="button" data-action="tools">Explore connectors</button>
+        </div>
+      </div>
+      <div class="pv-about-card">
+        <div class="pv-about-brand"><span class="gl-mark sm" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15.5 16 5l12 10.5"/><path d="M7.5 13.5V27h17V13.5"/><path d="M13.5 27v-8h5v8"/></svg></span><div><b>Ghar Leads</b><span>Real Estate · AI Team</span></div></div>
+        <ul>
+          <li><i>01</i><div><b>Lead Capture</b><span>Website, WhatsApp and portal enquiries in one inbox.</span></div></li>
+          <li><i>02</i><div><b>Lead Qualification</b><span>Budget, area, BHK and timeline confirmed by AI callers.</span></div></li>
+          <li><i>03</i><div><b>Property Matching</b><span>The right property for every lead, with a match score.</span></div></li>
+          <li><i>04</i><div><b>Site Visits</b><span>Slots proposed, confirmed and reminded automatically.</span></div></li>
+          <li><i>05</i><div><b>Follow-ups</b><span>Visit ke baad warm buyers ko wapas decision tak laao.</span></div></li>
+          <li><i>06</i><div><b>Reports</b><span>Live pipeline: leads, first reply, visits, cost per lead.</span></div></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pv-footer">
+    <div class="pv-footer-brand"><span class="gl-mark sm" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15.5 16 5l12 10.5"/><path d="M7.5 13.5V27h17V13.5"/><path d="M13.5 27v-8h5v8"/></svg></span><div><b>Ghar Leads</b><span>Har property, sahi grahak tak.</span></div></div>
+    <div class="pv-footer-links"><a href="#about">About</a><button type="button" data-nav="work">Our Work</button><button type="button" data-action="team">Team</button><button type="button" data-action="settings">Settings</button></div>
+    <span class="pv-footer-note">AI Workforce dashboard · data from your backend</span>
+  </footer>
+</div>
+
+<div class="pv-drawer-backdrop hidden" id="pcDrawerBackdrop"></div>
+<aside class="pv-drawer hidden" id="pcDrawer" aria-live="polite">
+  <div class="pv-drawer-head"><div id="pcDrawerTitle"></div><button id="pcDrawerClose" type="button" aria-label="Close">✕</button></div>
+  <div class="pv-drawer-body" id="pcDrawerBody"></div>
+</aside>
+<datalist id="pcDeptList"></datalist>
+<div class="pv-toast hidden" id="pcToast" role="status"></div>
+<script src="/ghar-leads.js?v=1"></script>
+<script type="module" src="/ghar-leads-boot.js?v=1"></script>
+<script src="/it-company-mobile.js?v=1" defer></script>
+</body>
+</html>
