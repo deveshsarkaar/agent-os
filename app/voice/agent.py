@@ -145,7 +145,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         tts_kwargs["voice_name"] = tts_voice
     session = AgentSession(
         stt=deepgram.STT(model="nova-3", language="multi"),
-        llm=google.LLM(model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")),
+        llm=google.LLM(model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")),
         tts=google.TTS(**tts_kwargs),
         vad=silero.VAD.load(),
     )
