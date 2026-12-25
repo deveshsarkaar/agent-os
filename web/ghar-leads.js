@@ -281,7 +281,7 @@
   }
 
   /* ---------- Name-based voice assistant (SpeechRecognition + per-agent voice) ---------- */
-  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null};
+  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfRec:null,hfTimer:null,speaking:false};
   var PVV_DEVA={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','ॉ':'o','ॅ':'e','़':'','ऽ':''};
   function pvvToLatin(s){ s=String(s||''); var out=''; for(var i=0;i<s.length;i++){ var ch=s.charAt(i); var m=PVV_DEVA[ch]; out+=(m!==undefined?m:ch); } return out; }
   function pvvLatin(s){ return pvvToLatin(s).toLowerCase().replace(/[^a-z]/g,''); }
@@ -316,8 +316,10 @@
       if(!PVV.audioEl){ PVV.audioEl=new Audio(url); }
       else if(PVV.audioEl.src!==url){ PVV.audioEl.src=url; }
       try{ PVV.audioEl.currentTime=0; }catch(e){}
-      var p=PVV.audioEl.play(); if(p&&p.catch) p.catch(function(){ /* autoplay blocked — Replay button stays available */ });
-    }catch(e){}
+      PVV.speaking=true;
+      PVV.audioEl.onended=pvvHfAfterSpeech; PVV.audioEl.onerror=pvvHfAfterSpeech;
+      var p=PVV.audioEl.play(); if(p&&p.catch) p.catch(function(){ pvvHfAfterSpeech(); });
+    }catch(e){ pvvHfAfterSpeech(); }
   }
   function pvvReset(){
     PVV.finalText=''; PVV.interim=''; PVV.seq++; PVV.audioUrl='';
@@ -332,6 +334,7 @@
     var p=$('pvVoicePanel'), b=$('pvVoiceBackdrop'); if(p) p.classList.add('hidden'); if(b) b.classList.add('hidden');
     document.body.classList.remove('pvv-open');
     if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} }
+    PVV.speaking=false; if(PVV.handsfree) pvvHfAfterSpeech();
   }
   function pvvListen(lang){
     if(!PVV.SR) return;
@@ -361,6 +364,7 @@
     try{ rec.start(); }catch(e){ PVV.listening=false; pvvStatus('Voice start nahi ho payi. Neeche likh kar poochho.'); }
   }
   function pvvMic(){
+    pvvHfHold();
     if(PVV.listening){ pvvStop(); pvvStatus('Ruk gaya. Phir se mic tap karo.'); return; }
     if(!PVV.SR) return;
     pvvReset(); PVV.retryLang=false; PVV.error=''; pvvListen('hi-IN');
@@ -380,12 +384,13 @@
       if(mine!==PVV.seq) return;
       ans.innerHTML='<span class="pvv-who">'+esc(heardName)+'</span><span class="pvv-text">'+esc(data.answer||'No answer returned.')+'</span>';
       again.classList.remove('hidden');
+      if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(heardName); }catch(e){} }
       if(data.audio_base64){ PVV.audioUrl='data:'+(data.audio_mime||'audio/wav')+';base64,'+data.audio_base64; rep.classList.remove('hidden'); pvvPlay(PVV.audioUrl); }
-      else { pvvStatus(heardName+' sun raha hai · is jawab ka audio available nahi'); }
+      else { pvvStatus(heardName+' sun raha hai · is jawab ka audio available nahi'); pvvHfAfterSpeech(); }
     }catch(e){
       if(mine!==PVV.seq) return;
       ans.innerHTML='<span class="pvv-text pvv-err">'+esc(e.message||'Agent did not answer')+'</span>'; again.classList.remove('hidden');
-      pvvStatus('Jawab nahi mila — phir try karo ya neeche likho.');
+      pvvStatus('Jawab nahi mila — phir try karo ya neeche likho.'); pvvHfAfterSpeech();
     }
   }
   function pvvRoute(text){
@@ -394,6 +399,120 @@
     var hit=findAgentByName(q);
     if(!hit){ pvvStatus('Naam samajh nahi aaya. Pehle teammate ka naam bolo — jaise “Amit, aaj kitna kaam hua?”'); pvvHeard('“'+q+'”'); $('pvVoiceAgain').classList.remove('hidden'); return; }
     pvvAsk(hit.agent,q,hit.name);
+  }
+  /* ---------- hands-free "Alexa" mode: page khud sunta hai, naam bolo bas ---------- */
+  function pvvHfPaint(){
+    var b=$('pvHfBtn'); if(!b) return;
+    b.textContent = PVV.handsfree ? '🎙 सुन रही हूँ — नाम बोलिए' : '🎙 Naam bolkar poochho';
+    b.style.background = PVV.handsfree ? '#0f7a4a' : '#111827';
+    b.setAttribute('aria-pressed', PVV.handsfree ? 'true' : 'false');
+  }
+  function pvvHfToast(msg){ var b=$('pvHfBtn'); if(!b) return; b.textContent=msg; setTimeout(function(){ pvvHfPaint(); }, 4500); }
+  function pvvHfHold(){
+    clearTimeout(PVV.hfTimer);
+    try{ if(PVV.hfRec){ PVV.hfRec.onend=null; PVV.hfRec.onresult=null; PVV.hfRec.onerror=null; PVV.hfRec.stop(); } }catch(e){}
+    PVV.hfRec=null;
+  }
+  function pvvHfAfterSpeech(){
+    PVV.speaking=false;
+    if(PVV.handsfree){ clearTimeout(PVV.hfTimer); PVV.hfTimer=setTimeout(pvvHfListen, 420); }
+  }
+  function pvvHfStart(){
+    PVV.SR=PVV.SR||window.SpeechRecognition||window.webkitSpeechRecognition||null;
+    if(!PVV.SR){ pvvHfToast('Is browser me voice sunna supported nahi hai'); return; }
+    if(PVV.handsfree) return;
+    PVV.handsfree=true; pvvHfPaint(); pvvHfListen();
+  }
+  function pvvHfStop(){ PVV.handsfree=false; pvvHfHold(); pvvHfPaint(); }
+  function pvvHfListen(){
+    if(!PVV.handsfree || !PVV.SR || PVV.listening || PVV.speaking) return;
+    var rec; try{ rec=new PVV.SR(); }catch(e){ return; }
+    PVV.hfRec=rec; rec.lang='hi-IN'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=3;
+    var handled=false;
+    rec.onresult=function(ev){
+      if(rec!==PVV.hfRec || handled) return;
+      var fin=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal) fin+=r[0].transcript+' '; }
+      fin=fin.trim(); if(!fin) return;
+      pvvHfOnHeard(fin, function(){ handled=true; });
+    };
+    rec.onerror=function(ev){
+      if(rec!==PVV.hfRec) return;
+      var err=(ev&&ev.error)||'';
+      if(err==='not-allowed'||err==='service-not-allowed'){ PVV.handsfree=false; pvvHfPaint(); pvvHfToast('Mic allow karo — ek baar Allow, phir bina click'); }
+      else if(err==='language-not-supported'||err==='bad-grammar'){ try{ rec.lang='en-IN'; }catch(e){} }
+    };
+    rec.onend=function(){
+      if(rec!==PVV.hfRec) return;
+      PVV.hfRec=null;
+      if(PVV.handsfree && !PVV.listening && !PVV.speaking){ clearTimeout(PVV.hfTimer); PVV.hfTimer=setTimeout(pvvHfListen, 300); }
+    };
+    try{ rec.start(); }catch(e){ PVV.hfRec=null; if(PVV.handsfree) PVV.hfTimer=setTimeout(pvvHfListen, 900); }
+  }
+  function pvvMeetingCommand(text){
+    var raw=String(text||'');
+    var t=' '+pvvToLatin(raw).toLowerCase().replace(/[^a-z]+/g,' ')+' ';
+    var meet=/\b(meeting|meetng|miti?ng|meetin|mitin)\b/.test(t) || /(मीटिंग|मिटिंग)/.test(raw);
+    if(meet) return /\b(khatam|khatm|khatma|band|end|over|samapt|samaapt|wind|khallas)\b/.test(t) ? 'stop' : 'start';
+    if(/\b(sab|sabko|sablog|team|sabhi)\b/.test(t) && /\b(wapas|apni|jagah|jaga|jagha|seat|kaam|desk)\b/.test(t)) return 'stop';
+    return '';
+  }
+  function pvvQuestionFor(text, name){
+    var rest=String(text||'').replace(new RegExp(name,'ig'),' ').replace(/[\s,.;:!?।]+/g,' ').trim();
+    if(rest.length<3) return String(text||'').trim()+' aaj ka update do';
+    return String(text||'').trim();
+  }
+  function pvvHfOnHeard(text, mark){
+    var mode=pvvMeetingCommand(text);
+    if(mode){ mark(); pvvMeetingRun(mode); return; }
+    var hit=findAgentByName(text);
+    if(!hit) return;
+    mark();
+    pvvHfAsk(hit.agent, hit.name, text);
+  }
+  function pvvShowPanel(){
+    pvvEnsure();
+    PVV.SR=PVV.SR||window.SpeechRecognition||window.webkitSpeechRecognition||null;
+    var b=$('pvVoiceBackdrop'), p=$('pvVoicePanel'); if(b) b.classList.remove('hidden'); if(p) p.classList.remove('hidden');
+    document.body.classList.add('pvv-open');
+  }
+  function pvvMeetingRun(mode){
+    var on=(mode!=='stop');
+    pvvHfHold(); PVV.speaking=true;
+    pvvShowPanel();
+    var ans=$('pvVoiceAnswer'); var again=$('pvVoiceAgain'), rep=$('pvVoiceReplay');
+    if(rep) rep.classList.add('hidden'); if(again) again.classList.add('hidden');
+    if(window.PVHERO3D && window.PVHERO3D.meeting){ try{ window.PVHERO3D.meeting(on); }catch(e){} }
+    if(ans){ ans.classList.remove('hidden'); ans.innerHTML = on
+      ? '<span class="pvv-text">Sab log meeting table par aa gaye hain. Ab kisi ka bhi naam lo — ek-ek karke apna update denge.</span>'
+      : '<span class="pvv-text">Meeting khatam — sab apni-apni jagah wapas chale gaye.</span>'; }
+    pvvHeard('');
+    pvvStatus(on ? 'Meeting chal rahi hai — ek-ek naam bolo' : 'Meeting khatam');
+    PVV.speaking=false;
+    if(PVV.handsfree){ clearTimeout(PVV.hfTimer); PVV.hfTimer=setTimeout(pvvHfListen, 500); }
+  }
+  function pvvHfAsk(agent, name, text){
+    pvvHfHold(); PVV.speaking=true;
+    pvvShowPanel();
+    var ans=$('pvVoiceAnswer'); if(ans){ ans.innerHTML=''; }
+    var rep=$('pvVoiceReplay'), again=$('pvVoiceAgain'); if(rep) rep.classList.add('hidden'); if(again) again.classList.add('hidden');
+    pvvHeard('“'+text+'”');
+    if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(name); }catch(e){} }
+    pvvAsk(agent, pvvQuestionFor(text, name), name);
+  }
+  function pvvHfBoot(){
+    PVV.SR=PVV.SR||window.SpeechRecognition||window.webkitSpeechRecognition||null;
+    if($('pvHfBtn')) return;
+    var b=document.createElement('button');
+    b.id='pvHfBtn'; b.type='button'; b.setAttribute('aria-pressed','false');
+    b.style.cssText='position:fixed;right:14px;bottom:86px;z-index:9999;border:0;border-radius:999px;padding:11px 16px;background:#111827;color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.30);cursor:pointer;letter-spacing:.1px;max-width:70vw';
+    b.onclick=function(){ if(PVV.handsfree) pvvHfStop(); else pvvHfStart(); };
+    document.body.appendChild(b);
+    pvvHfPaint();
+    if(!PVV.SR) return;
+    try{ if(navigator.permissions && navigator.permissions.query){ navigator.permissions.query({name:'microphone'}).then(function(p){ if(p.state==='granted' && !PVV.handsfree) pvvHfStart(); }).catch(function(){}); } }catch(e){}
+    var kick=function(){ if(PVV.handsfree || PVV.listening || PVV.speaking) return; pvvHfStart(); };
+    window.addEventListener('pointerdown', kick, {passive:true});
+    window.addEventListener('keydown', kick, {passive:true});
   }
   function pvvEnsure(){
     if(PVV.panel) return PVV.panel;
@@ -570,5 +689,5 @@
     document.addEventListener('scroll',function(){ var n=$('pvTopNav'); if(n) n.classList.toggle('scrolled',window.scrollY>30); },{passive:true});
     wireSearch();
   }
-  document.addEventListener('DOMContentLoaded',function(){ wire(); boot().catch(function(e){ toast('Could not load dashboard data'); console.error(e); }); });
+  document.addEventListener('DOMContentLoaded',function(){ wire(); pvvHfBoot(); boot().catch(function(e){ toast('Could not load dashboard data'); console.error(e); }); });
 })();
