@@ -1420,6 +1420,7 @@ export function initHero3D(opts) {
     h.group.position.set(-1.08, 0, -0.98);
     h.group.rotation.y = 0.03;
     h.kind = "receptionist";
+    h.cfg = { female: true, jacket: "#121722", blouse: "#f4f1ea", skin: "#e8b48d", hair: "#1d1512", longHair: true, lip: "#b74859", seed: 2 };
     h.phase = 0.6;
     h.armL.rotation.x = -0.20; h.elbowL.rotation.x = -0.50;
     h.armR.rotation.x = -0.20; h.elbowR.rotation.x = -0.50;
@@ -1463,7 +1464,9 @@ export function initHero3D(opts) {
 
     const wz = z + 0.69;
     const chair = makeHeroChair(); chair.position.set(x, 0, wz); chair.rotation.y = Math.PI; scene.add(chair);
-    const rig = buildHuman(Object.assign({ seated: true, seed: i + 3, lanyard: true }, cfg || {}));
+    const rigCfg = Object.assign({ seated: true, seed: i + 3, lanyard: true }, cfg || {});
+    const rig = buildHuman(rigCfg);
+    rig.cfg = rigCfg;
     rig.group.position.set(x, 0, wz); rig.group.rotation.y = Math.PI; rig.group.scale.setScalar(0.96); scene.add(rig.group);
     registerRig(rig, "seated");
     rig.armL.rotation.x = -1.05; rig.armR.rotation.x = -0.96; rig.elbowL.rotation.x = -0.74; rig.elbowR.rotation.x = -0.82;
@@ -1486,6 +1489,7 @@ export function initHero3D(opts) {
   /* ---------- two standing colleagues talking ---------- */
   function makeStander(cfg, pos, yaw) {
     const rig = buildHuman(cfg); rig.group.position.copy(pos); rig.group.rotation.y = yaw; rig.group.scale.setScalar(0.98); scene.add(rig.group);
+    rig.cfg = cfg;
     registerRig(rig, "stander"); rig.homeYaw = yaw; rig.homePos = pos.clone(); rig.gestureUntil = 0; rig.nextGesture = performance.now() + Math.random() * 2500;
     return rig;
   }
@@ -1496,6 +1500,7 @@ export function initHero3D(opts) {
   /* ---------- walking staff ---------- */
   const walker = buildHuman({ female: false, shirt: "#2563eb", jacket: "#2563eb", pants: "#1c2435", hair: "#17120f", seed: 12, glasses: false });
   walker.group.scale.setScalar(0.97); scene.add(walker.group); registerRig(walker, "walker");
+  walker.cfg = { female: false, shirt: "#2563eb", jacket: "#2563eb", pants: "#1c2435", hair: "#17120f", seed: 12 };
   // tablet carried in front
   const carriedTablet = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.36), new THREE.MeshStandardMaterial({ color: "#131923", roughness: 0.3, metalness: 0.4 }));
   carriedTablet.position.set(0, 1.04, 0.23); carriedTablet.rotation.x = -0.35; walker.group.add(carriedTablet);
@@ -1732,6 +1737,79 @@ export function initHero3D(opts) {
     if (lookPitch != null) rig.headGroup.rotation.x += (lookPitch - rig.headGroup.rotation.x) * Math.min(1, dt * 3.0);
   }
 
+  /* ---------- meeting mode: "sab log meeting mein aao" -> sab ek table par ---------- */
+  let mtgOn = false, mtgMix = 0, mtgGroup = null;
+  const mtgClones = [];
+  const mtgSeats = (function () {
+    const xs = [-0.44, 0.08, 0.6, 1.12, 1.64];
+    const out = [];
+    xs.forEach(function (x) { out.push({ x: x, z: 0.22, yaw: 0 }); });
+    xs.forEach(function (x) { out.push({ x: x, z: 2.78, yaw: Math.PI }); });
+    out.push({ x: -1.63, z: 1.5, yaw: Math.PI / 2 });
+    out.push({ x: 2.83, z: 1.5, yaw: -Math.PI / 2 });
+    return out;
+  })();
+
+  function buildMeetingTable() {
+    if (mtgGroup) return;
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    const wood = new THREE.MeshStandardMaterial({ color: "#1c2638", roughness: 0.32, metalness: 0.45 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.09, 1.2), wood); top.position.set(0.6, 0.76, 1.5); top.castShadow = !isSmall; g.add(top);
+    const inlay = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.015, 1.06), new THREE.MeshStandardMaterial({ color: "#2a3a57", roughness: 0.28, metalness: 0.55 })); inlay.position.set(0.6, 0.812, 1.5); g.add(inlay);
+    const legM = new THREE.MeshStandardMaterial({ color: "#0e1320", roughness: 0.4, metalness: 0.6 });
+    [[-0.82, 1.02], [2.02, 1.02], [-0.82, 1.98], [2.02, 1.98]].forEach(function (p) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.12), legM); leg.position.set(p[0], 0.36, p[1]); leg.castShadow = !isSmall; g.add(leg);
+    });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.02, 0.05), new THREE.MeshBasicMaterial({ color: "#3e8dff", toneMapped: false })); strip.position.set(0.6, 0.035, 1.5); g.add(strip);
+    mtgSeats.forEach(function (s) { const c = makeHeroChair(); c.position.set(s.x, 0, s.z); c.rotation.y = s.yaw; g.add(c); });
+    mtgGroup = g;
+  }
+
+  function pvNormName(s) { return String(s || "").toLowerCase().replace(/[^a-z]/g, ""); }
+
+  function meetingTalk(name) {
+    if (!mtgOn) return;
+    const want = pvNormName(name);
+    mtgClones.forEach(function (r) { r.talkUntil = 0; });
+    if (!want) return;
+    mtgClones.forEach(function (r) {
+      const a = r.meetSrc && r.meetSrc.agent; if (!a) return;
+      const first = pvNormName(String(a.name || "").trim().split(/\s+/)[0]);
+      if (first && (first === want || want.indexOf(first) === 0 || first.indexOf(want) === 0)) r.talkUntil = performance.now() + 14000;
+    });
+  }
+
+  function meetingSet(on) {
+    if (on === mtgOn) return;
+    mtgOn = !!on;
+    if (mtgOn) {
+      buildMeetingTable();
+      mtgGroup.visible = true;
+      allRigs.forEach(function (r) { r.group.visible = false; if (r.sayEl) r.sayEl.style.display = "none"; });
+      if (!mtgClones.length) {
+        allRigs.forEach(function (src, i) {
+          const seat = mtgSeats[i % mtgSeats.length];
+          const cfg = Object.assign({}, src.cfg || {}, { seated: true, seed: i + 5 });
+          cfg.seated = true;
+          const rig = buildHuman(cfg);
+          rig.group.position.set(seat.x, 0, seat.z);
+          rig.group.rotation.y = seat.yaw;
+          rig.group.scale.setScalar(0.94);
+          scene.add(rig.group);
+          rig.meetSrc = src; rig.meetSeat = seat; rig.talkUntil = 0;
+          rig.agent = src.agent || null; rig.agentId = src.agentId || null;
+          registerRig(rig, "meeting");
+          mtgClones.push(rig);
+        });
+      }
+      mtgClones.forEach(function (r) { r.group.visible = true; });
+    } else {
+      if (mtgGroup) mtgGroup.visible = false;
+      mtgClones.forEach(function (r) { r.group.visible = false; });
+      allRigs.forEach(function (r) { r.group.visible = true; if (r.sayEl) r.sayEl.style.display = ""; });
+    }
+  }
+
   function resizeScene() {
     const w = canvas.clientWidth || heroEl.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || heroEl.clientHeight || window.innerHeight;
@@ -1756,7 +1834,8 @@ export function initHero3D(opts) {
 
     camera.position.x += (pointerX * 0.26 - camera.position.x) * Math.min(1, dt * 1.9);
     camera.position.y += ((baseCamY - pointerY * 0.11) - camera.position.y) * Math.min(1, dt * 1.9);
-    camera.lookAt(0.08 + pointerX * 0.07, 1.52, -1.2);
+    mtgMix += ((mtgOn ? 1 : 0) - mtgMix) * Math.min(1, dt * 2.2);
+    camera.lookAt(0.08 + pointerX * 0.07 + mtgMix * 0.52, 1.52 - mtgMix * 0.36, -1.2 + mtgMix * 2.5);
     camera.updateMatrixWorld();
 
     // receptionist: live greeting, waving, talking, cursor tracking
@@ -1863,6 +1942,36 @@ export function initHero3D(opts) {
       }
     }
 
+    // meeting table: sab log ek table par, naam lene par wahi bolta hai
+    if (mtgOn) {
+      mtgClones.forEach(function (r) {
+        r.agent = r.meetSrc.agent || null; r.agentId = r.meetSrc.agentId || null;
+        r.torso.position.y = r.baseTorsoY + Math.sin(t * 1.4 + r.phase) * 0.006;
+        r.torso.scale.y = 1 + Math.sin(t * 1.4 + r.phase) * 0.008;
+        const talking = now < (r.talkUntil || 0);
+        if (talking) {
+          r.armR.rotation.x = -0.95 + Math.sin(t * 6.2 + r.phase) * 0.30;
+          r.armR.rotation.z = 0.30 + Math.sin(t * 4.4 + r.phase) * 0.14;
+          r.elbowR.rotation.x = -0.62 + Math.sin(t * 5.1 + r.phase) * 0.22;
+          r.armL.rotation.x = -0.55 + Math.sin(t * 2.1 + r.phase) * 0.08;
+          r.elbowL.rotation.x = -0.80;
+          r.group.position.y = Math.abs(Math.sin(t * 4)) * 0.015;
+          updateFace(r, now, t, dt, Math.sin(t * 2.6) * 0.08, 0.03 + Math.sin(t * 2.5) * 0.04);
+        } else {
+          r.armL.rotation.x += (-0.52 - r.armL.rotation.x) * Math.min(1, dt * 5);
+          r.armR.rotation.x += (-0.52 - r.armR.rotation.x) * Math.min(1, dt * 5);
+          r.elbowL.rotation.x += (-0.78 - r.elbowL.rotation.x) * Math.min(1, dt * 5);
+          r.elbowR.rotation.x += (-0.78 - r.elbowR.rotation.x) * Math.min(1, dt * 5);
+          r.armL.rotation.z += (0.05 - r.armL.rotation.z) * Math.min(1, dt * 5);
+          r.armR.rotation.z += (-0.05 - r.armR.rotation.z) * Math.min(1, dt * 5);
+          r.group.position.y *= 0.8;
+          updateFace(r, now, t, dt, Math.sin(t * 0.5 + r.phase) * 0.16, 0.02);
+        }
+      });
+    } else if (mtgClones.length) {
+      mtgClones.forEach(function (r) { r.talkUntil = 0; });
+    }
+
     // click bump feel
     allRigs.forEach(function (r) {
       if (now < (r.bumpUntil || 0)) { const p = Math.max(0, (r.bumpUntil - now) / 520); r.group.scale.setScalar(r.baseScale * (1 + Math.sin(p * Math.PI) * 0.04)); }
@@ -1886,6 +1995,8 @@ export function initHero3D(opts) {
     sync: sync,
     resize: resizeScene,
     say: function () { runGreeting(true); },
+    meeting: function (on) { meetingSet(on !== false); },
+    talk: function (name) { meetingTalk(name); },
     dispose: function () {
       cancelAnimationFrame(raf); clearInterval(greetingTimer);
       convTimers.forEach(clearTimeout);
