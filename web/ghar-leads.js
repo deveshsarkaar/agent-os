@@ -554,7 +554,7 @@
     document.body.classList.add('pvv-open');
     if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho'); }
   }
-  function openAssistant(){ closeDrawer(); openVoicePanel(); }
+  function openAssistant(){ closeDrawer(); }
   function openService(key){
     var s=SERVICES[key]; if(!s) return;
     openDrawer('<div><h3>'+esc(s.title)+'</h3><p>Ghar Leads · Real Estate</p></div>','<div class="pv-tagrow"><span class="pv-tag">'+esc(s.tag)+'</span><span class="pv-tag grey">Service</span></div><p style="margin-top:14px">'+esc(s.desc)+'</p><h4>Talk to our team</h4><p class="pv-form-note">Property ke baare me meeting book karo ya AI assistant se poochho.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvServiceBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvServiceTalk">Talk to AI Assistant</button></div>');
@@ -689,5 +689,5 @@
     document.addEventListener('scroll',function(){ var n=$('pvTopNav'); if(n) n.classList.toggle('scrolled',window.scrollY>30); },{passive:true});
     wireSearch();
   }
-  document.addEventListener('DOMContentLoaded',function(){ wire(); pvvHfBoot(); boot().catch(function(e){ toast('Could not load dashboard data'); console.error(e); }); });
+  document.addEventListener('DOMContentLoaded',function(){ wire(); boot().catch(function(e){ toast('Could not load dashboard data'); console.error(e); }); });
 })();
