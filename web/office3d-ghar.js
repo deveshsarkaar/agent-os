@@ -1579,29 +1579,12 @@ export function initHero3D(opts) {
       if (r.screenMat) { r.screenMat.color.setHex(r.working ? 0xffffff : 0xc9d7f2); if (r.monitorGlow) r.monitorGlow.intensity = r.working ? 1.65 : 0.95; }
     });
 
-    if (receptionist.agent && !namedGreeted) {
-      namedGreeted = true;
-      setTimeout(function () { if (!document.hidden) runGreeting(false); }, 900);
-    }
   }
 
   function speakText(text, rig, force) {
     const clean = String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     const dur = Math.min(9000, 1200 + clean.length * 52);
     if (rig) rig.talkUntil = performance.now() + dur;
-    if (!(force || userInteracted)) return;
-    if (!("speechSynthesis" in window)) return;
-    try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = "en-IN"; u.rate = 0.95; u.pitch = 1.08;
-      const voices = synth.getVoices ? synth.getVoices() : [];
-      const voice = voices.find(function (v) { return /en-IN/i.test(v.lang) && /female|google|priya|heera|neerja/i.test(v.name); }) || voices.find(function (v) { return /en-IN/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang); });
-      if (voice) u.voice = voice;
-      u.onend = function () { if (rig) rig.talkUntil = Math.min(rig.talkUntil || 0, performance.now() + 120); };
-      synth.speak(u);
-    } catch (e) {}
   }
 
   function greetingLine() {
@@ -1622,8 +1605,6 @@ export function initHero3D(opts) {
     if (opts.onSay) opts.onSay(l.title, l.body);
     speakText(l.title + ". " + l.body, receptionist, !!force);
   }
-  greetingTimer = setInterval(function () { if (!document.hidden) runGreeting(false); }, 7800);
-  setTimeout(function () { if (!greeted && !document.hidden) runGreeting(false); }, 1700);
 
   /* ---------- colleague conversation ---------- */
   function convScript() {
@@ -1687,7 +1668,7 @@ export function initHero3D(opts) {
   }
 
   heroEl.addEventListener("pointerdown", function () {
-    if (!userInteracted) { userInteracted = true; if (!greeted) greeted = true; runGreeting(true); }
+    if (!userInteracted) { userInteracted = true; greeted = true; }
   }, true);
 
   canvas.addEventListener("pointermove", function (ev) {
@@ -1777,6 +1758,25 @@ export function initHero3D(opts) {
       const first = pvNormName(String(a.name || "").trim().split(/\s+/)[0]);
       if (first && (first === want || want.indexOf(first) === 0 || first.indexOf(want) === 0)) r.talkUntil = performance.now() + 14000;
     });
+  }
+
+  function namedSpeak(name, ms) {
+    const want = pvNormName(name);
+    if (!want) return false;
+    const pool = mtgOn ? mtgClones : allRigs;
+    let hit = null;
+    for (let i = 0; i < pool.length && !hit; i++) {
+      const r = pool[i]; const a = (r.meetSrc && r.meetSrc.agent) || r.agent;
+      if (!a) continue;
+      const first = pvNormName(String(a.name || "").trim().split(/\s+/)[0]);
+      const full = pvNormName(a.name || "");
+      if (first && (first === want || want.indexOf(first) === 0 || first.indexOf(want) === 0 || (full && full.indexOf(want) === 0))) hit = r;
+    }
+    if (!hit) return false;
+    const dur = Math.max(1200, Number(ms) || 3500);
+    hit.talkUntil = performance.now() + dur;
+    hit.bumpUntil = performance.now() + 520;
+    return true;
   }
 
   function meetingSet(on) {
@@ -1996,7 +1996,8 @@ export function initHero3D(opts) {
     resize: resizeScene,
     say: function () { runGreeting(true); },
     meeting: function (on) { meetingSet(on !== false); },
-    talk: function (name) { meetingTalk(name); },
+    talk: function (name, ms) { if (mtgOn) meetingTalk(name); else namedSpeak(name, ms); },
+    speak: function (name, ms) { return namedSpeak(name, ms); },
     dispose: function () {
       cancelAnimationFrame(raf); clearInterval(greetingTimer);
       convTimers.forEach(clearTimeout);
