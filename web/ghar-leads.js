@@ -44,13 +44,37 @@
     if(raw[name]) return '<svg viewBox="0 0 24 24">'+raw[name]+'</svg>';
     return '<svg viewBox="0 0 24 24"><path d="'+(p[name]||p.users)+'"/></svg>';
   }
-  async function getJSON(url){ var r=await fetch(url,{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+  var PACK_SLUG='real_estate', PACK_INFO=null;
+  try{ var _pk=new URLSearchParams(location.search).get('pack'); if(_pk && /^[a-z0-9_]{1,48}$/.test(_pk)) PACK_SLUG=_pk; }catch(e){}
+  function packUrl(u){
+    if(PACK_SLUG==='real_estate') return u;
+    var pre=['/api/bootstrap','/api/kpis','/api/agents','/api/company/workforce','/api/industry-demo','/api/reports','/api/overview','/api/events','/api/runs'];
+    for(var i=0;i<pre.length;i++){ if(u.indexOf(pre[i])===0) return u + (u.indexOf('?')>=0?'&':'?') + 'pack=' + encodeURIComponent(PACK_SLUG); }
+    return u;
+  }
+  function packName(){ if(PACK_INFO && PACK_INFO.name) return String(PACK_INFO.name); return PACK_SLUG.replace(/_/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
+  function packSummary(){ return (PACK_INFO && PACK_INFO.summary) ? String(PACK_INFO.summary) : ''; }
+  function applyPackBranding(){
+    if(PACK_SLUG==='real_estate') return;
+    var name=packName(), sum=packSummary();
+    var wb=document.querySelector('.gl-word b'); if(wb) wb.textContent=name;
+    var we=document.querySelector('.gl-word em'); if(we) we.textContent='AI Team';
+    document.title=name+' \u00b7 Powered by AI Workforce';
+    var h1=document.querySelector('.pv-hero-copy h1'); if(h1) h1.innerHTML='Apna office.<br/>Powered by <span>'+esc(name)+'</span>';
+    var hp=document.querySelector('.pv-hero-copy p'); if(hp) hp.textContent=sum||('Live AI team for '+name);
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false), n, list=[];
+    while((n=w.nextNode())){ list.push(n); }
+    list.forEach(function(t){ var v=t.nodeValue; if(!v) return; if(v.indexOf('Ghar Leads')>=0){ t.nodeValue=v.split('Ghar Leads').join(name); } if(v.indexOf('Har property, sahi grahak tak')>=0){ t.nodeValue=v.split('Har property, sahi grahak tak').join(sum||name); } });
+    var md=document.querySelector('meta[name="description"]'); if(!md){ md=document.createElement('meta'); md.setAttribute('name','description'); document.head.appendChild(md); } md.setAttribute('content',sum||name);
+  }
+  async function getJSON(url){ var r=await fetch(packUrl(url),{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
   function mergeCompany(c){
     c=c||{}; var out=Object.assign({},FALLBACK_COMPANY);
     Object.keys(c).forEach(function(k){ if(c[k]!==null && c[k]!==undefined && c[k]!=='') out[k]=c[k]; });
     return out;
   }
   function applyCompany(){
+    if(PACK_SLUG!=='real_estate'){ applyPackBranding(); return; }
     var c=S.company; document.title=(c.brand_name||'Ghar Leads')+' · AI Workforce';
     var logoSpan=document.querySelector('.gl-word em'); if(logoSpan) logoSpan.textContent=(c.industry_label||'Real Estate')+' · AI Team';
   }
@@ -202,12 +226,20 @@
     if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
   }
   async function boot(){
+    var packDemo=null;
+    if(PACK_SLUG!=='real_estate'){
+      try{ var _dr=await fetch(packUrl('/api/industry-demo'),{headers:{'Accept':'application/json'}}); if(_dr.ok){ packDemo=await _dr.json(); } }catch(e){}
+      try{ var _ind=await getJSON('/api/industries'); var _arr=Array.isArray(_ind)?_ind:((_ind&&_ind.industries)||[]); _arr.forEach(function(x){ if(x.slug===PACK_SLUG) PACK_INFO=x; }); }catch(e){}
+    }
     var results=await Promise.allSettled([getJSON('/api/bootstrap'),getJSON('/api/kpis'),getJSON('/api/health'),getJSON('/api/company/workforce?limit=200')]);
     if(results[0].status==='fulfilled'){ var b=results[0].value; S.agents=b.agents||[]; S.pending=b.pending||[]; if(b.company) S.company=mergeCompany(b.company); if(Array.isArray(b.departments)) S.departments=b.departments; }
     if(results[1].status==='fulfilled') S.kpis=results[1].value||{};
     if(results[3].status==='fulfilled') S.workforce=results[3].value;
     if(results[2].status==='fulfilled' && results[3].status==='fulfilled') setLive('Live · connected',true);
     else setLive('Live · overview mode',true);
+    if(packDemo){ if(packDemo.company) S.company=mergeCompany(packDemo.company); if(Array.isArray(packDemo.departments)) S.departments=packDemo.departments; if(Array.isArray(packDemo.agents)) S.agents=packDemo.agents; if(packDemo.kpis) S.kpis=packDemo.kpis; if(packDemo.workforce) S.workforce=packDemo.workforce; }
+    if(PACK_SLUG!=='real_estate'){ if(!S.company || !S.company.brand_name || S.company.brand_name==='Ghar Leads'){ S.company=Object.assign({},S.company,{brand_name:packName(),name:packName(),industry_label:packName(),tagline:packSummary()}); } }
+    applyPackBranding();
     await loadOverview(30);
     if(!S.overview) renderAll();
     if(S.polling) clearInterval(S.polling);
