@@ -1,4 +1,4 @@
-/* Ghar Leads — real estate AI office, live backend states only */
+/* Ghar Leads â real estate AI office, live backend states only */
 (function(){
   'use strict';
   var DEPT_SPECS = [
@@ -10,13 +10,13 @@
     {key:'content', name:'Content Team', short:'Content', cls:'red', icon:'video', defaultTask:'Create property highlights and area guides for social.'}
   ];
   var SERVICES = {
-    capture:{title:'Lead Capture', desc:'Every enquiry from your website, WhatsApp and portals lands in one place with name, phone, budget and message — nothing is typed twice.', tag:'Website · WhatsApp · Portals'},
-    qualify:{title:'Lead Qualification', desc:'AI callers confirm budget, preferred area, BHK and timeline, then score each lead as hot, warm or cold before a human spends time on it.', tag:'Budget · Area · BHK'},
-    match:{title:'Property Matching', desc:'Each qualified lead is matched against listed properties by budget, area, BHK and intent, with a match score you can see.', tag:'Buy · Rent · Investment'},
-    visits:{title:'Site Visits', desc:'Visit booking and reminders: the team proposes slots, confirms them and records who is visiting which property and when.', tag:'Scheduling · Reminders'},
-    followup:{title:'Follow-ups', desc:'After a visit the follow-up team checks interest, answers questions and brings the lead back to a decision.', tag:'Calls · WhatsApp'},
+    capture:{title:'Lead Capture', desc:'Every enquiry from your website, WhatsApp and portals lands in one place with name, phone, budget and message â nothing is typed twice.', tag:'Website Â· WhatsApp Â· Portals'},
+    qualify:{title:'Lead Qualification', desc:'AI callers confirm budget, preferred area, BHK and timeline, then score each lead as hot, warm or cold before a human spends time on it.', tag:'Budget Â· Area Â· BHK'},
+    match:{title:'Property Matching', desc:'Each qualified lead is matched against listed properties by budget, area, BHK and intent, with a match score you can see.', tag:'Buy Â· Rent Â· Investment'},
+    visits:{title:'Site Visits', desc:'Visit booking and reminders: the team proposes slots, confirms them and records who is visiting which property and when.', tag:'Scheduling Â· Reminders'},
+    followup:{title:'Follow-ups', desc:'After a visit the follow-up team checks interest, answers questions and brings the lead back to a decision.', tag:'Calls Â· WhatsApp'},
     reports:{title:'Reports', desc:'Live pipeline numbers from the backend: new leads, first-reply time, visits booked and cost per lead.', tag:'Live pipeline data'},
-    outreach:{title:'Outreach', desc:'New listings and price drops go out to matching buyers in a personal message, not a broadcast blast.', tag:'Listings · Price drops'}
+    outreach:{title:'Outreach', desc:'New listings and price drops go out to matching buyers in a personal message, not a broadcast blast.', tag:'Listings Â· Price drops'}
   };
   var OUR_TEAMS = [
     {name:'Leads Team', icon:'users', service:'capture'},
@@ -36,7 +36,7 @@
   function colorFor(seed){ var cols=['#2563eb','#0ea5e9','#7c3aed','#f97316','#059669','#db2777','#4f46e5','#0891b2']; var n=0; for(var i=0;i<String(seed).length;i++) n=(n*31+String(seed).charCodeAt(i))%9973; return cols[n%cols.length]; }
   function num(v){ return typeof v === 'number' && isFinite(v) ? v : null; }
   function pct(v){ var n=num(v); if(n===null) return ''; return (n>0?'+':'') + (Math.round(n*10)/10) + '%'; }
-  function inr(v, currency){ var n=num(v); if(n===null) return '—'; var cur=(currency||'INR').toUpperCase(); var sym=cur==='INR'?'₹':cur==='USD'?'$':cur==='GBP'?'£':'€'; if(cur==='INR'){ if(Math.abs(n)>=10000000) return sym+(n/10000000).toFixed(1).replace(/\.0$/,'')+'Cr'; if(Math.abs(n)>=100000) return sym+(n/100000).toFixed(1).replace(/\.0$/,'')+'L'; if(Math.abs(n)>=1000) return sym+(n/1000).toFixed(1).replace(/\.0$/,'')+'K'; return sym+Math.round(n).toLocaleString('en-IN'); } return sym+(Math.round(n*100)/100).toLocaleString('en-US'); }
+  function inr(v, currency){ var n=num(v); if(n===null) return 'â'; var cur=(currency||'INR').toUpperCase(); var sym=cur==='INR'?'â¹':cur==='USD'?'$':cur==='GBP'?'Â£':'â¬'; if(cur==='INR'){ if(Math.abs(n)>=10000000) return sym+(n/10000000).toFixed(1).replace(/\.0$/,'')+'Cr'; if(Math.abs(n)>=100000) return sym+(n/100000).toFixed(1).replace(/\.0$/,'')+'L'; if(Math.abs(n)>=1000) return sym+(n/1000).toFixed(1).replace(/\.0$/,'')+'K'; return sym+Math.round(n).toLocaleString('en-IN'); } return sym+(Math.round(n*100)/100).toLocaleString('en-US'); }
   function ago(v, createdAt){ if(num(v)!==null){ var m=num(v); if(m<1) return 'just now'; if(m<60) return m+' min ago'; if(m<1440) return Math.round(m/60)+' hr ago'; return Math.round(m/1440)+' d ago'; } if(!createdAt) return ''; var d=new Date(createdAt); if(isNaN(d.getTime())) return ''; var diff=Math.max(0,Math.round((Date.now()-d.getTime())/60000)); return ago(diff); }
   function icon(name){
     var p={phone:'M5 4h4l2 5-2.5 1.5a14 14 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z', send:'M21 3 3 10l7 3 3 7zM10 13l11-10', chart:'M4 20V10M10 20V4M16 20v-7M22 20H2', users:'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 12a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M13.5 20a5 5 0 0 1 8-4', video:'M3 6h12v12H3zM15 10l6-3v10l-6-3z', code:'M8 6 3 12l5 6M16 6l5 6-5 6M13 4l-2 16', db:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'};
@@ -51,8 +51,8 @@
     return out;
   }
   function applyCompany(){
-    var c=S.company; document.title=(c.brand_name||'Ghar Leads')+' · AI Workforce';
-    var logoSpan=document.querySelector('.gl-word em'); if(logoSpan) logoSpan.textContent=(c.industry_label||'Real Estate')+' · AI Team';
+    var c=S.company; document.title=(c.brand_name||'Ghar Leads')+' Â· AI Workforce';
+    var logoSpan=document.querySelector('.gl-word em'); if(logoSpan) logoSpan.textContent=(c.industry_label||'Real Estate')+' Â· AI Team';
   }
   function workforceEmployees(){
     if(S.workforce && Array.isArray(S.workforce.employees) && S.workforce.employees.length) return S.workforce.employees;
@@ -113,10 +113,10 @@
     var el=$('pvSpotlight'); if(!el) return;
     var recs=deptRecords(); var total=0, workingTotal=0, onlineTotal=0;
     recs.forEach(function(d){ total+=d.count; workingTotal+=d.working; onlineTotal+=(d.online||0); });
-    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists · '+onlineTotal+' online · '+(workingTotal>0?workingTotal+' working now':'none working right now')+' · live from backend';
-    var ta=$('pvTotalAgents'); if(ta) ta.textContent=total>0?total:'—';
-    var wf=$('pvWorkingNow'); if(wf) wf.textContent=S.workforce?workingTotal:'—';
-    var fw=$('pvFloorWorking'); if(fw) fw.textContent=S.workforce ? onlineTotal+' online' : '—';
+    var note=$('pvSpotlightNote'); if(note) note.textContent=total+' specialists Â· '+onlineTotal+' online Â· '+(workingTotal>0?workingTotal+' working now':'none working right now')+' Â· live from backend';
+    var ta=$('pvTotalAgents'); if(ta) ta.textContent=total>0?total:'â';
+    var wf=$('pvWorkingNow'); if(wf) wf.textContent=S.workforce?workingTotal:'â';
+    var fw=$('pvFloorWorking'); if(fw) fw.textContent=S.workforce ? onlineTotal+' online' : 'â';
     el.innerHTML=recs.map(function(d){
       var list=agentsFor(d.key); var ordered=list.slice().sort(function(a,b){ return (isWorking(b)?1:0)-(isWorking(a)?1:0); });
       var shown=ordered.slice(0,3); var task=ordered[0]&&ordered[0].current_task||'';
@@ -150,7 +150,7 @@
     var b=(S.overview && S.overview.business) || {}; var revenue=num(b.revenue_amount), leads=num(b.leads_total);
     var badge=$('pcBizBadge'); if(badge) badge.textContent = revenue===null ? 'No won deals yet' : 'DB-verified';
     if(leads===null && num(S.kpis.leads_today)!==null) leads=num(S.kpis.leads_today);
-    var rv=$('pcRevenue'), ld=$('pcLeads'); if(rv) rv.textContent=inr(revenue,b.revenue_currency); if(ld) ld.textContent=leads===null?'—':leads.toLocaleString('en-IN');
+    var rv=$('pcRevenue'), ld=$('pcLeads'); if(rv) rv.textContent=inr(revenue,b.revenue_currency); if(ld) ld.textContent=leads===null?'â':leads.toLocaleString('en-IN');
     var rt=$('pcRevenueTrend'), lt=$('pcLeadsTrend');
     if(rt){ rt.textContent=pct(b.revenue_growth_pct); rt.classList.toggle('neg', num(b.revenue_growth_pct)!==null && b.revenue_growth_pct<0); }
     if(lt){ lt.textContent=pct(b.leads_growth_pct); lt.classList.toggle('neg', num(b.leads_growth_pct)!==null && b.leads_growth_pct<0); }
@@ -166,12 +166,12 @@
   }
   function moduleFor(kind,title,dept){
     var t=String(kind||title||'').toLowerCase();
-    if(t.indexOf('lead')>=0) return ['lead','👤','lead_research'];
-    if(t.indexOf('outreach')>=0||t.indexOf('campaign')>=0) return ['outreach','✉','outreach'];
-    if(t.indexOf('sales')>=0||t.indexOf('deal')>=0||t.indexOf('won')>=0) return ['sales','📈','sales'];
-    if(t.indexOf('call')>=0) return ['calling','☎','calling'];
-    if(t.indexOf('content')>=0||t.indexOf('post')>=0||t.indexOf('reel')>=0) return ['content','▶','content'];
-    return ['', '•', dept||'general'];
+    if(t.indexOf('lead')>=0) return ['lead','ð¤','lead_research'];
+    if(t.indexOf('outreach')>=0||t.indexOf('campaign')>=0) return ['outreach','â','outreach'];
+    if(t.indexOf('sales')>=0||t.indexOf('deal')>=0||t.indexOf('won')>=0) return ['sales','ð','sales'];
+    if(t.indexOf('call')>=0) return ['calling','â','calling'];
+    if(t.indexOf('content')>=0||t.indexOf('post')>=0||t.indexOf('reel')>=0) return ['content','â¶','content'];
+    return ['', 'â¢', dept||'general'];
   }
   function renderActivity(){
     var list=(S.overview && S.overview.recent_activity) || []; var el=$('pcActivityList'); if(!el) return;
@@ -198,7 +198,7 @@
     var results=await Promise.allSettled([getJSON('/api/company/workforce?limit=200'), getJSON('/api/company/overview?days='+S.days)]);
     if(results[0].status==='fulfilled'){ S.workforce=results[0].value; S.departments=(S.workforce.departments||S.departments); }
     if(results[1].status==='fulfilled'){ S.overview=results[1].value; if(S.overview.company) S.company=mergeCompany(S.overview.company); }
-    if(results[0].status==='rejected' && !silent){ setLive('Live workforce API deploying',false); } else if(results[1].status==='fulfilled'){ setLive('Live · connected',true); }
+    if(results[0].status==='rejected' && !silent){ setLive('Live workforce API deploying',false); } else if(results[1].status==='fulfilled'){ setLive('Live Â· connected',true); }
     if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
   }
   async function boot(){
@@ -206,8 +206,8 @@
     if(results[0].status==='fulfilled'){ var b=results[0].value; S.agents=b.agents||[]; S.pending=b.pending||[]; if(b.company) S.company=mergeCompany(b.company); if(Array.isArray(b.departments)) S.departments=b.departments; }
     if(results[1].status==='fulfilled') S.kpis=results[1].value||{};
     if(results[3].status==='fulfilled') S.workforce=results[3].value;
-    if(results[2].status==='fulfilled' && results[3].status==='fulfilled') setLive('Live · connected',true);
-    else setLive('Live · overview mode',true);
+    if(results[2].status==='fulfilled' && results[3].status==='fulfilled') setLive('Live Â· connected',true);
+    else setLive('Live Â· overview mode',true);
     await loadOverview(30);
     if(!S.overview) renderAll();
     if(S.polling) clearInterval(S.polling);
@@ -222,7 +222,7 @@
   /* ---------- Voice helpers: per-agent gender + voice ---------- */
   function pvvErr(d){ if(!d) return ''; if(typeof d==='string') return d; if(Array.isArray(d)) return d.map(function(x){ return (x&&(x.msg||x.message))||''; }).filter(Boolean).join(' '); return d.message||''; }
   function voiceMeta(a){ var g=String(a&&a.gender||'').trim().toLowerCase(); if(g!=='male'&&g!=='female') g=''; return {gender:g,voice:String(a&&a.voice||'').trim()}; }
-  function voiceLabel(a){ var m=voiceMeta(a); if(!m.gender) return 'Voice loading…'; return (m.gender==='male'?'Male voice':'Female voice')+(m.voice?' · '+m.voice:''); }
+  function voiceLabel(a){ var m=voiceMeta(a); if(!m.gender) return 'Voice loadingâ¦'; return (m.gender==='male'?'Male voice':'Female voice')+(m.voice?' Â· '+m.voice:''); }
   function storeAgentVoice(id,g,v){
     function patch(list){ if(!Array.isArray(list)) return; list.forEach(function(e){ if(e&&String(e.id)===String(id)){ if(g) e.gender=g; if(v) e.voice=v; } }); }
     patch(S.agents); patch(S.workforce&&S.workforce.employees);
@@ -230,7 +230,7 @@
   function pvvPaintDrawer(agent,profile){
     var chip=$('pcVoiceChip'); if(!chip) return;
     var g=String((profile&&profile.gender)||agent.gender||'').trim().toLowerCase(); var v=String((profile&&profile.voice)||agent.voice||'').trim();
-    chip.textContent=(profile&&profile.label)?profile.label+(v?' · '+v:''):voiceLabel({gender:g,voice:v});
+    chip.textContent=(profile&&profile.label)?profile.label+(v?' Â· '+v:''):voiceLabel({gender:g,voice:v});
     var box=$('pcVoiceChoose');
     if(box){ box.querySelectorAll('[data-vg]').forEach(function(b){ var on=b.getAttribute('data-vg')===g; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
   }
@@ -238,15 +238,17 @@
     if(!agent) return; var id=agentIdNum(agent); var color=colorFor(agent.department+agent.name);
     var skills=(agent.skills||[]).map(function(s){ return '<span class="pv-tag">'+esc(String(s).trim())+'</span>'; }).join('');
     var tools=(agent.tools||[]).map(function(t){ return '<span class="pv-tag grey">'+esc(t)+'</span>'; }).join('');
-    var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(deptLabel(agent.department))+'</p></div></div>'
+    var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' Â· '+esc(deptLabel(agent.department))+'</p></div></div>'
       +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
+      +'<button class="pv-btn pv-talk-agent" type="button" id="pcTalkAgent"><svg class="pvt-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>Talk to '+esc(pvvFirstName(agent)||agent.name)+'</button>'
       +'<h4>Skills</h4><div class="pv-tagrow">'+(skills||'<span class="pv-tag grey">General assistant</span>')+'</div>'
       +'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>'
       +'<h4>Ask this agent</h4>'
-      +'<div class="pv-voice-row"><div class="pv-voice-info"><span class="pv-voice-lab">आवाज़</span><span class="pv-voice-chip" id="pcVoiceChip">'+esc(voiceLabel(agent))+'</span></div>'
-      +'<div class="pv-voice-choose" id="pcVoiceChoose" role="group" aria-label="आवाज़ — voice gender"><button type="button" data-vg="male" aria-pressed="false">Male</button><button type="button" data-vg="female" aria-pressed="false">Female</button></div></div>'
+      +'<div class="pv-voice-row"><div class="pv-voice-info"><span class="pv-voice-lab">à¤à¤µà¤¾à¤à¤¼</span><span class="pv-voice-chip" id="pcVoiceChip">'+esc(voiceLabel(agent))+'</span></div>'
+      +'<div class="pv-voice-choose" id="pcVoiceChoose" role="group" aria-label="à¤à¤µà¤¾à¤à¤¼ â voice gender"><button type="button" data-vg="male" aria-pressed="false">Male</button><button type="button" data-vg="female" aria-pressed="false">Female</button></div></div>'
       +'<form class="pv-ask" id="pcAskForm"><input id="pcAskInput" placeholder="Ask in Hindi or English..." autocomplete="off"/><button class="pv-btn" type="submit">Ask</button></form><div id="pcAskOut"></div>';
     openDrawer('<div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+'</p></div>',html);
+    var talkAgent=$('pcTalkAgent'); if(talkAgent) talkAgent.onclick=function(){ openAssistant(pvvFirstName(agent)||''); };
     pvvPaintDrawer(agent,null);
     if(id){ getJSON('/api/agents/'+id+'/voice-profile').then(function(p){ if(p){ storeAgentVoice(id,p.gender,p.voice); pvvPaintDrawer(agent,p); } }).catch(function(){}); }
     var choose=$('pcVoiceChoose');
@@ -259,20 +261,20 @@
         var data=await res.json().catch(function(){return {};});
         if(!res.ok) throw new Error(pvvErr(data.detail)||('HTTP '+res.status));
         var ng=data.gender||g, nv=data.voice||''; storeAgentVoice(id,ng,nv); pvvPaintDrawer(agent,data);
-        toast('आवाज़ set: '+(ng==='male'?'Male':'Female')+(nv?' · '+nv:''));
+        toast('à¤à¤µà¤¾à¤à¤¼ set: '+(ng==='male'?'Male':'Female')+(nv?' Â· '+nv:''));
       }catch(e){ toast('Voice change nahi hua: '+(e.message||'try again')); }
       choose.classList.remove('busy'); choose.querySelectorAll('[data-vg]').forEach(function(x){ x.disabled=false; });
     });
     var f=$('pcAskForm'); if(f) f.addEventListener('submit', async function(ev){
       ev.preventDefault(); var text=($('pcAskInput').value||'').trim(); if(!text) return; if(!id){ $('pcAskOut').innerHTML='<div class="pv-result err">This agent has no saved id yet.</div>'; return; }
-      $('pcAskOut').innerHTML='<div class="pv-answer">Soch rahi hoon…</div>';
+      $('pcAskOut').innerHTML='<div class="pv-answer">Soch rahi hoonâ¦</div>';
       try{
         var res=await fetch('/api/agents/'+id+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,language:''})});
         var data=await res.json(); if(!res.ok) throw new Error(pvvErr(data.detail)||('HTTP '+res.status));
         var out=$('pcAskOut'); out.innerHTML='<div class="pv-answer">'+esc(data.answer||'No answer returned.')+'</div>';
         if(data.audio_base64){
           var url='data:'+(data.audio_mime||'audio/wav')+';base64,'+data.audio_base64;
-          out.innerHTML+='<button type="button" class="pv-replay" id="pcAskReplay">▶ Replay answer</button>';
+          out.innerHTML+='<button type="button" class="pv-replay" id="pcAskReplay">â¶ Replay answer</button>';
           var au=new Audio(url); var pr=au.play(); if(pr&&pr.catch) pr.catch(function(){});
           var rb=$('pcAskReplay'); if(rb) rb.onclick=function(){ try{ au.currentTime=0; au.play().catch(function(){}); }catch(e){} };
         }
@@ -282,7 +284,7 @@
 
   /* ---------- Name-based voice assistant (SpeechRecognition + per-agent voice) ---------- */
   var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfRec:null,hfTimer:null,speaking:false};
-  var PVV_DEVA={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','ॉ':'o','ॅ':'e','़':'','ऽ':''};
+  var PVV_DEVA={'à¤':'a','à¤':'aa','à¤':'i','à¤':'ee','à¤':'u','à¤':'oo','à¤':'ri','à¤':'e','à¤':'ai','à¤':'o','à¤':'au','à¤¾':'aa','à¤¿':'i','à¥':'ee','à¥':'u','à¥':'oo','à¥':'ri','à¥':'e','à¥':'ai','à¥':'o','à¥':'au','à¤':'n','à¤':'n','à¤':'h','à¥':'','à¤':'k','à¤':'kh','à¤':'g','à¤':'gh','à¤':'ng','à¤':'ch','à¤':'chh','à¤':'j','à¤':'jh','à¤':'ny','à¤':'t','à¤ ':'th','à¤¡':'d','à¤¢':'dh','à¤£':'n','à¤¤':'t','à¤¥':'th','à¤¦':'d','à¤§':'dh','à¤¨':'n','à¤ª':'p','à¤«':'ph','à¤¬':'b','à¤­':'bh','à¤®':'m','à¤¯':'y','à¤°':'r','à¤²':'l','à¤³':'l','à¤µ':'v','à¤¶':'sh','à¤·':'sh','à¤¸':'s','à¤¹':'h','à¤à¤¼':'q','à¤à¤¼':'kh','à¤à¤¼':'gh','à¤à¤¼':'z','à¤¡à¤¼':'r','à¤¢à¤¼':'rh','à¤«à¤¼':'f','à¥':'o','à¥':'e','à¤¼':'','à¤½':''};
   function pvvToLatin(s){ s=String(s||''); var out=''; for(var i=0;i<s.length;i++){ var ch=s.charAt(i); var m=PVV_DEVA[ch]; out+=(m!==undefined?m:ch); } return out; }
   function pvvLatin(s){ return pvvToLatin(s).toLowerCase().replace(/[^a-z]/g,''); }
   function pvvSkel(s){ var l=pvvLatin(s); var v=l.replace(/[aeiou]/g,''); return v||l; }
@@ -341,8 +343,8 @@
     var rec; try{ rec=new PVV.SR(); }catch(e){ pvvStatus('Voice start nahi ho payi. Neeche likh kar poochho.'); return; }
     PVV.rec=rec; PVV.lang=lang; PVV.listening=true;
     rec.lang=lang; rec.continuous=false; rec.interimResults=true; rec.maxAlternatives=3;
-    rec.onstart=function(){ if(rec!==PVV.rec) return; pvvStatus('Sun rahi hoon…'); var m=$('pvVoiceMic'); if(m){ m.classList.add('listening'); m.setAttribute('aria-pressed','true'); } };
-    rec.onresult=function(ev){ if(rec!==PVV.rec) return; var fin='', inter=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal) fin+=r[0].transcript; else inter+=r[0].transcript; } PVV.finalText=fin; PVV.interim=inter; pvvHeard('“'+(fin||inter).trim()+'”'); };
+    rec.onstart=function(){ if(rec!==PVV.rec) return; pvvStatus('Sun rahi hoonâ¦'); var m=$('pvVoiceMic'); if(m){ m.classList.add('listening'); m.setAttribute('aria-pressed','true'); } };
+    rec.onresult=function(ev){ if(rec!==PVV.rec) return; var fin='', inter=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal) fin+=r[0].transcript; else inter+=r[0].transcript; } PVV.finalText=fin; PVV.interim=inter; pvvHeard('â'+(fin||inter).trim()+'â'); };
     rec.onerror=function(ev){
       if(rec!==PVV.rec) return;
       var err=(ev&&ev.error)||'';
@@ -372,11 +374,11 @@
   async function pvvAsk(agent,question,heardName){
     var id=agentIdNum(agent); if(!id){ pvvStatus(heardName+' ka id nahi mila.'); return; }
     var mine=++PVV.seq; var vm=voiceMeta(agent);
-    var ans=$('pvVoiceAnswer'); ans.classList.remove('hidden'); ans.innerHTML='<span class="pvv-thinking">Soch raha hai…</span>';
+    var ans=$('pvVoiceAnswer'); ans.classList.remove('hidden'); ans.innerHTML='<span class="pvv-thinking">Soch raha haiâ¦</span>';
     var rep=$('pvVoiceReplay'), again=$('pvVoiceAgain'); rep.classList.add('hidden'); again.classList.add('hidden');
     if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} PVV.audioEl=null; } PVV.audioUrl='';
     pvvStatus(heardName+' sun raha hai');
-    pvvHeard('“'+question+'”'+(vm.gender?' · '+(vm.gender==='male'?'Male voice':'Female voice')+(vm.voice?' ('+vm.voice+')':''):''));
+    pvvHeard('â'+question+'â'+(vm.gender?' Â· '+(vm.gender==='male'?'Male voice':'Female voice')+(vm.voice?' ('+vm.voice+')':''):''));
     try{
       var res=await fetch('/api/agents/'+id+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question,language:PVV.lang==='hi-IN'?'hi':(PVV.lang==='en-IN'?'en':'')})});
       var data=await res.json().catch(function(){return {};});
@@ -386,24 +388,24 @@
       again.classList.remove('hidden');
       if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(heardName); }catch(e){} }
       if(data.audio_base64){ PVV.audioUrl='data:'+(data.audio_mime||'audio/wav')+';base64,'+data.audio_base64; rep.classList.remove('hidden'); pvvPlay(PVV.audioUrl); }
-      else { pvvStatus(heardName+' sun raha hai · is jawab ka audio available nahi'); pvvHfAfterSpeech(); }
+      else { pvvStatus(heardName+' sun raha hai Â· is jawab ka audio available nahi'); pvvHfAfterSpeech(); }
     }catch(e){
       if(mine!==PVV.seq) return;
       ans.innerHTML='<span class="pvv-text pvv-err">'+esc(e.message||'Agent did not answer')+'</span>'; again.classList.remove('hidden');
-      pvvStatus('Jawab nahi mila — phir try karo ya neeche likho.'); pvvHfAfterSpeech();
+      pvvStatus('Jawab nahi mila â phir try karo ya neeche likho.'); pvvHfAfterSpeech();
     }
   }
   function pvvRoute(text){
     var q=String(text||'').trim(); if(!q) return;
-    if(!allEmployees().length){ pvvStatus('Roster abhi load ho raha hai — ek second baad phir try karo.'); $('pvVoiceAgain').classList.remove('hidden'); return; }
+    if(!allEmployees().length){ pvvStatus('Roster abhi load ho raha hai â ek second baad phir try karo.'); $('pvVoiceAgain').classList.remove('hidden'); return; }
     var hit=findAgentByName(q);
-    if(!hit){ pvvStatus('Naam samajh nahi aaya. Pehle teammate ka naam bolo — jaise “Amit, aaj kitna kaam hua?”'); pvvHeard('“'+q+'”'); $('pvVoiceAgain').classList.remove('hidden'); return; }
+    if(!hit){ pvvStatus('Naam samajh nahi aaya. Pehle teammate ka naam bolo â jaise âAmit, aaj kitna kaam hua?â'); pvvHeard('â'+q+'â'); $('pvVoiceAgain').classList.remove('hidden'); return; }
     pvvAsk(hit.agent,q,hit.name);
   }
   /* ---------- hands-free "Alexa" mode: page khud sunta hai, naam bolo bas ---------- */
   function pvvHfPaint(){
     var b=$('pvHfBtn'); if(!b) return;
-    b.textContent = PVV.handsfree ? '🎙 सुन रही हूँ — नाम बोलिए' : '🎙 Naam bolkar poochho';
+    b.textContent = PVV.handsfree ? 'ð à¤¸à¥à¤¨ à¤°à¤¹à¥ à¤¹à¥à¤ â à¤¨à¤¾à¤® à¤¬à¥à¤²à¤¿à¤' : 'ð Naam bolkar poochho';
     b.style.background = PVV.handsfree ? '#0f7a4a' : '#111827';
     b.setAttribute('aria-pressed', PVV.handsfree ? 'true' : 'false');
   }
@@ -438,7 +440,7 @@
     rec.onerror=function(ev){
       if(rec!==PVV.hfRec) return;
       var err=(ev&&ev.error)||'';
-      if(err==='not-allowed'||err==='service-not-allowed'){ PVV.handsfree=false; pvvHfPaint(); pvvHfToast('Mic allow karo — ek baar Allow, phir bina click'); }
+      if(err==='not-allowed'||err==='service-not-allowed'){ PVV.handsfree=false; pvvHfPaint(); pvvHfToast('Mic allow karo â ek baar Allow, phir bina click'); }
       else if(err==='language-not-supported'||err==='bad-grammar'){ try{ rec.lang='en-IN'; }catch(e){} }
     };
     rec.onend=function(){
@@ -451,13 +453,13 @@
   function pvvMeetingCommand(text){
     var raw=String(text||'');
     var t=' '+pvvToLatin(raw).toLowerCase().replace(/[^a-z]+/g,' ')+' ';
-    var meet=/\b(meeting|meetng|miti?ng|meetin|mitin)\b/.test(t) || /(मीटिंग|मिटिंग)/.test(raw);
+    var meet=/\b(meeting|meetng|miti?ng|meetin|mitin)\b/.test(t) || /(à¤®à¥à¤à¤¿à¤à¤|à¤®à¤¿à¤à¤¿à¤à¤)/.test(raw);
     if(meet) return /\b(khatam|khatm|khatma|band|end|over|samapt|samaapt|wind|khallas)\b/.test(t) ? 'stop' : 'start';
     if(/\b(sab|sabko|sablog|team|sabhi)\b/.test(t) && /\b(wapas|apni|jagah|jaga|jagha|seat|kaam|desk)\b/.test(t)) return 'stop';
     return '';
   }
   function pvvQuestionFor(text, name){
-    var rest=String(text||'').replace(new RegExp(name,'ig'),' ').replace(/[\s,.;:!?।]+/g,' ').trim();
+    var rest=String(text||'').replace(new RegExp(name,'ig'),' ').replace(/[\s,.;:!?à¥¤]+/g,' ').trim();
     if(rest.length<3) return String(text||'').trim()+' aaj ka update do';
     return String(text||'').trim();
   }
@@ -483,10 +485,10 @@
     if(rep) rep.classList.add('hidden'); if(again) again.classList.add('hidden');
     if(window.PVHERO3D && window.PVHERO3D.meeting){ try{ window.PVHERO3D.meeting(on); }catch(e){} }
     if(ans){ ans.classList.remove('hidden'); ans.innerHTML = on
-      ? '<span class="pvv-text">Sab log meeting table par aa gaye hain. Ab kisi ka bhi naam lo — ek-ek karke apna update denge.</span>'
-      : '<span class="pvv-text">Meeting khatam — sab apni-apni jagah wapas chale gaye.</span>'; }
+      ? '<span class="pvv-text">Sab log meeting table par aa gaye hain. Ab kisi ka bhi naam lo â ek-ek karke apna update denge.</span>'
+      : '<span class="pvv-text">Meeting khatam â sab apni-apni jagah wapas chale gaye.</span>'; }
     pvvHeard('');
-    pvvStatus(on ? 'Meeting chal rahi hai — ek-ek naam bolo' : 'Meeting khatam');
+    pvvStatus(on ? 'Meeting chal rahi hai â ek-ek naam bolo' : 'Meeting khatam');
     PVV.speaking=false;
     if(PVV.handsfree){ clearTimeout(PVV.hfTimer); PVV.hfTimer=setTimeout(pvvHfListen, 500); }
   }
@@ -495,7 +497,7 @@
     pvvShowPanel();
     var ans=$('pvVoiceAnswer'); if(ans){ ans.innerHTML=''; }
     var rep=$('pvVoiceReplay'), again=$('pvVoiceAgain'); if(rep) rep.classList.add('hidden'); if(again) again.classList.add('hidden');
-    pvvHeard('“'+text+'”');
+    pvvHeard('â'+text+'â');
     if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(name); }catch(e){} }
     pvvAsk(agent, pvvQuestionFor(text, name), name);
   }
@@ -520,14 +522,14 @@
     wrap.innerHTML='<div class="pvv-backdrop hidden" id="pvVoiceBackdrop"></div>'
       +'<section class="pvv-panel hidden" id="pvVoicePanel" role="dialog" aria-modal="true" aria-labelledby="pvVoiceTitle">'
       +'<div class="pvv-grab" aria-hidden="true"></div>'
-      +'<div class="pvv-head"><div><h3 id="pvVoiceTitle">Talk to Ghar Leads AI</h3><p>Bol kar ya likh kar poochho — jawab us teammate ki apni aawaz mein aata hai.</p></div>'
-      +'<button type="button" class="pvv-close" id="pvVoiceClose" aria-label="Close voice assistant">✕</button></div>'
+      +'<div class="pvv-head"><div><h3 id="pvVoiceTitle">Talk to Ghar Leads AI</h3><p>Bol kar ya likh kar poochho â jawab us teammate ki apni aawaz mein aata hai.</p></div>'
+      +'<button type="button" class="pvv-close" id="pvVoiceClose" aria-label="Close voice assistant">â</button></div>'
       +'<div class="pvv-microw"><button type="button" class="pvv-mic" id="pvVoiceMic" aria-label="Tap to speak" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>'
       +'<div class="pvv-state"><b class="pvv-status" id="pvVoiceStatus" aria-live="polite">Mic tap karo aur apne teammate ka naam bolo</b><span class="pvv-heard" id="pvVoiceHeard"></span></div></div>'
       +'<div class="pvv-answer hidden" id="pvVoiceAnswer" aria-live="polite"></div>'
-      +'<div class="pvv-actions"><button type="button" class="pvv-replay hidden" id="pvVoiceReplay">▶ Replay answer</button><button type="button" class="pvv-again hidden" id="pvVoiceAgain">Ask another</button></div>'
+      +'<div class="pvv-actions"><button type="button" class="pvv-replay hidden" id="pvVoiceReplay">â¶ Replay answer</button><button type="button" class="pvv-again hidden" id="pvVoiceAgain">Ask another</button></div>'
       +'<form class="pvv-form" id="pvVoiceForm" autocomplete="off"><input id="pvVoiceText" type="text" placeholder="Ya likho: Amit, aaj kitna kaam hua?" aria-label="Question with agent name" autocomplete="off"/><button type="submit" class="pvv-send">Ask</button></form>'
-      +'<p class="pvv-note" id="pvVoiceNote">Naam pehle, phir sawaal — jaise “Amit, aaj kitna kaam hua?”</p>'
+      +'<p class="pvv-note" id="pvVoiceNote">Naam pehle, phir sawaal â jaise âAmit, aaj kitna kaam hua?â</p>'
       +'</section>';
     document.body.appendChild(wrap);
     PVV.panel=$('pvVoicePanel');
@@ -540,24 +542,25 @@
     document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && PVV.panel && !PVV.panel.classList.contains('hidden')) pvvClose(); });
     return PVV.panel;
   }
-  function openVoicePanel(){
+  function openVoicePanel(agentName){
     pvvEnsure();
     PVV.SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
     var mic=$('pvVoiceMic'), note=$('pvVoiceNote');
-    if(!PVV.SR){ if(mic){ mic.disabled=true; mic.classList.add('off'); mic.setAttribute('aria-label','Voice input not supported in this browser'); } if(note) note.textContent='Voice input is browser me supported nahi hai — neeche likh kar poochho, text mode kaam karta hai.'; }
+    if(!PVV.SR){ if(mic){ mic.disabled=true; mic.classList.add('off'); mic.setAttribute('aria-label','Voice input not supported in this browser'); } if(note) note.textContent='Voice input is browser me supported nahi hai â neeche likh kar poochho, text mode kaam karta hai.'; }
     else {
       var names=[]; allEmployees().forEach(function(a){ var f=pvvFirstName(a); if(f&&names.indexOf(f)<0&&pvvLatin(f).length>=3) names.push(f); });
-      if(note&&names.length) note.textContent='Naam pehle, phir sawaal — jaise “'+names.slice(0,3).join('”, “')+'”. Mic se bolo ya neeche likho.';
+      if(note&&names.length) note.textContent='Naam pehle, phir sawaal â jaise â'+names.slice(0,3).join('â, â')+'â. Mic se bolo ya neeche likho.';
     }
     PVV.finalText=''; PVV.interim=''; PVV.seq++;
     $('pvVoiceBackdrop').classList.remove('hidden'); $('pvVoicePanel').classList.remove('hidden');
     document.body.classList.add('pvv-open');
-    if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho'); }
+    if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi â neeche likh kar poochho'); }
+    if(agentName){ var tin=$('pvVoiceText'); if(tin){ tin.value=agentName+', '; setTimeout(function(){ try{ tin.focus(); }catch(e){} },80); } }
   }
-  function openAssistant(){ closeDrawer(); }
+  function openAssistant(agentName){ closeDrawer(); openVoicePanel(agentName||''); }
   function openService(key){
     var s=SERVICES[key]; if(!s) return;
-    openDrawer('<div><h3>'+esc(s.title)+'</h3><p>Ghar Leads · Real Estate</p></div>','<div class="pv-tagrow"><span class="pv-tag">'+esc(s.tag)+'</span><span class="pv-tag grey">Service</span></div><p style="margin-top:14px">'+esc(s.desc)+'</p><h4>Talk to our team</h4><p class="pv-form-note">Property ke baare me meeting book karo ya AI assistant se poochho.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvServiceBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvServiceTalk">Talk to AI Assistant</button></div>');
+    openDrawer('<div><h3>'+esc(s.title)+'</h3><p>Ghar Leads Â· Real Estate</p></div>','<div class="pv-tagrow"><span class="pv-tag">'+esc(s.tag)+'</span><span class="pv-tag grey">Service</span></div><p style="margin-top:14px">'+esc(s.desc)+'</p><h4>Talk to our team</h4><p class="pv-form-note">Property ke baare me meeting book karo ya AI assistant se poochho.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvServiceBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvServiceTalk">Talk to AI Assistant</button></div>');
     var b=$('pvServiceBook'), t=$('pvServiceTalk'); if(b) b.onclick=openOutreach; if(t) t.onclick=openAssistant;
   }
   async function loadIntegrations(){ if(S.integrations) return S.integrations; try{ var data=await getJSON('/api/integrations'); S.integrations=data; return data; }catch(e){ return null; } }
@@ -565,22 +568,22 @@
     var spec=DEPT_SPECS.filter(function(d){ return d.key===key; })[0] || {name:key,short:key}; var list=agentsFor(key);
     var html='<div class="pv-tagrow" style="margin-bottom:12px"><span class="pv-tag">'+list.length+' specialists</span><span class="pv-tag grey">Live roster</span></div>';
     html+= list.length ? '<div class="pv-agent-grid">'+list.map(function(a){ return '<button class="pv-agent-mini" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'AI specialist')+'</span></span></button>'; }).join('')+'</div>' : '<p class="pv-form-note">No agents seeded in this department yet.</p>';
-    html+='<h4>Connectors &amp; tools</h4><div id="pcDeptInt"><p class="pv-form-note">Loading catalogue…</p></div>';
+    html+='<h4>Connectors &amp; tools</h4><div id="pcDeptInt"><p class="pv-form-note">Loading catalogueâ¦</p></div>';
     openDrawer('<div><h3>'+esc(spec.name)+'</h3><p>'+esc(spec.short)+' department</p></div>',html);
     var data=await loadIntegrations(); var box=$('pcDeptInt'); if(!box) return;
     var items=[]; if(data){ if(Array.isArray(data)) items=data; else if(Array.isArray(data.integrations)) items=data.integrations; else if(data.departments&&Array.isArray(data.departments[key])) items=data.departments[key]; }
     items=items.filter(function(x){ return !x.department||x.department===key; });
     if(!items.length){ box.innerHTML='<p class="pv-form-note">Connector catalogue is still loading from backend.</p>'; return; }
-    box.innerHTML=items.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon(it.kind==='mcp'?'users':'send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+(it.website?' · '+esc(it.website):'')+'</span></span><em class="'+(it.implemented||it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join('');
+    box.innerHTML=items.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon(it.kind==='mcp'?'users':'send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+(it.website?' Â· '+esc(it.website):'')+'</span></span><em class="'+(it.implemented||it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join('');
   }
   function openTeam(){
     var recs=deptRecords(); var html='';
-    recs.forEach(function(d){ var list=agentsFor(d.key); if(!list.length) return; html+='<h4>'+esc(d.name)+' · '+list.length+'</h4><div class="pv-agent-grid">'+list.map(function(a){ return '<button class="pv-agent-mini" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'AI specialist')+'</span></span></button>'; }).join('')+'</div>'; });
+    recs.forEach(function(d){ var list=agentsFor(d.key); if(!list.length) return; html+='<h4>'+esc(d.name)+' Â· '+list.length+'</h4><div class="pv-agent-grid">'+list.map(function(a){ return '<button class="pv-agent-mini" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'AI specialist')+'</span></span></button>'; }).join('')+'</div>'; });
     if(!html) html='<p class="pv-form-note">Team roster loads from backend; no agents found yet.</p>';
     openDrawer('<div><h3>Our Teams</h3><p>'+allEmployees().length+' AI specialists across '+recs.length+' departments</p></div>',html);
   }
   function openOutreach(){
-    var list=agentsFor('outreach'); var opts=list.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+esc(a.role||'Outreach specialist')+'</option>'; }).join('');
+    var list=agentsFor('outreach'); var opts=list.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc(a.name)+' â '+esc(a.role||'Outreach specialist')+'</option>'; }).join('');
     var html='<p class="pv-form-note">Queue a real outreach run in the backend. Message approval ke bina send nahi hoga.</p><form id="pcOutreachForm" style="margin-top:12px">'
       +'<div class="pv-field"><label>Outreach agent</label><select id="pcOutAgent">'+(opts||'<option value="">No outreach agent seeded</option>')+'</select></div>'
       +'<div class="pv-field"><label>Channel</label><select id="pcOutChannel"><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="linkedin">LinkedIn</option><option value="instagram">Instagram</option></select></div>'
@@ -588,44 +591,44 @@
       +'<div class="pv-field"><label>Phone / email / handle</label><input id="pcOutContact" required placeholder="+91 98... or name@company.com"/></div>'
       +'<div class="pv-field"><label>What should the agent say?</label><textarea id="pcOutMsg" rows="3" placeholder="Short context or offer for this lead"></textarea></div>'
       +'<div class="pv-row-actions"><button class="pv-btn" type="submit">Queue outreach run</button><button class="pv-btn ghost" type="button" id="pcOutCancel">Cancel</button></div></form><div id="pcOutResult"></div>';
-    openDrawer('<div><h3>Book a Meeting</h3><p>Real workflow run · tenant scoped</p></div>',html);
+    openDrawer('<div><h3>Book a Meeting</h3><p>Real workflow run Â· tenant scoped</p></div>',html);
     var cancel=$('pcOutCancel'); if(cancel) cancel.onclick=closeDrawer;
-    var form=$('pcOutreachForm'); if(form) form.addEventListener('submit', async function(ev){ ev.preventDefault(); var name=$('pcOutName').value.trim(), contact=$('pcOutContact').value.trim(), msg=$('pcOutMsg').value.trim(), channel=$('pcOutChannel').value; if(!name||!contact) return; var out=$('pcOutResult'); out.innerHTML='<div class="pv-result">Queueing…</div>'; try{ var lead={name:name,phone:channel==='whatsapp'?contact:'',email:channel==='email'?contact:'',handle:channel!=='whatsapp'&&channel!=='email'?contact:'',message:msg,channel:channel,source:'dashboard',department:'outreach'}; var res=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lead:lead,thread_id:'pv-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})}); var data=await res.json(); if(!res.ok) throw new Error(data.detail||('HTTP '+res.status)); out.innerHTML='<div class="pv-result ok">Outreach run queued. Run #'+esc(data.run_id)+' · '+esc(data.status||'queued')+'. Approval ke baad hi send hoga.</div>'; loadOverview(S.days); }catch(e){ out.innerHTML='<div class="pv-result err">'+esc(e.message||'Could not queue run')+'</div>'; } });
+    var form=$('pcOutreachForm'); if(form) form.addEventListener('submit', async function(ev){ ev.preventDefault(); var name=$('pcOutName').value.trim(), contact=$('pcOutContact').value.trim(), msg=$('pcOutMsg').value.trim(), channel=$('pcOutChannel').value; if(!name||!contact) return; var out=$('pcOutResult'); out.innerHTML='<div class="pv-result">Queueingâ¦</div>'; try{ var lead={name:name,phone:channel==='whatsapp'?contact:'',email:channel==='email'?contact:'',handle:channel!=='whatsapp'&&channel!=='email'?contact:'',message:msg,channel:channel,source:'dashboard',department:'outreach'}; var res=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lead:lead,thread_id:'pv-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})}); var data=await res.json(); if(!res.ok) throw new Error(data.detail||('HTTP '+res.status)); out.innerHTML='<div class="pv-result ok">Outreach run queued. Run #'+esc(data.run_id)+' Â· '+esc(data.status||'queued')+'. Approval ke baad hi send hoga.</div>'; loadOverview(S.days); }catch(e){ out.innerHTML='<div class="pv-result err">'+esc(e.message||'Could not queue run')+'</div>'; } });
   }
   async function openReports(){
-    openDrawer('<div><h3>Reports</h3><p>Last '+S.days+' days · live tenant data</p></div>','<div id="pcReportBody"><p class="pv-form-note">Loading…</p></div>');
+    openDrawer('<div><h3>Reports</h3><p>Last '+S.days+' days Â· live tenant data</p></div>','<div id="pcReportBody"><p class="pv-form-note">Loadingâ¦</p></div>');
     var body=$('pcReportBody'); try{ var data=await getJSON('/api/reports/summary?days='+S.days); var t=data.totals||data; var leads=num(t.leads), replies=num(t.replies), visits=num(t.visits), meetings=num(t.meetings), appr=num(t.approvals_pending), cpl=num(t.cost_per_lead);
-      var html='<div class="pv-report-grid"><div class="pv-report-stat"><span>Total leads</span><b>'+(leads===null?'—':leads)+'</b></div><div class="pv-report-stat"><span>Replies</span><b>'+(replies===null?'—':replies)+'</b></div><div class="pv-report-stat"><span>Meetings</span><b>'+(meetings===null?'—':meetings)+'</b></div><div class="pv-report-stat"><span>Approvals pending</span><b>'+(appr===null?'—':appr)+'</b></div></div>';
-      html+='<p class="pv-form-note">Metrics the backend does not track remain a dash, never zero. '+(visits!==null?'Visits: '+visits+'. ':'')+(cpl!==null?'Cost per lead: ₹'+cpl+'. ':'')+'</p>';
-      try{ var top=await getJSON('/api/reports/top-services?days='+S.days); var rows=top.services||top.rows||top.items||[]; if(!Array.isArray(rows)&&top.departments) rows=top.departments; if(Array.isArray(rows)&&rows.length){ html+='<h4>Top services</h4>'+rows.map(function(r){ return '<div class="pv-int-item"><b>'+esc(r.name||r.department_key||'Service')+'</b><em>'+esc(r.count==null?'—':r.count)+'</em></div>'; }).join(''); } }catch(e){}
+      var html='<div class="pv-report-grid"><div class="pv-report-stat"><span>Total leads</span><b>'+(leads===null?'â':leads)+'</b></div><div class="pv-report-stat"><span>Replies</span><b>'+(replies===null?'â':replies)+'</b></div><div class="pv-report-stat"><span>Meetings</span><b>'+(meetings===null?'â':meetings)+'</b></div><div class="pv-report-stat"><span>Approvals pending</span><b>'+(appr===null?'â':appr)+'</b></div></div>';
+      html+='<p class="pv-form-note">Metrics the backend does not track remain a dash, never zero. '+(visits!==null?'Visits: '+visits+'. ':'')+(cpl!==null?'Cost per lead: â¹'+cpl+'. ':'')+'</p>';
+      try{ var top=await getJSON('/api/reports/top-services?days='+S.days); var rows=top.services||top.rows||top.items||[]; if(!Array.isArray(rows)&&top.departments) rows=top.departments; if(Array.isArray(rows)&&rows.length){ html+='<h4>Top services</h4>'+rows.map(function(r){ return '<div class="pv-int-item"><b>'+esc(r.name||r.department_key||'Service')+'</b><em>'+esc(r.count==null?'â':r.count)+'</em></div>'; }).join(''); } }catch(e){}
       body.innerHTML=html; }catch(e){ body.innerHTML='<div class="pv-result err">Reports API did not answer: '+esc(e.message)+'</div>'; }
   }
   function openCampaigns(){
     var c=(S.overview && S.overview.campaigns) || {}; var items=c.items||[];
-    var html=items.length ? items.map(function(it){ return '<div class="pv-int-item"><span><b>'+esc(it.name||it.title||'Campaign')+'</b><span>'+esc(it.channel||'')+' · '+esc(it.status||'')+' · sent '+esc(it.sent==null?0:it.sent)+' · replied '+esc(it.replied==null?0:it.replied)+'</span></span></div>'; }).join('') : '<p class="pv-form-note">No active campaign in the database yet. Queue the first outreach run and it will appear here.</p>';
+    var html=items.length ? items.map(function(it){ return '<div class="pv-int-item"><span><b>'+esc(it.name||it.title||'Campaign')+'</b><span>'+esc(it.channel||'')+' Â· '+esc(it.status||'')+' Â· sent '+esc(it.sent==null?0:it.sent)+' Â· replied '+esc(it.replied==null?0:it.replied)+'</span></span></div>'; }).join('') : '<p class="pv-form-note">No active campaign in the database yet. Queue the first outreach run and it will appear here.</p>';
     html+='<div class="pv-row-actions"><button class="pv-btn" type="button" id="pcCampNew">Send outreach</button></div>';
-    openDrawer('<div><h3>Active Campaigns</h3><p>'+(num(c.running_count)||0)+' running · '+(num(c.active_count)||0)+' active</p></div>',html);
+    openDrawer('<div><h3>Active Campaigns</h3><p>'+(num(c.running_count)||0)+' running Â· '+(num(c.active_count)||0)+' active</p></div>',html);
     var b=$('pcCampNew'); if(b) b.onclick=openOutreach;
   }
   async function openTools(){
-    openDrawer('<div><h3>Tools &amp; Connectors</h3><p>Department-wise integration catalogue</p></div>','<div id="pcToolsBody"><p class="pv-form-note">Loading…</p></div>');
+    openDrawer('<div><h3>Tools &amp; Connectors</h3><p>Department-wise integration catalogue</p></div>','<div id="pcToolsBody"><p class="pv-form-note">Loadingâ¦</p></div>');
     var body=$('pcToolsBody'); var data=await loadIntegrations(); if(!body) return;
     var all=[]; if(data){ if(Array.isArray(data)) all=data; else if(Array.isArray(data.integrations)) all=data.integrations; else if(data.departments){ Object.keys(data.departments).forEach(function(k){ (data.departments[k]||[]).forEach(function(x){ if(!x.department) x.department=k; all.push(x); }); }); } }
     if(!all.length){ body.innerHTML='<div class="pv-result err">Integrations catalogue API is not live yet. Supported tools will appear here after backend deploy.</div>'; return; }
-    var html=''; DEPT_SPECS.forEach(function(spec){ var arr=all.filter(function(x){ return x.department===spec.key; }); if(!arr.length) return; html+='<h4>'+esc(spec.short)+' · '+arr.length+'</h4>'+arr.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon('send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+'</span></span><em class="'+(it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join(''); });
+    var html=''; DEPT_SPECS.forEach(function(spec){ var arr=all.filter(function(x){ return x.department===spec.key; }); if(!arr.length) return; html+='<h4>'+esc(spec.short)+' Â· '+arr.length+'</h4>'+arr.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon('send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+'</span></span><em class="'+(it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join(''); });
     body.innerHTML=html||'<p class="pv-form-note">Catalogue empty.</p>';
   }
   function openSettings(){
-    var c=S.company; openDrawer('<div><h3>Settings</h3><p>Company profile &amp; workspace</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#2563eb">'+esc((c.initials||'GL').slice(0,3))+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.industry_label||'Real Estate')+'</p></div></div><dl class="pv-kv"><dt>Brand</dt><dd>'+esc(c.brand_name)+'</dd><dt>Tagline</dt><dd>'+esc(c.tagline)+'</dd><dt>Owner</dt><dd>'+esc(c.owner_name||'')+'</dd><dt>Location</dt><dd>'+esc(c.location||'—')+'</dd><dt>Industry pack</dt><dd>'+esc(c.pack_key||'—')+'</dd></dl><p class="pv-form-note">Brand and owner profile come from the backend tenant. API keys are stored only in secure server-side storage, never in chat.</p>');
+    var c=S.company; openDrawer('<div><h3>Settings</h3><p>Company profile &amp; workspace</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#2563eb">'+esc((c.initials||'GL').slice(0,3))+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.industry_label||'Real Estate')+'</p></div></div><dl class="pv-kv"><dt>Brand</dt><dd>'+esc(c.brand_name)+'</dd><dt>Tagline</dt><dd>'+esc(c.tagline)+'</dd><dt>Owner</dt><dd>'+esc(c.owner_name||'')+'</dd><dt>Location</dt><dd>'+esc(c.location||'â')+'</dd><dt>Industry pack</dt><dd>'+esc(c.pack_key||'â')+'</dd></dl><p class="pv-form-note">Brand and owner profile come from the backend tenant. API keys are stored only in secure server-side storage, never in chat.</p>');
   }
   function openContact(){
     var c=S.company;
-    openDrawer('<div><h3>Contact Ghar Leads</h3><p>Har property, sahi grahak tak</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#f97316">GL</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.tagline||'Har property, sahi grahak tak')+'</p></div></div><p>Site visit book karna ho ya property ke baare me poochhna ho — hamari AI team outreach run queue karegi aur approval ke baad hi message send hoga.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvContactBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvContactTeam">Meet the team</button></div>');
+    openDrawer('<div><h3>Contact Ghar Leads</h3><p>Har property, sahi grahak tak</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#f97316">GL</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.tagline||'Har property, sahi grahak tak')+'</p></div></div><p>Site visit book karna ho ya property ke baare me poochhna ho â hamari AI team outreach run queue karegi aur approval ke baad hi message send hoga.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvContactBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvContactTeam">Meet the team</button></div>');
     var b=$('pvContactBook'), t=$('pvContactTeam'); if(b) b.onclick=openOutreach; if(t) t.onclick=openTeam;
   }
   function openApprovals(){
     var rows=S.pending||[]; var seen={}; rows=rows.filter(function(p){ var k=p.thread_id||p.run_id; if(seen[k]) return false; seen[k]=true; return true; });
-    var html=rows.length ? rows.slice(0,40).map(function(p){ var l=p.leads||{}; return '<div class="pv-approval"><b>'+esc(l.name||l.company||'Lead')+'</b><p>'+esc(l.message||l.interest||'Outreach message awaiting approval')+(l.channel?' · '+esc(l.channel):'')+'</p><div class="pv-row-actions"><button class="pv-btn small" type="button" data-approve="'+esc(p.thread_id)+'">Approve</button><button class="pv-btn ghost small" type="button" data-reject="'+esc(p.thread_id)+'">Reject</button></div></div>'; }).join('') : '<p class="pv-form-note">Nothing waiting for your decision.</p>';
+    var html=rows.length ? rows.slice(0,40).map(function(p){ var l=p.leads||{}; return '<div class="pv-approval"><b>'+esc(l.name||l.company||'Lead')+'</b><p>'+esc(l.message||l.interest||'Outreach message awaiting approval')+(l.channel?' Â· '+esc(l.channel):'')+'</p><div class="pv-row-actions"><button class="pv-btn small" type="button" data-approve="'+esc(p.thread_id)+'">Approve</button><button class="pv-btn ghost small" type="button" data-reject="'+esc(p.thread_id)+'">Reject</button></div></div>'; }).join('') : '<p class="pv-form-note">Nothing waiting for your decision.</p>';
     openDrawer('<div><h3>Pending Approvals</h3><p>Work waiting on your decision</p></div>',html);
   }
   async function decide(threadId, decision, btn){
@@ -633,7 +636,7 @@
   }
   async function startWorkday(){
     var btn=$('pvStartWorkday'), out=$('pvDispatchResult'); if(!btn) return;
-    btn.disabled=true; var old=btn.textContent; btn.textContent='Starting…';
+    btn.disabled=true; var old=btn.textContent; btn.textContent='Startingâ¦';
     if(out){ out.classList.remove('hidden'); out.className='pv-result'; out.textContent='Dispatching one real task per department...'; }
     var queued=[], errors=[];
     for(var i=0;i<DEPT_SPECS.length;i++){
@@ -641,13 +644,13 @@
       try{ var r=await fetch('/api/company/workforce/dispatch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department:d.key,instruction:d.defaultTask})}); var data=await r.json(); if(!r.ok) throw new Error(data.detail||('HTTP '+r.status)); queued.push(d.short+' #'+data.run_id); }catch(e){ errors.push(d.short+': '+e.message); }
     }
     btn.disabled=false; btn.textContent=old;
-    if(out){ if(queued.length){ out.className='pv-result ok'; out.textContent='Workday started — '+queued.join(' · ')+(errors.length?' · Not ready: '+errors.join('; '):''); } else { out.className='pv-result err'; out.textContent='Live workday dispatch is not available yet: '+errors[0]; } }
+    if(out){ if(queued.length){ out.className='pv-result ok'; out.textContent='Workday started â '+queued.join(' Â· ')+(errors.length?' Â· Not ready: '+errors.join('; '):''); } else { out.className='pv-result err'; out.textContent='Live workday dispatch is not available yet: '+errors[0]; } }
     setTimeout(function(){ refreshLive(false); },1200); setTimeout(function(){ refreshLive(true); },4500);
   }
 
   function wireSearch(){
     var input=$('pvSearchInput'), box=$('pvSearchResults'); if(!input||!box) return;
-    function render(q){ q=(q||'').trim().toLowerCase(); if(!q){ box.classList.add('hidden'); box.innerHTML=''; return; } var found=allEmployees().filter(function(a){ return ((a.name||'')+' '+(a.role||'')+' '+(a.department||'')+' '+(a.skills||[]).join(' ')).toLowerCase().indexOf(q)>=0; }).slice(0,8); box.innerHTML=found.length ? found.map(function(a){ return '<button class="pv-sr-item" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'')+' · '+esc(deptLabel(a.department))+'</span></span></button>'; }).join('') : '<div style="padding:12px;font-size:10px;color:#8da6ca">No specialist matches "'+esc(q)+'"</div>'; box.classList.remove('hidden'); }
+    function render(q){ q=(q||'').trim().toLowerCase(); if(!q){ box.classList.add('hidden'); box.innerHTML=''; return; } var found=allEmployees().filter(function(a){ return ((a.name||'')+' '+(a.role||'')+' '+(a.department||'')+' '+(a.skills||[]).join(' ')).toLowerCase().indexOf(q)>=0; }).slice(0,8); box.innerHTML=found.length ? found.map(function(a){ return '<button class="pv-sr-item" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'')+' Â· '+esc(deptLabel(a.department))+'</span></span></button>'; }).join('') : '<div style="padding:12px;font-size:10px;color:#8da6ca">No specialist matches "'+esc(q)+'"</div>'; box.classList.remove('hidden'); }
     input.addEventListener('input',function(){ render(input.value); }); input.addEventListener('focus',function(){ if(input.value.trim()) render(input.value); });
     document.addEventListener('click',function(ev){ if(!ev.target.closest('.pv-search-wrap')) box.classList.add('hidden'); });
     document.addEventListener('keydown',function(ev){ if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'){ ev.preventDefault(); input.focus(); input.select(); } if(ev.key==='Escape'){ box.classList.add('hidden'); closeDrawer(); } });
@@ -679,6 +682,7 @@
     var watch=$('pvWatchOffice'); if(watch) watch.onclick=function(){ var l=$('live'); if(l) l.scrollIntoView({behavior:'smooth'}); };
     window.addEventListener('pv-agent-click',function(ev){ var a=findAgent(ev.detail&&ev.detail.id); if(a) openAgent(a); });
     window.PV={openAgent:openAgent,allEmployees:allEmployees};
+    var talkTeam=$('pvTalkTeam'); if(talkTeam) talkTeam.onclick=function(){ openAssistant(); };
     var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); }; if(talk2) talk2.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); };
     var allTeams=$('pvTeamsAll'), meet=$('pvMeetTeam'); if(allTeams) allTeams.onclick=openTeam; if(meet) meet.onclick=openTeam;
     var start=$('pvStartWorkday'); if(start) start.onclick=startWorkday;
