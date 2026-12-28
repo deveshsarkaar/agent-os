@@ -373,6 +373,7 @@
   }
   async function pvvAsk(agent,question,heardName){
     var id=agentIdNum(agent); if(!id){ pvvStatus(heardName+' ka id nahi mila.'); return; }
+    meetAsking(agent,heardName);
     var mine=++PVV.seq; var vm=voiceMeta(agent);
     var ans=$('pvVoiceAnswer'); ans.classList.remove('hidden'); ans.innerHTML='<span class="pvv-thinking">Soch raha hai…</span>';
     var rep=$('pvVoiceReplay'), again=$('pvVoiceAgain'); rep.classList.add('hidden'); again.classList.add('hidden');
@@ -385,13 +386,15 @@
       if(!res.ok) throw new Error(pvvErr(data.detail)||('HTTP '+res.status));
       if(mine!==PVV.seq) return;
       ans.innerHTML='<span class="pvv-who">'+esc(heardName)+'</span><span class="pvv-text">'+esc(data.answer||'No answer returned.')+'</span>';
+      meetAnswer(agent, data.answer||'No answer returned.');
       again.classList.remove('hidden');
       if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(heardName); }catch(e){} }
       if(data.audio_base64){ PVV.audioUrl='data:'+(data.audio_mime||'audio/wav')+';base64,'+data.audio_base64; rep.classList.remove('hidden'); pvvPlay(PVV.audioUrl); }
       else { pvvStatus(heardName+' sun raha hai · is jawab ka audio available nahi'); pvvHfAfterSpeech(); }
     }catch(e){
       if(mine!==PVV.seq) return;
-      ans.innerHTML='<span class="pvv-text pvv-err">'+esc(e.message||'Agent did not answer')+'</span>'; again.classList.remove('hidden');
+      ans.innerHTML='<span class="pvv-text pvv-err">'+esc(e.message||'Agent did not answer')+'</span>';
+      meetAnswer(agent, e.message||'Agent did not answer'); again.classList.remove('hidden');
       pvvStatus('Jawab nahi mila — phir try karo ya neeche likho.'); pvvHfAfterSpeech();
     }
   }
@@ -417,6 +420,7 @@
   }
   function pvvHfAfterSpeech(){
     PVV.speaking=false;
+    if(MEET && MEET.el) meetSetSpeak(null);
     if(PVV.handsfree){ clearTimeout(PVV.hfTimer); PVV.hfTimer=setTimeout(pvvHfListen, 420); }
   }
   function pvvHfStart(){
@@ -468,6 +472,7 @@
   function pvvHfOnHeard(text, mark){
     var mode=pvvMeetingCommand(text);
     if(mode){ mark(); pvvMeetingRun(mode); return; }
+    meetHeard(text);
     var hit=findAgentByName(text);
     if(!hit){ pvvStatus('Naam bolkar shuru karo - Amit, Neha...'); return; }
     mark();
@@ -509,11 +514,100 @@
     var b=document.createElement('button');
     b.id='pvHfBtn'; b.type='button'; b.setAttribute('aria-pressed','false');
     b.style.cssText='position:fixed;right:14px;bottom:86px;z-index:9999;border:0;border-radius:999px;padding:11px 16px;background:#111827;color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.30);cursor:pointer;letter-spacing:.1px;max-width:70vw';
-    b.onclick=function(){ openVoicePanel(); };
+    b.onclick=function(){ meetOpen(); };
     document.body.appendChild(b);
     pvvHfPaint();
     if(!PVV.SR) return;
   }
+
+  /* ---------- FE-PROD-07: meeting call screen ---------- */
+  var MEET={el:null,stream:null,camOn:true,captions:true,timer:null,t0:0,speakingId:null,agents:[]};
+  function meetAgentPool(){
+    var want=['leads','calling','followup','content'], out=[], used={};
+    want.forEach(function(d){ var a=agentsFor(d)[0]; if(a){ out.push(a); used[String(a.id)]=1; } });
+    allEmployees().forEach(function(a){ if(out.length<4 && !used[String(a.id)]){ out.push(a); used[String(a.id)]=1; } });
+    return out.slice(0,4);
+  }
+  function meetEnsure(){
+    if(MEET.el) return MEET.el;
+    pvvEnsure();
+    var d=document.createElement('div'); d.id='pvMeet'; d.className='pvm hidden';
+    d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','Team update meeting');
+    d.innerHTML=''
+      +'<div class="pvm-sheet">'
+      +'<div class="pvm-head"><div class="pvm-title"><i class="pvm-dot"></i><b>Team update meeting</b><span class="pvm-time" id="pvMeetTimer">00:00</span></div>'
+      +'<div class="pvm-headbtns"><button type="button" id="pvMeetSpk" aria-label="Speaker"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>'
+      +'<button type="button" id="pvMeetSwap" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4V8Z"/><path d="M9 13a3 3 0 0 1 5-2M15 14a3 3 0 0 1-5 2"/></svg></button></div></div>'
+      +'<div class="pvm-host" id="pvMeetHost"><video id="pvMeetVideo" autoplay muted playsinline></video>'
+      +'<div class="pvm-hostph" id="pvMeetHostPh"><span class="pvm-av big" id="pvMeetHostAv">A</span><b>Aap (Host)</b><span class="pvm-sub">Camera off</span></div>'
+      +'<span class="pvm-tag">Aap \u00b7 Host</span></div>'
+      +'<div class="pvm-grid" id="pvMeetGrid"></div>'
+      +'<div class="pvm-caption" id="pvMeetCaption"><span class="pvm-chip" id="pvMeetChip">Aap \u00b7 Host</span><span class="pvm-text" id="pvMeetText">Naam bolo, jaise Amit, aaj kitna kaam hua?</span></div>'
+      +'<form class="pvm-ask hidden" id="pvMeetForm" autocomplete="off"><input id="pvMeetInput" type="text" placeholder="Amit, aaj kitna kaam hua?" aria-label="Type a question"/><button type="submit">Ask</button></form>'
+      +'<div class="pvm-controls">'
+      +'<button type="button" id="pvMeetMic" aria-label="Mute microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>'
+      +'<button type="button" id="pvMeetCam" aria-label="Camera" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l5-3v10l-5-3"/></svg></button>'
+      +'<button type="button" id="pvMeetCc" aria-label="Captions" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10.5 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4"/></svg></button>'
+      +'<button type="button" id="pvMeetType" class="pvm-typebtn" aria-label="Type instead">Aa</button>'
+      +'<button type="button" id="pvMeetEnd" class="pvm-end"><svg viewBox="0 0 24 24"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-2a10 10 0 0 0-6 0v2l-3 1-2-3Z"/></svg>End call</button>'
+      +'</div></div>';
+    document.body.appendChild(d);
+    MEET.el=d;
+    $('pvMeetEnd').onclick=closeMeeting;
+    $('pvMeetMic').onclick=meetToggleMic;
+    $('pvMeetCam').onclick=meetToggleCam;
+    $('pvMeetCc').onclick=meetToggleCc;
+    $('pvMeetType').onclick=meetToggleAsk;
+    $('pvMeetForm').addEventListener('submit',function(ev){ ev.preventDefault(); var inp=$('pvMeetInput'); var q=(inp.value||'').trim(); if(!q) return; inp.value=''; PVV.lang=''; pvvRoute(q); });
+    $('pvMeetGrid').addEventListener('click',function(ev){ var t=ev.target.closest?ev.target.closest('.pvm-tile'):null; if(!t) return; var f=$('pvMeetForm'), i=$('pvMeetInput'); if(f) f.classList.remove('hidden'); if(i){ i.value=t.getAttribute('data-name')+', '; try{ i.focus(); }catch(e){} } });
+    return d;
+  }
+  function meetFillTiles(){
+    var g=$('pvMeetGrid'); if(!g) return;
+    MEET.agents=meetAgentPool();
+    g.innerHTML=MEET.agents.map(function(a){ var nm=pvvFirstName(a)||a.name; return '<button class="pvm-tile" type="button" data-agent="'+esc(a.id)+'" data-name="'+esc(nm)+'">'
+      +'<span class="pvm-av" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span>'
+      +'<b>'+esc(a.name||nm)+'</b><span class="pvm-role">'+esc(a.role||'AI specialist')+'</span>'
+      +'<i class="pvm-micg"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></i>'
+      +'<span class="pvm-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>'; }).join('');
+  }
+  function meetCaption(chip,text){ var c=$('pvMeetChip'), t=$('pvMeetText'); if(c) c.textContent=chip; if(t) t.textContent=text||''; }
+  function meetHeard(text){ if(MEET && MEET.el && !MEET.el.classList.contains('hidden')){ meetCaption('Aap \u00b7 Host','\u201c'+text+'\u201d'); } }
+  function meetSetSpeak(agent){
+    if(!MEET || !MEET.el) return; var id=agent?String(agent.id):'';
+    MEET.speakingId=id;
+    var tiles=MEET.el.querySelectorAll('.pvm-tile');
+    for(var i=0;i<tiles.length;i++){ tiles[i].classList.toggle('speaking', tiles[i].getAttribute('data-agent')===id); }
+  }
+  function meetAsking(agent,heardName){ if(!MEET || !MEET.el) return; meetSetSpeak(agent); var role=(agent&&agent.role)||'AI specialist'; meetCaption((heardName||'')+' \u00b7 '+role,'\u2026'); }
+  function meetAnswer(agent,text){ if(!MEET || !MEET.el) return; var role=(agent&&agent.role)||'AI specialist'; var nm=pvvFirstName(agent)||agent.name||''; meetSetSpeak(agent); meetCaption(nm+' \u00b7 '+role, text||''); }
+  function meetClock(){ var el=$('pvMeetTimer'); if(!el) return; var s=Math.max(0,Math.floor((Date.now()-MEET.t0)/1000)); var m=Math.floor(s/60); s=s%60; el.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+  function meetHostFallback(){ var v=$('pvMeetVideo'); if(v){ v.classList.remove('on'); try{ v.srcObject=null; }catch(e){} } var ph=$('pvMeetHostPh'); if(ph) ph.classList.remove('hidden'); }
+  function meetStartCam(){
+    if(!MEET.camOn) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ meetHostFallback(); return; }
+    navigator.mediaDevices.getUserMedia({video:true,audio:false}).then(function(st){
+      MEET.stream=st; var v=$('pvMeetVideo');
+      if(v){ v.srcObject=st; v.classList.add('on'); try{ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+      var ph=$('pvMeetHostPh'); if(ph) ph.classList.add('hidden');
+    }).catch(function(){ MEET.stream=null; meetHostFallback(); });
+  }
+  function meetStopCam(){ if(MEET.stream){ try{ MEET.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} MEET.stream=null; } meetHostFallback(); }
+  function meetToggleCam(){ MEET.camOn=!MEET.camOn; var b=$('pvMeetCam'); if(b){ b.classList.toggle('off',!MEET.camOn); b.setAttribute('aria-pressed', MEET.camOn?'true':'false'); } if(MEET.camOn) meetStartCam(); else meetStopCam(); }
+  function meetToggleMic(){ PVV.hfMuted=!PVV.hfMuted; if(PVV.hfMuted){ pvvHfStop(); } else { pvvHfStart(); } var b=$('pvMeetMic'); if(b){ b.classList.toggle('off',PVV.hfMuted); b.setAttribute('aria-pressed', PVV.hfMuted?'true':'false'); } pvvHfPaintMute(); }
+  function meetToggleCc(){ MEET.captions=!MEET.captions; var b=$('pvMeetCc'); if(b){ b.classList.toggle('off',!MEET.captions); b.setAttribute('aria-pressed', MEET.captions?'true':'false'); } var cap=$('pvMeetCaption'); if(cap) cap.classList.toggle('hidden',!MEET.captions); }
+  function meetToggleAsk(){ var f=$('pvMeetForm'); if(!f) return; f.classList.toggle('hidden'); var i=$('pvMeetInput'); if(i && !f.classList.contains('hidden')){ try{ i.focus(); }catch(e){} } }
+  function meetOpen(){
+    var m=meetEnsure(); meetFillTiles();
+    var av=$('pvMeetHostAv'); if(av){ var on=(S.company&&S.company.owner_name)||''; av.textContent=(on.trim().charAt(0)||'A').toUpperCase(); }
+    m.classList.remove('hidden'); document.body.classList.add('pvm-open');
+    MEET.t0=Date.now(); if(MEET.timer) clearInterval(MEET.timer); MEET.timer=setInterval(meetClock,500); meetClock();
+    meetCaption('Aap \u00b7 Host','Naam bolo, jaise Amit, aaj kitna kaam hua?');
+    PVV.hfMuted=false; if(!PVV.SR){ PVV.SR=window.SpeechRecognition||window.webkitSpeechRecognition||null; }
+    if(PVV.SR && !PVV.handsfree){ pvvHfStart(); }
+    meetStartCam();
+  }
+  function closeMeeting(){ var m=MEET.el; if(!m) return; m.classList.add('hidden'); document.body.classList.remove('pvm-open'); if(MEET.timer){ clearInterval(MEET.timer); MEET.timer=null; } meetStopCam(); meetSetSpeak(null); if(PVV.handsfree){ pvvHfStop(); } }
   function pvvEnsure(){
     if(PVV.panel) return PVV.panel;
     var wrap=document.createElement('div'); wrap.id='pvVoiceRoot';
@@ -685,7 +779,7 @@
     var watch=$('pvWatchOffice'); if(watch) watch.onclick=function(){ var l=$('live'); if(l) l.scrollIntoView({behavior:'smooth'}); };
     window.addEventListener('pv-agent-click',function(ev){ var a=findAgent(ev.detail&&ev.detail.id); if(a) openAgent(a); });
     window.PV={openAgent:openAgent,allEmployees:allEmployees};
-    var talkTeam=document.getElementById('pvTalkTeam'); if(talkTeam) talkTeam.onclick=function(){ openAssistant(); };
+    var talkTeam=document.getElementById('pvTalkTeam'); if(talkTeam) talkTeam.onclick=function(){ meetOpen(); };
     var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); }; if(talk2) talk2.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); };
     var allTeams=$('pvTeamsAll'), meet=$('pvMeetTeam'); if(allTeams) allTeams.onclick=openTeam; if(meet) meet.onclick=openTeam;
     var start=$('pvStartWorkday'); if(start) start.onclick=startWorkday;
