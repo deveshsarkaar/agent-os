@@ -1243,3 +1243,35 @@ a{color:inherit;text-decoration:none}
 .pvm-controls .pvm-end{width:auto;height:44px;padding:0 16px;border-radius:999px;background:#e5342a;color:#fff;display:flex;align-items:center;gap:6px;font:700 12.5px/1 Inter,sans-serif}
 .pvm-controls .pvm-end svg{width:18px;height:18px;stroke:currentColor;fill:currentColor;stroke-width:1}
 body.pvm-open{overflow:hidden}
+
+/* ==== FE-PROD-07 v2: reference call-screen look ==== */
+.pvm-sheet{background:#05070c}
+.pvm-head{justify-content:flex-start;gap:6px}
+.pvm-back{width:30px;height:30px;border-radius:50%;background:transparent;color:#eaf2ff;display:grid;place-items:center;margin-left:-4px;padding:0}
+.pvm-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pvm-title{flex:1;min-width:0}
+.pvm-time{margin-left:0}
+.pvm-tile{padding:12px 8px 12px;gap:4px;border-radius:16px;background:#141a26;border:1.5px solid rgba(255,255,255,.07)}
+.pvm-ring{display:block;width:58px;height:58px;border-radius:50%;overflow:hidden;background:#0b1220;box-shadow:0 0 0 3px var(--c);margin-bottom:4px}
+.pvm-ring img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.pvm-tile b{font:700 13px/1.2 Inter,sans-serif;color:#fff}
+.pvm-role{color:#93a2ba;font-size:10.5px}
+.pvm-micg{color:#8b98ad;top:9px;right:9px}
+.pvm-tile.speaking{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.pvm-tile.speaking .pvm-micg{display:none}
+.pvm-wave{position:absolute;right:10px;top:10px;display:none;gap:2.5px;align-items:center;height:14px}
+.pvm-tile.speaking .pvm-wave{display:flex}
+.pvm-wave i{width:2.5px;border-radius:2px;background:var(--c);height:5px;animation:pvmbar .7s ease-in-out infinite}
+.pvm-badge{display:none;position:absolute;left:5px;top:38px;padding:3px 5px;border-radius:6px;background:#0b1220;border:1px solid var(--c);color:var(--c);font:600 8.5px/1.1 Inter,sans-serif;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.pvm-tile.speaking .pvm-badge{display:block}
+.pvm-caption{flex-direction:column;align-items:flex-start;gap:5px;background:#0d1320;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:11px 13px}
+.pvm-chip{display:inline-flex;align-items:center;gap:6px;background:transparent;padding:0;font:600 11px/1.2 Inter,sans-serif;color:#f59e0b}
+.pvm-chip img{width:17px;height:17px;border-radius:50%;display:block;flex:0 0 auto}
+.pvm-text{display:block;font-size:13px;line-height:1.42;color:#e6edf7}
+.pvm-controls{margin-top:2px;gap:12px}
+.pvm-controls button{background:#1b2230;color:#e8eef8;width:46px;height:46px;padding:0}
+.pvm-controls .pvm-end{background:#e5342a;width:46px;height:46px;padding:0;border-radius:50%;justify-content:center;color:#fff}
+.pvm-controls .pvm-end span{display:none}
+.pvm-react{position:absolute;left:50%;top:50%;font-size:30px;pointer-events:none;animation:pvmreact .9s ease-out forwards;z-index:5}
+@keyframes pvmreact{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1.25)}}
+@media(min-width:720px){.pvm-sheet{background:#070b12}}
