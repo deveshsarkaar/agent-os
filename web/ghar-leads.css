@@ -1,4 +1,4 @@
-/* Propvance IT Solutions â office-style AI workforce dashboard */
+/* Propvance IT Solutions — office-style AI workforce dashboard */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:#061326;color:#eaf2ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -1132,7 +1132,7 @@ a{color:inherit;text-decoration:none}
 
 
 /* =====================================================================
-   Ghar Leads â real-estate skin over the shared office design system
+   Ghar Leads — real-estate skin over the shared office design system
    ===================================================================== */
 .pv-logo.gl-logo{gap:10px}
 .pv-logo.gl-logo .gl-mark,
@@ -1181,10 +1181,6 @@ a{color:inherit;text-decoration:none}
  .pv-talk-ico{width:40px;height:40px}
  .pv-talk-txt b{font-size:15px}
  .pv-talk-txt em{font-size:11px}
-}
-
-/* Services dock: keep the "Our Services" label visible instead of scrolling away */
-@media(max-width:860px){
  .pv-services-dock{scroll-padding-left:104px}
  .pv-dock-label{position:-webkit-sticky;position:sticky;left:0;z-index:3;flex:0 0 96px;min-width:96px;max-width:96px;margin-right:6px;padding:0 10px 0 2px;align-self:stretch;background:linear-gradient(90deg,#081634 86%,rgba(8,22,52,0));box-shadow:10px 0 14px -10px rgba(4,12,30,.95)}
  .pv-dock-label b{font-size:12px;line-height:1.15}
