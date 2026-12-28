@@ -1,0 +1,212 @@
+/**
+ * Response types for the Agent OS FastAPI backend (platform-foundation).
+ * Field names mirror app/company/*, app/reports/summary.py, app/leads/*,
+ * app/main.py (/api/bootstrap, /api/kpis). Metrics the backend does not
+ * track are null, never zero.
+ */
+
+export interface Company {
+  name?: string;
+  brand_name?: string;
+  tagline?: string;
+  owner_name?: string;
+  initials?: string;
+  pack_key?: string;
+  industry_label?: string;
+  location?: string;
+  logo_url?: string;
+}
+
+export interface OverviewDepartment {
+  key: string;
+  name: string;
+  count: number;
+  online: number;
+  working: number;
+}
+
+export interface BusinessDayPoint {
+  date: string;
+  count: number;
+}
+
+export interface BusinessPulse {
+  revenue_amount: number | null;
+  revenue_currency: string;
+  revenue_label: string;
+  revenue_growth_pct: number | null;
+  leads_total: number;
+  leads_growth_pct: number | null;
+  leads_by_day: BusinessDayPoint[];
+}
+
+export interface CampaignItem {
+  name: string;
+  status: string;
+  channel: string;
+  sent: number;
+  replied: number | null;
+}
+
+export interface Campaigns {
+  active_count: number;
+  running_count: number;
+  items: CampaignItem[];
+}
+
+export interface ActivityItem {
+  kind: string;
+  title: string;
+  department: string;
+  ago_minutes: number | null;
+  created_at: string | null;
+}
+
+export interface CompanyOverview {
+  company: Company;
+  departments: OverviewDepartment[];
+  business: BusinessPulse;
+  campaigns: Campaigns;
+  recent_activity: ActivityItem[];
+}
+
+export interface WorkforceDepartment {
+  key: string;
+  name: string;
+  count: number;
+  working: number;
+  idle: number;
+  online: number;
+}
+
+export interface Employee {
+  id: string | number;
+  name: string;
+  role: string;
+  department: string;
+  status: string;
+  current_task: string | null;
+  gender?: string;
+  voice?: string;
+  last_active?: string | null;
+}
+
+export interface WorkforceSummary {
+  total: number;
+  working: number;
+  idle: number;
+  online: number;
+}
+
+export interface Workforce {
+  company: Company;
+  summary: WorkforceSummary;
+  departments: WorkforceDepartment[];
+  employees: Employee[];
+  recent_activity?: ActivityItem[];
+}
+
+export interface DispatchResult {
+  run_id: number;
+  status: string;
+  department: string;
+  workflow_key: string;
+}
+
+export interface Kpis {
+  leads_today: number;
+  leads_foot: string;
+  first_reply_seconds: number | null;
+  visits_booked: number;
+  cost_per_lead: number | null;
+  approvals_waiting: number;
+}
+
+export interface LeadPayload {
+  name?: string;
+  phone?: string;
+  email?: string;
+  company?: string;
+  message?: string;
+  channel?: string;
+  interest?: string;
+  budget?: number | null;
+}
+
+export interface PendingApproval {
+  thread_id: string;
+  run_id: number;
+  leads: LeadPayload;
+  next?: string[];
+}
+
+export interface Bootstrap {
+  company?: Company;
+  departments?: OverviewDepartment[];
+  agents?: Employee[];
+  connectors?: unknown[];
+  templates?: Record<string, unknown>;
+  pending: PendingApproval[];
+}
+
+export interface Lead {
+  id: number;
+  tenant_id: number;
+  name: string;
+  phone: string;
+  source: string;
+  message: string;
+  budget: number | null;
+  created_at: string | null;
+  status?: string | null;
+}
+
+export interface LeadsResponse {
+  leads: Lead[];
+}
+
+export interface ReportDay {
+  date: string;
+  leads: number;
+  runs: number;
+  approvals: number;
+  visits_booked: number;
+  followups_completed: number;
+}
+
+/** Totals come from app.reports.metrics.window_metrics plus counted fields. */
+export interface ReportTotals {
+  leads: number | null;
+  replies: number | null;
+  visits: number | null;
+  meetings: number | null;
+  cost_per_lead: number | null;
+  approvals_pending?: number | null;
+  [metric: string]: number | null | undefined;
+}
+
+export interface ReportsSummary {
+  tenant_id: number;
+  window_days: number;
+  days: ReportDay[];
+  series: ReportDay[];
+  totals: ReportTotals;
+  previous: ReportTotals;
+}
+
+export interface ServiceCount {
+  name: string;
+  department_key: string;
+  count: number;
+}
+
+export interface TopServices {
+  tenant_id: number;
+  window_days: number;
+  services: ServiceCount[];
+}
+
+export interface ApprovalDecision {
+  ok: boolean;
+  decision: string;
+}
