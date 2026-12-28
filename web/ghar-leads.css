@@ -1161,3 +1161,28 @@ a{color:inherit;text-decoration:none}
   .pv-about-brand .gl-mark.sm{width:42px;height:42px}
   .pv-footer-brand .gl-mark.sm{width:28px;height:28px}
 }
+
+/* ==== Talk to your team: primary voice CTA (Dec 2026) ==== */
+.pv-talk-bar{padding:18px clamp(16px,3.7vw,40px) 4px;display:flex;justify-content:center;background:#061326}
+.pv-talk-main{display:flex;align-items:center;gap:14px;width:min(760px,100%);padding:14px 18px;border:0;border-radius:16px;background:linear-gradient(95deg,#ff9a2f,#ff6a00);color:#1b1006;text-align:left;box-shadow:0 14px 34px rgba(255,122,20,.30);cursor:pointer}
+.pv-talk-main:active{transform:translateY(1px)}
+.pv-talk-main:focus-visible{outline:3px solid #ffd9b0;outline-offset:2px}
+.pv-talk-ico{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.26);display:grid;place-items:center;flex-shrink:0}
+.pv-talk-ico svg{width:22px;height:22px;fill:none;stroke:#20150a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pv-talk-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.pv-talk-txt b{font:800 17px/1.2 Sora,Inter,sans-serif;letter-spacing:-.2px;color:#1b1006}
+.pv-talk-txt em{font:500 12px/1.32 Inter,sans-serif;font-style:normal;color:rgba(31,20,8,.78)}
+.pv-talk-go{font:700 20px/1 Inter,sans-serif;color:#1b1006;flex-shrink:0}
+.pv-talk-agent{width:100%;margin:14px 0 4px;display:flex;align-items:center;justify-content:center;gap:9px;height:44px}
+.pvt-mic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+@media(max-width:860px){
+ .pv-talk-bar{padding:12px 14px 2px}
+ .pv-talk-main{padding:13px 14px;gap:11px;border-radius:14px}
+ .pv-talk-ico{width:40px;height:40px}
+ .pv-talk-txt b{font-size:15px}
+ .pv-talk-txt em{font-size:11px}
+ .pv-services-dock{scroll-padding-left:104px}
+ .pv-dock-label{position:-webkit-sticky;position:sticky;left:0;z-index:3;flex:0 0 96px;min-width:96px;max-width:96px;margin-right:6px;padding:0 10px 0 2px;align-self:stretch;background:linear-gradient(90deg,#081634 86%,rgba(8,22,52,0));box-shadow:10px 0 14px -10px rgba(4,12,30,.95)}
+ .pv-dock-label b{font-size:12px;line-height:1.15}
+ .pv-dock-label span{font-size:8.5px;line-height:1.2;white-space:normal}
+}

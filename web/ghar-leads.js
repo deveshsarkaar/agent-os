@@ -240,6 +240,7 @@
     var tools=(agent.tools||[]).map(function(t){ return '<span class="pv-tag grey">'+esc(t)+'</span>'; }).join('');
     var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(deptLabel(agent.department))+'</p></div></div>'
       +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
+      +'<button class="pv-btn pv-talk-agent" type="button" id="pcTalkAgent"><svg class="pvt-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>Talk to '+esc(pvvFirstName(agent)||agent.name)+'</button>'
       +'<h4>Skills</h4><div class="pv-tagrow">'+(skills||'<span class="pv-tag grey">General assistant</span>')+'</div>'
       +'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>'
       +'<h4>Ask this agent</h4>'
@@ -247,6 +248,7 @@
       +'<div class="pv-voice-choose" id="pcVoiceChoose" role="group" aria-label="आवाज़ — voice gender"><button type="button" data-vg="male" aria-pressed="false">Male</button><button type="button" data-vg="female" aria-pressed="false">Female</button></div></div>'
       +'<form class="pv-ask" id="pcAskForm"><input id="pcAskInput" placeholder="Ask in Hindi or English..." autocomplete="off"/><button class="pv-btn" type="submit">Ask</button></form><div id="pcAskOut"></div>';
     openDrawer('<div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+'</p></div>',html);
+    var talkAgent=document.getElementById('pcTalkAgent'); if(talkAgent) talkAgent.onclick=function(){ openAssistant(pvvFirstName(agent)||''); };
     pvvPaintDrawer(agent,null);
     if(id){ getJSON('/api/agents/'+id+'/voice-profile').then(function(p){ if(p){ storeAgentVoice(id,p.gender,p.voice); pvvPaintDrawer(agent,p); } }).catch(function(){}); }
     var choose=$('pcVoiceChoose');
@@ -540,7 +542,7 @@
     document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && PVV.panel && !PVV.panel.classList.contains('hidden')) pvvClose(); });
     return PVV.panel;
   }
-  function openVoicePanel(){
+  function openVoicePanel(agentName){
     pvvEnsure();
     PVV.SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
     var mic=$('pvVoiceMic'), note=$('pvVoiceNote');
@@ -553,8 +555,9 @@
     $('pvVoiceBackdrop').classList.remove('hidden'); $('pvVoicePanel').classList.remove('hidden');
     document.body.classList.add('pvv-open');
     if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho'); }
+    if(agentName){ var tin=document.getElementById('pvVoiceText'); if(tin){ tin.value=agentName+', '; setTimeout(function(){ try{ tin.focus(); }catch(e){} },80); } }
   }
-  function openAssistant(){ closeDrawer(); }
+  function openAssistant(agentName){ closeDrawer(); openVoicePanel(agentName||''); }
   function openService(key){
     var s=SERVICES[key]; if(!s) return;
     openDrawer('<div><h3>'+esc(s.title)+'</h3><p>Ghar Leads · Real Estate</p></div>','<div class="pv-tagrow"><span class="pv-tag">'+esc(s.tag)+'</span><span class="pv-tag grey">Service</span></div><p style="margin-top:14px">'+esc(s.desc)+'</p><h4>Talk to our team</h4><p class="pv-form-note">Property ke baare me meeting book karo ya AI assistant se poochho.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvServiceBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvServiceTalk">Talk to AI Assistant</button></div>');
@@ -679,6 +682,7 @@
     var watch=$('pvWatchOffice'); if(watch) watch.onclick=function(){ var l=$('live'); if(l) l.scrollIntoView({behavior:'smooth'}); };
     window.addEventListener('pv-agent-click',function(ev){ var a=findAgent(ev.detail&&ev.detail.id); if(a) openAgent(a); });
     window.PV={openAgent:openAgent,allEmployees:allEmployees};
+    var talkTeam=document.getElementById('pvTalkTeam'); if(talkTeam) talkTeam.onclick=function(){ openAssistant(); };
     var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); }; if(talk2) talk2.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); };
     var allTeams=$('pvTeamsAll'), meet=$('pvMeetTeam'); if(allTeams) allTeams.onclick=openTeam; if(meet) meet.onclick=openTeam;
     var start=$('pvStartWorkday'); if(start) start.onclick=startWorkday;
