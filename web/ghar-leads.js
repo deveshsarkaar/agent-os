@@ -283,7 +283,7 @@
   }
 
   /* ---------- Name-based voice assistant (SpeechRecognition + per-agent voice) ---------- */
-  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfRec:null,hfTimer:null,speaking:false};
+  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfMuted:false,hfRec:null,hfTimer:null,speaking:false};
   var PVV_DEVA={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','ॉ':'o','ॅ':'e','़':'','ऽ':''};
   function pvvToLatin(s){ s=String(s||''); var out=''; for(var i=0;i<s.length;i++){ var ch=s.charAt(i); var m=PVV_DEVA[ch]; out+=(m!==undefined?m:ch); } return out; }
   function pvvLatin(s){ return pvvToLatin(s).toLowerCase().replace(/[^a-z]/g,''); }
@@ -336,7 +336,7 @@
     var p=$('pvVoicePanel'), b=$('pvVoiceBackdrop'); if(p) p.classList.add('hidden'); if(b) b.classList.add('hidden');
     document.body.classList.remove('pvv-open');
     if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} }
-    PVV.speaking=false; if(PVV.handsfree) pvvHfAfterSpeech();
+    PVV.speaking=false; if(PVV.handsfree){ pvvHfStop(); pvvHfPaintMute(); }
   }
   function pvvListen(lang){
     if(!PVV.SR) return;
@@ -423,13 +423,15 @@
     PVV.SR=PVV.SR||window.SpeechRecognition||window.webkitSpeechRecognition||null;
     if(!PVV.SR){ pvvHfToast('Is browser me voice sunna supported nahi hai'); return; }
     if(PVV.handsfree) return;
-    PVV.handsfree=true; pvvHfPaint(); pvvHfListen();
+    PVV.handsfree=true; pvvHfPaint(); pvvHfPaintMute(); pvvStatus('Sun rahi hoon - naam bolo, jaise Amit, aaj kitna kaam hua?'); pvvHfListen();
   }
   function pvvHfStop(){ PVV.handsfree=false; pvvHfHold(); pvvHfPaint(); }
+  function pvvHfPaintMute(){ var b=document.getElementById('pvVoiceMute'); if(!b) return; b.textContent=PVV.handsfree?'Listening - tap to mute':(PVV.hfMuted?'Muted - tap to talk':'Tap to talk'); b.setAttribute('aria-pressed', PVV.handsfree?'true':'false'); b.classList.toggle('muted', !PVV.handsfree); }
+  function pvvHfToggleMute(){ if(PVV.handsfree){ PVV.hfMuted=true; pvvHfStop(); pvvStatus('Mic muted - tap the pill to talk again'); } else { PVV.hfMuted=false; pvvHfStart(); } pvvHfPaintMute(); }
   function pvvHfListen(){
     if(!PVV.handsfree || !PVV.SR || PVV.listening || PVV.speaking) return;
     var rec; try{ rec=new PVV.SR(); }catch(e){ return; }
-    PVV.hfRec=rec; rec.lang='hi-IN'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=3;
+    PVV.hfRec=rec; rec.lang='hi-IN'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
     var handled=false;
     rec.onresult=function(ev){
       if(rec!==PVV.hfRec || handled) return;
@@ -467,7 +469,7 @@
     var mode=pvvMeetingCommand(text);
     if(mode){ mark(); pvvMeetingRun(mode); return; }
     var hit=findAgentByName(text);
-    if(!hit) return;
+    if(!hit){ pvvStatus('Naam bolkar shuru karo - Amit, Neha...'); return; }
     mark();
     pvvHfAsk(hit.agent, hit.name, text);
   }
@@ -507,14 +509,10 @@
     var b=document.createElement('button');
     b.id='pvHfBtn'; b.type='button'; b.setAttribute('aria-pressed','false');
     b.style.cssText='position:fixed;right:14px;bottom:86px;z-index:9999;border:0;border-radius:999px;padding:11px 16px;background:#111827;color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.30);cursor:pointer;letter-spacing:.1px;max-width:70vw';
-    b.onclick=function(){ if(PVV.handsfree) pvvHfStop(); else pvvHfStart(); };
+    b.onclick=function(){ openVoicePanel(); };
     document.body.appendChild(b);
     pvvHfPaint();
     if(!PVV.SR) return;
-    try{ if(navigator.permissions && navigator.permissions.query){ navigator.permissions.query({name:'microphone'}).then(function(p){ if(p.state==='granted' && !PVV.handsfree) pvvHfStart(); }).catch(function(){}); } }catch(e){}
-    var kick=function(){ if(PVV.handsfree || PVV.listening || PVV.speaking) return; pvvHfStart(); };
-    window.addEventListener('pointerdown', kick, {passive:true});
-    window.addEventListener('keydown', kick, {passive:true});
   }
   function pvvEnsure(){
     if(PVV.panel) return PVV.panel;
@@ -526,6 +524,7 @@
       +'<button type="button" class="pvv-close" id="pvVoiceClose" aria-label="Close voice assistant">✕</button></div>'
       +'<div class="pvv-microw"><button type="button" class="pvv-mic" id="pvVoiceMic" aria-label="Tap to speak" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>'
       +'<div class="pvv-state"><b class="pvv-status" id="pvVoiceStatus" aria-live="polite">Mic tap karo aur apne teammate ka naam bolo</b><span class="pvv-heard" id="pvVoiceHeard"></span></div></div>'
+      +'<div class="pvv-hfrow"><button type="button" class="pvv-hfpill" id="pvVoiceMute" aria-pressed="false">Tap to talk</button></div>'
       +'<div class="pvv-answer hidden" id="pvVoiceAnswer" aria-live="polite"></div>'
       +'<div class="pvv-actions"><button type="button" class="pvv-replay hidden" id="pvVoiceReplay">▶ Replay answer</button><button type="button" class="pvv-again hidden" id="pvVoiceAgain">Ask another</button></div>'
       +'<form class="pvv-form" id="pvVoiceForm" autocomplete="off"><input id="pvVoiceText" type="text" placeholder="Ya likho: Amit, aaj kitna kaam hua?" aria-label="Question with agent name" autocomplete="off"/><button type="submit" class="pvv-send">Ask</button></form>'
@@ -536,10 +535,12 @@
     $('pvVoiceClose').onclick=pvvClose;
     $('pvVoiceBackdrop').onclick=pvvClose;
     $('pvVoiceMic').onclick=pvvMic;
+    $('pvVoiceMute').onclick=pvvHfToggleMute;
     $('pvVoiceReplay').onclick=function(){ if(PVV.audioUrl) pvvPlay(PVV.audioUrl); };
     $('pvVoiceAgain').onclick=function(){ if(PVV.SR) pvvMic(); else { var i=$('pvVoiceText'); if(i) i.focus(); } };
     $('pvVoiceForm').addEventListener('submit',function(ev){ ev.preventDefault(); var inp=$('pvVoiceText'); var q=(inp.value||'').trim(); if(!q) return; PVV.lang=''; pvvRoute(q); });
     document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && PVV.panel && !PVV.panel.classList.contains('hidden')) pvvClose(); });
+    document.addEventListener('visibilitychange',function(){ if(document.hidden && PVV.handsfree){ pvvHfStop(); pvvHfPaintMute(); } });
     return PVV.panel;
   }
   function openVoicePanel(agentName){
@@ -554,7 +555,9 @@
     PVV.finalText=''; PVV.interim=''; PVV.seq++;
     $('pvVoiceBackdrop').classList.remove('hidden'); $('pvVoicePanel').classList.remove('hidden');
     document.body.classList.add('pvv-open');
-    if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho'); }
+    if(PVV.SR && !PVV.hfMuted && !PVV.handsfree){ pvvHfStart(); }
+    pvvHfPaintMute();
+    if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.handsfree?'Sun rahi hoon - naam bolo, jaise Amit, aaj kitna kaam hua?':(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho')); }
     if(agentName){ var tin=document.getElementById('pvVoiceText'); if(tin){ tin.value=agentName+', '; setTimeout(function(){ try{ tin.focus(); }catch(e){} },80); } }
   }
   function openAssistant(agentName){ closeDrawer(); openVoicePanel(agentName||''); }
