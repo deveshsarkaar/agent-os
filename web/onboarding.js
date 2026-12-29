@@ -609,16 +609,16 @@
     if (field === 'otherName') {
       state.otherName = el.value;
       if (!state.categoryEdited) state.category = defaultCategory();
-      updateChrome();
+      renderNav();
       return;
     }
-    if (field === 'teamSize') { state.teamSize = el.value; updateChrome(); return; }
+    if (field === 'teamSize') { state.teamSize = el.value; renderNav(); return; }
     state[field] = el.value;
     if (field === 'category') {
       var c = normalizeSpace(el.value);
       state.categoryEdited = c !== '' && c !== defaultCategory();
     }
-    updateChrome();
+    renderNav();
   });
 
   function selectIndustry(slug) {
