@@ -23,6 +23,9 @@ from .decisions.engine import DecisionEngine, DecisionValidationError
 from .decisions.policies import DEFAULT_POLICIES
 from .decisions.store import DecisionMetric, DecisionPolicy
 from .db import SessionLocal, engine, get_db, init_db
+from .demo.industries import (DEFAULT_PACK, UnknownPackError, known_pack_key,
+                              load_known_pack, pack_payload,
+                              resolve_requested_pack)
 from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskRun, Tenant,
                      User, WorkflowRun, utcnow)
 from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail, request_approval
@@ -128,6 +131,23 @@ def agent_dict(agent: Agent, tools: List[str] | None = None) -> Dict[str, Any]:
             "status": agent.status, "current_task": agent.current_task,
             "gender": gender, "voice": voice,
             "stats": {"done_today": 0, "failed_today": 0}, "tools": tools or []}
+
+
+def requested_pack(query_pack: Optional[str], header_pack: str) -> Optional[str]:
+    """Pack for this request: ?pack= wins over X-Pack; neither = legacy default.
+
+    An explicitly requested but unknown pack is a clear 404, never a
+    silent fall-back to another industry's demo.
+    """
+    key = resolve_requested_pack(query_pack, header_pack)
+    if key is None:
+        return None
+    try:
+        load_known_pack(key)
+    except UnknownPackError:
+        raise HTTPException(status_code=404,
+                            detail="unknown pack: %s" % key) from None
+    return key
 
 
 def execute_task(db: Session, task: TaskRun) -> None:
@@ -286,7 +306,10 @@ def create_app() -> FastAPI:
     # ---- taxonomy
     @app.get("/api/industries")
     def industries(db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
-        return [{"slug": i.slug, "name": i.name, "summary": i.summary}
+        # Public catalogue; pack_key links each industry to its demo pack
+        # (null when no installed pack matches the industry slug).
+        return [{"slug": i.slug, "name": i.name, "summary": i.summary,
+                 "pack_key": known_pack_key(i.slug)}
                 for i in db.scalars(select(Industry).order_by(Industry.name)).all()]
 
     @app.post("/api/onboarding/preview")
@@ -297,8 +320,17 @@ def create_app() -> FastAPI:
         return result
 
     # ---- dashboard contract (kept for the existing UI)
+    # Pack-aware demo reads (M-PROD-02): optional ?pack=<slug> or X-Pack
+    # header (query wins). No pack = the legacy real-estate demo response,
+    # unchanged keys. A pack = that pack's demo profile, department
+    # cards, agents and pack-specific KPI keys. Unknown pack = 404.
     @app.get("/api/bootstrap")
-    def bootstrap(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+    def bootstrap(pack: Optional[str] = Query(default=None),
+                  x_pack: str = Header(default="", alias="X-Pack"),
+                  tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        pack_key = requested_pack(pack, x_pack)
+        if pack_key is not None:
+            return pack_payload(db, pack_key)
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
         agents = [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
@@ -312,8 +344,17 @@ def create_app() -> FastAPI:
                 "connectors": [], "templates": {}, "pending": pending}
 
     @app.get("/api/kpis")
-    def kpis(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
-        """Numbers the office shows. Every value is counted from rows, never invented."""
+    def kpis(pack: Optional[str] = Query(default=None),
+             x_pack: str = Header(default="", alias="X-Pack"),
+             tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+        """Numbers the office shows. Every value is counted from rows, never invented.
+
+        With a pack, exactly that pack's KPI keys come back (DB counts or
+        null where unrecorded); without one, the legacy keys are unchanged.
+        """
+        pack_key = requested_pack(pack, x_pack)
+        if pack_key is not None:
+            return pack_payload(db, pack_key)["kpis"]
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
         start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -331,10 +372,38 @@ def create_app() -> FastAPI:
                 "cost_per_lead": None, "approvals_waiting": int(pending or 0)}
 
     @app.get("/api/agents")
-    def list_agents(tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+    def list_agents(pack: Optional[str] = Query(default=None),
+                    x_pack: str = Header(default="", alias="X-Pack"),
+                    tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+        pack_key = requested_pack(pack, x_pack)
+        if pack_key is not None:
+            return pack_payload(db, pack_key)["agents"]
         tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
         tenant_id = tenant_row.id if tenant_row else 1
         return [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
+
+    @app.get("/api/departments")
+    def list_departments(pack: Optional[str] = Query(default=None),
+                         x_pack: str = Header(default="", alias="X-Pack"),
+                         tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+        pack_key = requested_pack(pack, x_pack)
+        if pack_key is not None:
+            return pack_payload(db, pack_key)["departments"]
+        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
+        tenant_id = tenant_row.id if tenant_row else 1
+        return department_cards(db, tenant_id)
+
+    @app.get("/api/industry-demo")
+    def industry_demo(pack: Optional[str] = Query(default=None),
+                      x_pack: str = Header(default="", alias="X-Pack"),
+                      db: Session = Depends(get_db)) -> Dict[str, Any]:
+        """Combined pack demo: company + departments + agents + kpis.
+
+        Same ?pack=/X-Pack precedence as the other demo reads; with
+        neither, the default real-estate (Ghar Leads) demo is returned.
+        """
+        pack_key = requested_pack(pack, x_pack) or DEFAULT_PACK
+        return pack_payload(db, pack_key)
 
     @app.post("/api/agents")
     def create_agent(req: AgentRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
