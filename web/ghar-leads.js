@@ -423,7 +423,7 @@
   }
 
   /* ---------- Name-based voice assistant (SpeechRecognition + per-agent voice) ---------- */
-  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfMuted:false,hfRec:null,hfTimer:null,speaking:false};
+  var PVV={rec:null,listening:false,lang:'hi-IN',retryLang:false,finalText:'',interim:'',audio:null,audioUrl:'',audioEl:null,seq:0,panel:null,error:'',SR:null,handsfree:false,hfMuted:false,hfRec:null,hfTimer:null,speaking:false,activeAgentId:null,historyByAgent:{}};
   var PVV_DEVA={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':'','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','ॉ':'o','ॅ':'e','़':'','ऽ':''};
   function pvvToLatin(s){ s=String(s||''); var out=''; for(var i=0;i<s.length;i++){ var ch=s.charAt(i); var m=PVV_DEVA[ch]; out+=(m!==undefined?m:ch); } return out; }
   function pvvLatin(s){ return pvvToLatin(s).toLowerCase().replace(/[^a-z]/g,''); }
@@ -450,6 +450,9 @@
     });
     return best;
   }
+  function pvvSetActive(a){ if(!a) return; PVV.activeAgentId=String(agentIdNum(a)||a.id||''); pvvPaintActive(); }
+  function pvvActiveAgent(){ if(PVV.activeAgentId==null) return null; var list=allEmployees(); for(var i=0;i<list.length;i++){ if(String(agentIdNum(list[i]))===String(PVV.activeAgentId)) return list[i]; } return null; }
+  function pvvPaintActive(){ var el=$('pvVoiceActive'); if(!el) return; var a=pvvActiveAgent(); if(!a){ el.classList.add('hidden'); el.textContent=''; return; } var nm=pvvFirstName(a)||a.name||''; el.textContent=nm+' se baat jaari hai'; el.classList.remove('hidden'); }
   function pvvStatus(t){ var s=$('pvVoiceStatus'); if(s) s.textContent=t; }
   function pvvHeard(t){ var s=$('pvVoiceHeard'); if(s) s.textContent=t; }
   function pvvPlay(url){
@@ -472,7 +475,7 @@
   }
   function pvvStop(){ PVV.listening=false; try{ if(PVV.rec){ PVV.rec.onend=null; PVV.rec.stop(); } }catch(e){} var m=$('pvVoiceMic'); if(m){ m.classList.remove('listening'); m.setAttribute('aria-pressed','false'); } }
   function pvvClose(){
-    PVV.finalText=''; PVV.interim=''; PVV.seq++; pvvStop();
+    PVV.finalText=''; PVV.interim=''; PVV.seq++; pvvStop(); PVV.activeAgentId=null; PVV.historyByAgent={}; pvvPaintActive();
     var p=$('pvVoicePanel'), b=$('pvVoiceBackdrop'); if(p) p.classList.add('hidden'); if(b) b.classList.add('hidden');
     document.body.classList.remove('pvv-open');
     if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} }
@@ -513,6 +516,7 @@
   }
   async function pvvAsk(agent,question,heardName){
     var id=agentIdNum(agent); if(!id){ pvvStatus(heardName+' ka id nahi mila.'); return; }
+    pvvSetActive(agent); var hkey=PVV.activeAgentId; var prevHist=(PVV.historyByAgent[hkey]||[]).slice(-8);
     meetAsking(agent,heardName);
     var mine=++PVV.seq; var vm=voiceMeta(agent);
     var ans=$('pvVoiceAnswer'); ans.classList.remove('hidden'); ans.innerHTML='<span class="pvv-thinking">Soch raha hai…</span>';
@@ -521,12 +525,14 @@
     pvvStatus(heardName+' sun raha hai');
     pvvHeard('“'+question+'”'+(vm.gender?' · '+(vm.gender==='male'?'Male voice':'Female voice')+(vm.voice?' ('+vm.voice+')':''):''));
     try{
-      var res=await fetch('/api/agents/'+id+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question,language:PVV.lang==='hi-IN'?'hi':(PVV.lang==='en-IN'?'en':'')})});
+      var res=await fetch('/api/agents/'+id+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question,language:PVV.lang==='hi-IN'?'hi':(PVV.lang==='en-IN'?'en':''),history:prevHist})});
       var data=await res.json().catch(function(){return {};});
       if(!res.ok) throw new Error(pvvErr(data.detail)||('HTTP '+res.status));
       if(mine!==PVV.seq) return;
-      ans.innerHTML='<span class="pvv-who">'+esc(heardName)+'</span><span class="pvv-text">'+esc(data.answer||'No answer returned.')+'</span>';
-      meetAnswer(agent, data.answer||'No answer returned.');
+      var ansTxt=data.answer||'No answer returned.';
+      ans.innerHTML='<span class="pvv-who">'+esc(heardName)+'</span><span class="pvv-text">'+esc(ansTxt)+'</span>';
+      var hist=PVV.historyByAgent[hkey]||[]; hist.push({role:'user',text:String(question||'').slice(0,1500)}); hist.push({role:'assistant',text:String(ansTxt).slice(0,4000)}); PVV.historyByAgent[hkey]=hist.slice(-8); pvvPaintActive();
+      meetAnswer(agent, ansTxt);
       again.classList.remove('hidden');
       if(window.PVHERO3D && window.PVHERO3D.talk){ try{ window.PVHERO3D.talk(heardName); }catch(e){} }
       if(data.audio_base64){ PVV.audioUrl='data:'+(data.audio_mime||'audio/wav')+';base64,'+data.audio_base64; rep.classList.remove('hidden'); pvvPlay(PVV.audioUrl); }
@@ -540,10 +546,15 @@
   }
   function pvvRoute(text){
     var q=String(text||'').trim(); if(!q) return;
-    if(!allEmployees().length){ pvvStatus('Roster abhi load ho raha hai — ek second baad phir try karo.'); $('pvVoiceAgain').classList.remove('hidden'); return; }
-    var hit=findAgentByName(q);
-    if(!hit){ pvvStatus('Naam samajh nahi aaya. Pehle teammate ka naam bolo — jaise “Amit, aaj kitna kaam hua?”'); pvvHeard('“'+q+'”'); $('pvVoiceAgain').classList.remove('hidden'); return; }
-    pvvAsk(hit.agent,q,hit.name);
+    if(!allEmployees().length){ pvvStatus('Roster abhi load ho raha hai - ek second baad phir try karo.'); $('pvVoiceAgain').classList.remove('hidden'); return; }
+    var toks=pvvTokens(q); var first=(toks[0]&&toks[0].lat)||'';
+    var headHit=first?findAgentByName(first):null;
+    var anyHit=headHit||findAgentByName(q);
+    var active=pvvActiveAgent();
+    if(headHit){ pvvSetActive(headHit.agent); pvvAsk(headHit.agent,q,headHit.name); return; }
+    if(anyHit && !active){ pvvSetActive(anyHit.agent); pvvAsk(anyHit.agent,q,anyHit.name); return; }
+    if(active){ var nm=pvvFirstName(active)||active.name; pvvAsk(active,q,nm); return; }
+    pvvStatus('Naam samajh nahi aaya. Pehle teammate ka naam bolo - jaise Amit, aaj kitna kaam hua?'); pvvHeard('"'+q+'"'); $('pvVoiceAgain').classList.remove('hidden');
   }
   /* ---------- hands-free "Alexa" mode: page khud sunta hai, naam bolo bas ---------- */
   function pvvHfPaint(){
@@ -613,10 +624,17 @@
     var mode=pvvMeetingCommand(text);
     if(mode){ mark(); pvvMeetingRun(mode); return; }
     meetHeard(text);
-    var hit=findAgentByName(text);
-    if(!hit){ pvvStatus('Naam bolkar shuru karo - Amit, Neha...'); return; }
-    mark();
-    pvvHfAsk(hit.agent, hit.name, text);
+    var toks=pvvTokens(text); var first=(toks[0]&&toks[0].lat)||'';
+    var headHit=first?findAgentByName(first):null;
+    var anyHit=headHit||findAgentByName(text);
+    var active=pvvActiveAgent();
+    var agent=null, nm='';
+    if(headHit){ agent=headHit.agent; nm=headHit.name; }
+    else if(anyHit && !active){ agent=anyHit.agent; nm=anyHit.name; }
+    else if(active){ agent=active; nm=pvvFirstName(active)||active.name; }
+    if(!agent){ pvvStatus('Naam bolkar shuru karo - Amit, Neha...'); return; }
+    pvvSetActive(agent); mark();
+    pvvHfAsk(agent, nm, text);
   }
   function pvvShowPanel(){
     pvvEnsure();
@@ -705,7 +723,7 @@
     $('pvMeetReact').onclick=meetReact;
     $('pvMeetMore').onclick=meetToggleAsk;
     $('pvMeetForm').addEventListener('submit',function(ev){ ev.preventDefault(); var inp=$('pvMeetInput'); var q=(inp.value||'').trim(); if(!q) return; inp.value=''; PVV.lang=''; pvvRoute(q); });
-    $('pvMeetGrid').addEventListener('click',function(ev){ var t=ev.target.closest?ev.target.closest('.pvm-tile'):null; if(!t) return; var f=$('pvMeetForm'), i=$('pvMeetInput'); if(f) f.classList.remove('hidden'); if(i){ i.value=t.getAttribute('data-name')+', '; try{ i.focus(); }catch(e){} } });
+    $('pvMeetGrid').addEventListener('click',function(ev){ var t=ev.target.closest?ev.target.closest('.pvm-tile'):null; if(!t) return; var ag=findAgent(t.getAttribute('data-agent')); if(ag) pvvSetActive(ag); var f=$('pvMeetForm'), i=$('pvMeetInput'); if(f) f.classList.remove('hidden'); if(i){ i.value=t.getAttribute('data-name')+', '; try{ i.focus(); }catch(e){} } });
     return d;
   }
   function meetFillTiles(){
@@ -789,6 +807,7 @@
   function meetToggleCc(){ MEET.captions=!MEET.captions; var b=$('pvMeetCc'); if(b){ b.classList.toggle('off',!MEET.captions); b.setAttribute('aria-pressed', MEET.captions?'true':'false'); } var cap=$('pvMeetCaption'); if(cap) cap.classList.toggle('hidden',!MEET.captions); }
   function meetToggleAsk(){ var f=$('pvMeetForm'); if(!f) return; f.classList.toggle('hidden'); var i=$('pvMeetInput'); if(i && !f.classList.contains('hidden')){ try{ i.focus(); }catch(e){} } }
   function meetOpen(){
+    PVV.activeAgentId=null; PVV.historyByAgent={}; pvvPaintActive();
     var m=meetEnsure(); meetFillTiles();
     var av=$('pvMeetHostAv'); if(av){ var on=(S.company&&S.company.owner_name)||''; av.textContent=(on.trim().charAt(0)||'A').toUpperCase(); }
     m.classList.remove('hidden'); document.body.classList.add('pvm-open');
@@ -808,7 +827,7 @@
       +'<div class="pvv-head"><div><h3 id="pvVoiceTitle">Talk to Ghar Leads AI</h3><p>Bol kar ya likh kar poochho — jawab us teammate ki apni aawaz mein aata hai.</p></div>'
       +'<button type="button" class="pvv-close" id="pvVoiceClose" aria-label="Close voice assistant">✕</button></div>'
       +'<div class="pvv-microw"><button type="button" class="pvv-mic" id="pvVoiceMic" aria-label="Tap to speak" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>'
-      +'<div class="pvv-state"><b class="pvv-status" id="pvVoiceStatus" aria-live="polite">Mic tap karo aur apne teammate ka naam bolo</b><span class="pvv-heard" id="pvVoiceHeard"></span></div></div>'
+      +'<div class="pvv-state"><b class="pvv-status" id="pvVoiceStatus" aria-live="polite">Mic tap karo aur apne teammate ka naam bolo</b><span class="pvv-heard" id="pvVoiceHeard"></span><em id="pvVoiceActive" class="hidden" style="display:block;margin-top:4px;font:600 12px/1.3 system-ui,sans-serif;color:#34d399"></em></div></div>'
       +'<div class="pvv-hfrow"><button type="button" class="pvv-hfpill" id="pvVoiceMute" aria-pressed="false">Tap to talk</button></div>'
       +'<div class="pvv-answer hidden" id="pvVoiceAnswer" aria-live="polite"></div>'
       +'<div class="pvv-actions"><button type="button" class="pvv-replay hidden" id="pvVoiceReplay">▶ Replay answer</button><button type="button" class="pvv-again hidden" id="pvVoiceAgain">Ask another</button></div>'
@@ -843,7 +862,7 @@
     if(PVV.SR && !PVV.hfMuted && !PVV.handsfree){ pvvHfStart(); }
     pvvHfPaintMute();
     if(!PVV.listening){ var a=$('pvVoiceAnswer'); if(a){ a.classList.add('hidden'); a.innerHTML=''; } var r=$('pvVoiceReplay'), g=$('pvVoiceAgain'); if(r) r.classList.add('hidden'); if(g) g.classList.add('hidden'); pvvHeard(''); pvvStatus(PVV.handsfree?'Sun rahi hoon - naam bolo, jaise Amit, aaj kitna kaam hua?':(PVV.SR?'Mic tap karo aur apne teammate ka naam bolo':'Voice input supported nahi — neeche likh kar poochho')); }
-    if(agentName){ var tin=document.getElementById('pvVoiceText'); if(tin){ tin.value=agentName+', '; setTimeout(function(){ try{ tin.focus(); }catch(e){} },80); } }
+    if(agentName){ var hinit=findAgentByName(agentName); if(hinit) pvvSetActive(hinit.agent); var tin=document.getElementById('pvVoiceText'); if(tin){ tin.value=agentName+', '; setTimeout(function(){ try{ tin.focus(); }catch(e){} },80); } }
   }
   function openAssistant(agentName){ closeDrawer(); openVoicePanel(agentName||''); }
   function openService(key){
@@ -991,6 +1010,7 @@
     var watch=$('pvWatchOffice'); if(watch) watch.onclick=function(){ var l=$('live'); if(l) l.scrollIntoView({behavior:'smooth'}); };
     window.addEventListener('pv-agent-click',function(ev){ var a=findAgent(ev.detail&&ev.detail.id); if(a) openAgent(a); });
     window.PV={openAgent:openAgent,allEmployees:allEmployees};
+    window.__pvVoiceState=function(){ return {activeAgentId:PVV.activeAgentId,historyByAgent:PVV.historyByAgent}; };
     var talkTeam=document.getElementById('pvTalkTeam'); if(talkTeam) talkTeam.onclick=function(){ meetOpen(); };
     var talk=$('pvTalk'), talk2=$('pvTalk2'); if(talk) talk.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); }; if(talk2) talk2.onclick=function(){ if(window.PVHERO3D) window.PVHERO3D.say(); openAssistant(); };
     var allTeams=$('pvTeamsAll'), meet=$('pvMeetTeam'); if(allTeams) allTeams.onclick=openTeam; if(meet) meet.onclick=openTeam;
