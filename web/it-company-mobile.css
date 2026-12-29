@@ -479,7 +479,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pv-drawer { animation: none !important; }
-  .pv-wave i, .pv-person-chip.working .dot, .pv-floor-chip.working .dot { animation: none !important; }
+  .pv-wave i, .pv-floor-chip.working .dot { animation: none !important; }
   .pv-nav, .pv-cta, .pv-service { transition: none !important; }
 }
 
