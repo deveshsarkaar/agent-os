@@ -211,6 +211,34 @@ class Meeting(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class RateLimitBucket(Base):
+    """Shared fixed-window rate-limit counter (M-PROD-13).
+
+    Global auth infrastructure, deliberately without tenant_id: buckets
+    exist for IPs and tokens before any tenant is resolved, and the key
+    itself is already a truncated hash (token) or an opaque bucket label
+    (tenant/user/IP) -- never a raw token. No tenant_id means the table
+    is outside the ORM tenant guard and Postgres RLS tenant policies;
+    only app.auth_store reads/writes it.
+    """
+    __tablename__ = "rate_limit_buckets"
+    bucket_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    window_start: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class RevokedToken(Base):
+    """Logout revocation list (M-PROD-13): SHA-256 of the token only.
+
+    Global like RateLimitBucket (a token is revoked before tenant
+    resolution); the raw token is never stored. Rows die at the token's
+    own expiry (epoch seconds) and are cleaned up opportunistically.
+    """
+    __tablename__ = "revoked_tokens"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[int] = mapped_column(Integer, index=True)
+
+
 class MeetingTurn(Base):
     __tablename__ = "meeting_turns"
     id: Mapped[int] = mapped_column(primary_key=True)

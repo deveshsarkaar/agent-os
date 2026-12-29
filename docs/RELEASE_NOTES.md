@@ -39,11 +39,18 @@ verified end to end (P1).
 
 Read these before promising anything to a customer.
 
-1. **Rate limits and token revocation are in-memory, single-instance.**
-   Counters and the logout revocation list live in the app process;
-   a restart clears revocations, and multiple app instances would each
-   enforce their own limits. A shared store is required before scaling
-   out. The CSP header is deliberately conservative.
+1. **Rate limits and token revocation are database-backed (M-PROD-13).**
+   Counters (`rate_limit_buckets`) and logout revocations
+   (`revoked_tokens`, SHA-256 only) live in the app database, so they
+   survive restarts and are shared across instances on SQLite and
+   Postgres. Failure behaviour is asymmetric on purpose: rate limiting
+   fails open if the store errors, revocation checks fail closed
+   (401), and a logout that cannot persist errors instead of faking
+   success. These are global auth tables without `tenant_id` (buckets
+   exist before tenant resolution), so they sit outside the tenant
+   RLS policies; only `app.auth_store` touches them. Every counted
+   `/api/` request now writes one counter row update per bucket.
+   The CSP header is deliberately conservative.
 2. **WhatsApp/Telegram credentials can be deployment-shared.** Per-tenant
    overrides (`<NAME>_TENANT_<id>`) exist, but without them every tenant
    sends through the deployment-level credentials. The status endpoint

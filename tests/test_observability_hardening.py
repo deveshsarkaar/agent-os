@@ -1,7 +1,8 @@
 """M-PROD-07 observability: headers, request id, JSON logs, health, limits.
 
-Each rate-limit test builds a fresh app so its in-memory limiter starts
-empty; limits are tightened through the same env vars production uses.
+Rate-limit counters are database-backed and shared, so each rate-limit
+test resets the bucket table first; limits are tightened through the
+same env vars production uses.
 No live network.
 """
 import json
@@ -18,6 +19,9 @@ from app.observability import log_request, redact
 
 @pytest.fixture()
 def fresh_client():
+    from app.observability import RateLimiter
+
+    RateLimiter().reset()  # shared DB counters: start each test empty
     with TestClient(create_app()) as test_client:
         yield test_client
 

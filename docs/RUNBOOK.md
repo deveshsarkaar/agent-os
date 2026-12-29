@@ -310,7 +310,7 @@ Core / demo (optional, sensible defaults):
 | `ENABLED_PACKS` | Comma-separated industry pack keys to enable |
 | `DEFAULT_PACK` | Pack used when none is selected |
 | `TOKEN_TTL_SECONDS` | Auth token lifetime |
-| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_TOKEN_PER_WINDOW`, `RATE_LIMIT_TENANT_PER_WINDOW`, `RATE_LIMIT_WINDOW_SECONDS` | Per-token/per-tenant API rate limits (in-memory) |
+| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_TOKEN_PER_WINDOW`, `RATE_LIMIT_TENANT_PER_WINDOW`, `RATE_LIMIT_WINDOW_SECONDS` | Per-token/per-tenant API rate limits (database-backed, shared across instances; fail open on store error) |
 | `SECURITY_CSP`, `SECURITY_HSTS` | Security-header overrides |
 
 Providers and connectors (only for features you enable; missing
@@ -439,6 +439,6 @@ volume/database before you need it.
 
 Base `b8c3be71` (29 Dec 2026): `pytest -q` 790 passed, 1 skipped;
 `ruff check app tests` clean. Known limitations that affect operations
-(in-memory limits/revocation, shared connector credentials, untested
+(shared connector credentials, untested
 Google consent, scheduler not auto-started) are listed in
 `docs/RELEASE_NOTES.md` — read them before a production promise.
