@@ -108,8 +108,9 @@ export default function IndustriesView() {
         <div className="ind-grid">
           {filtered.map((item) => {
             const name = item.name || item.slug;
+            const packParam = item.pack_key || item.slug;
             return (
-              <Link key={item.slug} className="ind-card" href={"/onboarding?pack=" + encodeURIComponent(item.slug)}>
+              <Link key={item.slug} className="ind-card" href={"/onboarding?pack=" + encodeURIComponent(packParam)}>
                 <span className="ind-ini" aria-hidden="true">{initials(name)}</span>
                 <h2>{name}</h2>
                 <p>{item.summary || "Apna AI office aur live team."}</p>
