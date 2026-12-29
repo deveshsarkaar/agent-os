@@ -181,7 +181,22 @@ def activate_onboarding(db: Session, tenant_id: int,
     if not organization_name:
         raise HTTPException(status_code=422,
                             detail="organization_name is required")
-    was_active = tenant.pack_key == pack["key"]
+    # Register already stores pack_key=industry, so pack_key alone does
+    # not mean the office was ever activated (FE-PROD-16): only count it
+    # active when agents were seeded before this call, or a prior
+    # onboarding audit event for this pack exists. A fresh register
+    # (0 agents, same pack_key) therefore reports "activated" on the
+    # first call and "already_active" only on a repeat.
+    agents_before = int(db.scalar(
+        select(func.count()).select_from(Agent)
+        .where(Agent.tenant_id == tenant.id)) or 0)
+    prior_audit = db.scalar(select(AuditEvent.id).where(
+        AuditEvent.tenant_id == tenant.id,
+        AuditEvent.action.in_(("onboarding.activated",
+                               "onboarding.reactivated")),
+        AuditEvent.target == pack["key"]).limit(1)) is not None
+    was_active = (_normalize_pack_slug(tenant.pack_key) == pack["key"]
+                  and (agents_before > 0 or prior_audit))
     # Pack departments plus activation-only extras (real estate also gets
     # Social Media, Ads and SEO/AEO/GEO/VEO; see app.company.structure).
     seed_departments = list(pack["departments"]) + [
