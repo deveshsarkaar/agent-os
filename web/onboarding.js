@@ -33,6 +33,16 @@
   ];
   var ACTIVATION_UNAVAILABLE = 'Backend activation endpoint abhi nahi aaya \u2014 aapki details save nahi hui';
 
+  /* FE-PROD-11: link se aaya ?pack=<slug> sirf tab apply hota hai jab wahi slug /api/industries list me ho. */
+  function readRequestedPack() {
+    try {
+      var m = /[?&]pack=([^&#]*)/.exec(String(window.location.search || ''));
+      var slug = m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim().toLowerCase() : '';
+      return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(slug) ? slug : '';
+    } catch (e) { return ''; }
+  }
+  var REQUESTED_PACK = readRequestedPack();
+
   var state = {
     step: 0,
     maxStep: 0,
@@ -41,6 +51,7 @@
     industriesError: '',
     query: '',
     industry: null,
+    packPreset: '',
     otherName: '',
     company: '',
     brand: '',
@@ -225,7 +236,11 @@
   // ---------------------------------------------------------------- steps 2-4: optional form
 
   function businessHtml() {
+    var presetBanner = state.packPreset
+      ? '<div class="opt-banner"><span aria-hidden="true">&#10003;</span><span>Industry pehle se chuni hai: <b>' + esc(currentIndustryName()) + '</b>. Badalna ho to <b>Peeche</b> jaake doosri card chuno.</span></div>'
+      : '';
     return '<section class="panel" aria-label="Business details">'
+      + presetBanner
       + '<div class="field"><label for="fCompany"><span>Organisation / company name</span><span class="req">Zaroori</span></label>'
       + '<input class="input" id="fCompany" name="organization" type="text" data-field="company" maxlength="120" autocomplete="organization" placeholder="Jaise: Sharma Estate Agency" value="' + esc(state.company) + '" aria-required="true" aria-describedby="companyHint"/>'
       + '<div class="hint" id="companyHint">Kam se kam 2 letters. Baaki sab fields optional hain &mdash; aap khaali chhod sakte ho.</div></div>'
@@ -465,13 +480,31 @@
         arr.sort(function (a, b) { return String(a.name || a.slug).localeCompare(String(b.name || b.slug)); });
         state.industries = arr;
         state.industriesStatus = 'ready';
+        var packApplied = false;
+        if (REQUESTED_PACK && !state.industry && state.step === 0) {
+          var wantPack = REQUESTED_PACK;
+          REQUESTED_PACK = '';
+          for (var pk = 0; pk < arr.length; pk++) {
+            if (String(arr[pk].slug).toLowerCase() === wantPack) {
+              state.industry = arr[pk];
+              state.packPreset = arr[pk].slug;
+              state.categoryEdited = false;
+              state.category = defaultCategory();
+              state.maxStep = Math.max(state.maxStep, 1);
+              state.step = 1;
+              packApplied = true;
+              break;
+            }
+          }
+        }
         if (state.industry && state.industry.slug !== '__other__') {
           var same = null;
           for (var i = 0; i < arr.length; i++) { if (arr[i].slug === state.industry.slug) { same = arr[i]; break; } }
           if (same) state.industry = same;
           else { state.industry = null; state.dept = null; }
         }
-        if (state.step === 0) paintIndustries();
+        if (packApplied) renderAll({ focus: false, noScroll: true });
+        else if (state.step === 0) paintIndustries();
         else renderAll({ noScroll: true, focus: false });
       })
       .catch(function (e) {
@@ -633,6 +666,7 @@
     }
     if (!found) return;
     state.industry = found;
+    state.packPreset = '';
     if (slug === '__other__' && prev !== '__other__') state.otherName = '';
     if (prev !== slug) {
       state.categoryEdited = false;
