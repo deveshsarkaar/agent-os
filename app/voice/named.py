@@ -100,7 +100,12 @@ def parse_room_metadata(raw: Any) -> Optional[Dict[str, Any]]:
         return None
     if not isinstance(agent_name, str) or not agent_name.strip():
         return None
-    return {"agent_id": agent_id, "agent_name": agent_name.strip()}
+    choice: Dict[str, Any] = {"agent_id": agent_id,
+                              "agent_name": agent_name.strip()}
+    lead_id = data.get("lead_id")
+    if isinstance(lead_id, int) and not isinstance(lead_id, bool):
+        choice["lead_id"] = lead_id
+    return choice
 
 
 def livekit_tts_voice(gemini_voice: str) -> str:

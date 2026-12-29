@@ -10,13 +10,16 @@ into the room metadata so the worker answers as that agent.  Unknown
 or ambiguous selectors answer 404; a blank selector answers 422.
 Without ``agent`` the behaviour is unchanged (Nia broker).
 
-Worker tool records (MUSE-VOICE-03): ``POST /api/voice/visit`` and
-``POST /api/voice/handover`` store the call outcome as real DB rows
-(see app.voice.records) and answer 201 ``{id, ...}``.  Missing or
-blank required fields answer 422; extra fields the worker may send
-are kept, never rejected.  ``agent_id`` is attached only when it is
-an agent of the demo tenant; unknown/other-tenant ids are ignored
-(stored null), never a crash and never a leak.
+Worker tool records (MUSE-VOICE-03, M-PROD-01): ``POST
+/api/voice/visit`` and ``POST /api/voice/handover`` store the call
+outcome as real DB rows (see app.voice.records) and answer 201
+``{id, ..., agent_id, lead_id, duplicate}``.  Missing or blank
+required fields answer 422; extra fields the worker may send are
+kept, never rejected.  ``agent_id``/``lead_id`` are attached only
+when they belong to the demo tenant; unknown/other-tenant ids are
+ignored (stored null), never a crash and never a leak.  A duplicate
+booking (explicit ``idempotency_key``, or same phone+project+when)
+returns the existing record id with ``duplicate: true``.
 """
 from __future__ import annotations
 
@@ -74,10 +77,16 @@ def _non_blank(value: Any) -> Any:
     return value
 
 
-def _agent_id_value(value: Any) -> Any:
-    # bool is an int subclass; True must not become agent 1.
+def _id_value(value: Any) -> Any:
+    # bool is an int subclass; True must not become id 1.
     if isinstance(value, bool):
-        raise ValueError("agent_id must be an integer or null")
+        raise ValueError("id must be an integer or null")
+    return value
+
+
+def _key_value(value: Any) -> Any:
+    if isinstance(value, str) and not value.strip():
+        raise ValueError("idempotency_key must not be blank")
     return value
 
 
@@ -91,10 +100,14 @@ class VisitRecord(BaseModel):
     name: str = Field(default="", max_length=200)
     phone: str = Field(default="", max_length=32)
     agent_id: Optional[int] = None
+    lead_id: Optional[int] = None
+    idempotency_key: Optional[str] = Field(default=None, max_length=200)
 
     _check_project = field_validator("project")(_non_blank)
     _check_when = field_validator("when")(_non_blank)
-    _check_agent = field_validator("agent_id", mode="before")(_agent_id_value)
+    _check_agent = field_validator("agent_id", mode="before")(_id_value)
+    _check_lead = field_validator("lead_id", mode="before")(_id_value)
+    _check_key = field_validator("idempotency_key", mode="before")(_key_value)
 
 
 class HandoverRecord(BaseModel):
@@ -104,9 +117,13 @@ class HandoverRecord(BaseModel):
 
     reason: str = Field(min_length=1, max_length=1000)
     agent_id: Optional[int] = None
+    lead_id: Optional[int] = None
+    idempotency_key: Optional[str] = Field(default=None, max_length=200)
 
     _check_reason = field_validator("reason")(_non_blank)
-    _check_agent = field_validator("agent_id", mode="before")(_agent_id_value)
+    _check_agent = field_validator("agent_id", mode="before")(_id_value)
+    _check_lead = field_validator("lead_id", mode="before")(_id_value)
+    _check_key = field_validator("idempotency_key", mode="before")(_key_value)
 
 
 def _extra(req: BaseModel) -> Dict[str, Any]:
@@ -119,7 +136,8 @@ def visit(req: VisitRecord,
     try:
         return records.record_visit(
             db, project=req.project, when=req.when, name=req.name,
-            phone=req.phone, agent_id=req.agent_id, extra=_extra(req))
+            phone=req.phone, agent_id=req.agent_id, lead_id=req.lead_id,
+            idempotency_key=req.idempotency_key, extra=_extra(req))
     except records.DemoTenantMissing as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
 
@@ -130,6 +148,7 @@ def handover(req: HandoverRecord,
     try:
         return records.record_handover(
             db, reason=req.reason, agent_id=req.agent_id,
+            lead_id=req.lead_id, idempotency_key=req.idempotency_key,
             extra=_extra(req))
     except records.DemoTenantMissing as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None

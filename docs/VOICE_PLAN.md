@@ -76,12 +76,23 @@ python -m app.voice.agent dev
 
 ## Tool records (MUSE-VOICE-03)
 
-- `POST /api/voice/visit {project, when, name, phone, agent_id?}` and
-  `POST /api/voice/handover {reason, agent_id?}` now exist; the worker
-  tools were posting to endpoints that stored nothing. Both answer
-  201 `{id, type, status, agent_id}` (handover also `approval_id`).
-  Missing/blank required fields -> 422; extra worker fields are kept
-  in the record payload, never rejected.
+- `POST /api/voice/visit {project, when, name, phone, agent_id?,
+  lead_id?, idempotency_key?}` and `POST /api/voice/handover
+  {reason, agent_id?, lead_id?, idempotency_key?}` now exist; the
+  worker tools were posting to endpoints that stored nothing. Both
+  answer 201 `{id, type, status, agent_id, lead_id, duplicate}`
+  (handover also `approval_id`). Missing/blank required fields ->
+  422; extra worker fields are kept in the record payload, never
+  rejected. The worker posts `lead_id` when room metadata carries
+  one, plus a stable per-call `idempotency_key`.
+- Duplicate booking is idempotent (M-PROD-01): an explicit
+  `idempotency_key` always dedupes; without one, a visit with a
+  phone dedupes on tenant + phone digits + normalized project +
+  when. A duplicate returns the existing record id with
+  `duplicate: true` and writes no second row (handover also returns
+  the existing `approval_id`). Handovers dedupe only on an explicit
+  key — the same reason on a later call is a legitimate new
+  handover. A visit with neither key nor phone stores fresh.
 - A visit is a `workflow_runs` row (`voice_site_visit`, status
   `queued`, payload with project/when/name/phone,
   `confirmation_pending: true`) — the human team confirms after the
@@ -92,9 +103,13 @@ python -m app.voice.agent dev
   `waiting`) plus a pending `approvals` row (`step: voice_handover`)
   so a human picks it up from the approval queue. It asks a human to
   take over; it promises the caller no price, discount or approval.
-- `agent_id` has no column on these models, so the validated id and
-  name are stored structured in the run payload JSON. Only a
-  demo-tenant agent is attached; unknown or other-tenant ids are
-  ignored (stored null) — no crash, no cross-tenant leak. Records
-  are demo-tenant scoped like the token endpoint and store even
-  though demo reads are read-only: the record is the call outcome.
+- `agent_id`/`lead_id` have no column on these models, so the
+  validated ids and names are stored structured in the run payload
+  JSON. Only a demo-tenant agent/lead is attached; unknown or
+  other-tenant ids are ignored (stored null) — no crash, no
+  cross-tenant leak. Records are demo-tenant scoped like the token
+  endpoint and store even though demo reads are read-only: the
+  record is the call outcome. Known gap: no auth on these POSTs yet
+  (the worker `post()` is unauthenticated; worker auth is a separate
+  ticket), and the visit time stays spoken text until a human
+  confirms — no `site_visits` row until lead/property/slot exist.

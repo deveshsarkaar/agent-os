@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+import uuid
 from typing import Any, Dict, Optional, Tuple
 
 try:
@@ -60,15 +61,22 @@ AGENT_PROMPT = (
 class Broker(Agent):
     """Default Nia broker; also the base for a named agent.
 
-    ``agent_id`` is posted with every tool record (null in Nia mode)
-    so the dashboard knows which agent spoke.
+    ``agent_id``/``lead_id`` are posted with every tool record (null
+    when unknown) so the dashboard knows who spoke and for which
+    lead.  Each Broker serves one call, so it caches a stable
+    idempotency key per booking/handover: a repeated tool call in
+    the same call returns the same record instead of a duplicate.
     """
 
     def __init__(self, instructions: Optional[str] = None,
-                 agent_id: Optional[int] = None) -> None:
+                 agent_id: Optional[int] = None,
+                 lead_id: Optional[int] = None) -> None:
         super().__init__(instructions=instructions
                          or AGENT_PROMPT.format(broker=BROKER_NAME))
         self.agent_id = agent_id
+        self.lead_id = lead_id
+        self._visit_keys: Dict[str, str] = {}
+        self._handover_key: Optional[str] = None
 
     @function_tool
     async def book_site_visit(self, context: RunContext, project: str, when: str,
@@ -81,9 +89,15 @@ class Broker(Agent):
             name: caller name if given.
             phone: caller number if given.
         """
+        fingerprint = "|".join(
+            part.strip().lower() for part in (project, when, name, phone))
+        key = self._visit_keys.setdefault(
+            fingerprint, "call:%s" % uuid.uuid4().hex)
         result = post("/api/voice/visit", {"project": project, "when": when,
                                            "name": name, "phone": phone,
-                                           "agent_id": self.agent_id})
+                                           "agent_id": self.agent_id,
+                                           "lead_id": self.lead_id,
+                                           "idempotency_key": key})
         return "Visit noted as %s. The team will confirm on WhatsApp." % result.get("id", "new")
 
     @function_tool
@@ -93,8 +107,12 @@ class Broker(Agent):
         Args:
             reason: why a human is needed.
         """
+        if self._handover_key is None:
+            self._handover_key = "call:%s" % uuid.uuid4().hex
         post("/api/voice/handover", {"reason": reason,
-                                     "agent_id": self.agent_id})
+                                     "agent_id": self.agent_id,
+                                     "lead_id": self.lead_id,
+                                     "idempotency_key": self._handover_key})
         return "A team member will call back shortly."
 
 
@@ -112,7 +130,7 @@ def select_speaker(metadata_raw: Any) -> Tuple[Broker, Optional[str]]:
 
     choice = parse_room_metadata(metadata_raw)
     if choice is None:
-        return Broker(), None
+        return Broker(lead_id=_metadata_lead_id(metadata_raw)), None
     loaded = load_named_agent(choice["agent_id"])
     if loaded is not None:
         profile = loaded["profile"]
@@ -124,8 +142,25 @@ def select_speaker(metadata_raw: Any) -> Tuple[Broker, Optional[str]]:
                    "role": "", "department": "",
                    "gender": gender, "voice": voice}
         instructions = build_instructions(profile, None, "")
-    speaker = Broker(instructions=instructions, agent_id=profile["id"])
+    speaker = Broker(instructions=instructions, agent_id=profile["id"],
+                     lead_id=choice.get("lead_id"))
     return speaker, livekit_tts_voice(profile["voice"])
+
+
+def _metadata_lead_id(metadata_raw: Any) -> Optional[int]:
+    """lead_id from room metadata even in Nia mode; else None."""
+    if not isinstance(metadata_raw, str) or not metadata_raw:
+        return None
+    try:
+        data = json.loads(metadata_raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    lead_id = data.get("lead_id")
+    if isinstance(lead_id, int) and not isinstance(lead_id, bool):
+        return lead_id
+    return None
 
 
 def _room_metadata(ctx: Any) -> Any:
@@ -145,7 +180,7 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         tts_kwargs["voice_name"] = tts_voice
     session = AgentSession(
         stt=deepgram.STT(model="nova-3", language="multi"),
-        llm=google.LLM(model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")),
+        llm=google.LLM(model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")),
         tts=google.TTS(**tts_kwargs),
         vad=silero.VAD.load(),
     )
