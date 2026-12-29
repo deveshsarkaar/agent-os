@@ -446,7 +446,7 @@
       + '<input class="input" id="fCompany" name="organization" type="text" data-field="company" maxlength="120" autocomplete="organization" placeholder="Jaise: Sharma Estate Agency" value="' + esc(state.company) + '" aria-required="true" aria-describedby="companyHint"/>'
       + '<div class="hint" id="companyHint">Kam se kam 2 letters. Baaki sab fields optional hain &mdash; aap khaali chhod sakte ho.</div></div>'
       + '<div class="field"><label for="fBrand"><span>Brand name</span><span class="opt">Optional</span></label>'
-      + '<input class="input" id="fBrand" name="brand" type="text" data-field="brand" maxlength="120" autocomplete="off" placeholder="Khaali chhodo to company ka naam hi brand banega" value="' + esc(state.brand) + '"/>'
+      + '<input class="input" id="fBrand" name="brand" type="text" data-field="brand" maxlength="120" autocomplete="off" placeholder="Jaise: Sharma Group" value="' + esc(state.brand) + '"/>'
       + '<div class="hint">Default: <b>aapka company name</b>.</div></div>'
       + '<div class="field"><label for="fWhats"><span>WhatsApp number</span><span class="opt">Optional</span></label>'
       + '<input class="input" id="fWhats" name="whatsapp" type="tel" inputmode="tel" data-field="whatsapp" maxlength="20" autocomplete="tel" placeholder="Jaise: +91 98xxxxxx" value="' + esc(state.whatsapp) + '"/>'
