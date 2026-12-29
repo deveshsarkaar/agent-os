@@ -92,6 +92,29 @@ def test_activate_success_seeds_pack_departments_and_agents(client):
     assert body["onboarding"]["team_size"] == 4
 
 
+def test_register_same_pack_first_activation_is_activated(client):
+    # FE-PROD-16: register stores pack_key=industry ("healthcare" is a
+    # pack key verbatim) with 0 agents, so the first activation must
+    # report "activated", not "already_active"; only a repeat does.
+    headers, tenant_id = auth(client, industry="healthcare")
+    with SessionLocal() as db:
+        assert db.get(Tenant, tenant_id).pack_key == "healthcare"
+    assert agent_count(tenant_id) == 0
+    first = client.post(ACTIVATE, headers=headers, json=wizard_payload())
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "activated"
+    assert first.json()["agents_added"] > 0
+    again = client.post(ACTIVATE, headers=headers, json=wizard_payload())
+    assert again.status_code == 200, again.text
+    assert again.json()["status"] == "already_active"
+    assert again.json()["agents_added"] == 0
+    with SessionLocal() as db:
+        activated = list(db.scalars(select(AuditEvent).where(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "onboarding.activated")))
+    assert len(activated) == 1 and activated[0].target == "healthcare"
+
+
 def test_activate_by_industry_slug_resolves_pack(client):
     headers, tenant_id = auth(client)
     resp = client.post(ACTIVATE, headers=headers, json=wizard_payload(
