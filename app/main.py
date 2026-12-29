@@ -30,7 +30,9 @@ from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskR
                      User, WorkflowRun, utcnow)
 from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail, request_approval
 from .runtime import get_provider
-from .security import current_user, hash_password, issue_token, resolve_tenant, verify_password
+from .observability import HardeningMiddleware
+from .security import (current_user, hash_password, issue_token, resolve_tenant,
+                       revoke_token, verify_password)
 from .taxonomy import preview, seed_taxonomy
 from .tooling import grant_permissions, tools_for_agent
 from .voice.profiles import resolve_voice_profile
@@ -222,6 +224,8 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
+    # M-PROD-07: rate limits, security headers, X-Request-ID, JSON logs.
+    app.add_middleware(HardeningMiddleware)
     from .tenants.routes import router as tenants_router
     app.include_router(tenants_router)
     try:  # voice is optional: it needs the livekit SDK, the API must boot without it
@@ -251,6 +255,24 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health() -> Dict[str, Any]:
         return {"status": "ok", "version": settings.app_version, "environment": settings.environment}
+
+    @app.get("/healthz")
+    def healthz() -> Dict[str, Any]:
+        # Liveness only: no auth, no DB, never rate limited.
+        return {"status": "ok"}
+
+    @app.get("/readyz")
+    def readyz(db: Session = Depends(get_db)) -> JSONResponse:
+        # Readiness: the DB must answer. The body stays honest and bare:
+        # no DSN, no exception text, nothing an unauthenticated probe
+        # could learn from beyond ready / not ready.
+        try:
+            db.execute(select(1))
+        except Exception:  # noqa: BLE001
+            return JSONResponse(status_code=503,
+                                content={"status": "not_ready", "database": "error"})
+        return JSONResponse(status_code=200,
+                            content={"status": "ready", "database": "ok"})
 
     from .properties.routes import router as property_router
     app.include_router(property_router)
@@ -297,6 +319,14 @@ def create_app() -> FastAPI:
         if user is None or not verify_password(req.password, user.password_hash):
             raise HTTPException(status_code=401, detail="invalid credentials")
         return {"token": issue_token(user.id)}
+
+    @app.post("/api/auth/logout")
+    def logout(authorization: str = Header(default=""),
+               user: User = Depends(current_user)) -> Dict[str, Any]:
+        # Revoke exactly the presented token; the user's other sessions
+        # (different jti) keep working. See app/security.py revocation.
+        revoke_token(authorization.split(" ", 1)[1])
+        return {"ok": True, "revoked": True}
 
     @app.get("/api/me")
     def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> Dict[str, Any]:
