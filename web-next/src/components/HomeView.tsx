@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { Company, CompanyOverview, Kpis, Workforce } from "@/lib/types";
+import AgentWorkPanel from "@/components/AgentWorkPanel";
+import type { Company, CompanyOverview, Employee, Kpis, Workforce } from "@/lib/types";
 import { ago, colorFor, compact, initials, inr, isWorking, pct, statusWord, titleCase } from "@/lib/format";
 
 const RANGES = [7, 30, 90];
@@ -33,6 +34,7 @@ export default function HomeView() {
   const [error, setError] = useState<string | null>(null);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchNote, setDispatchNote] = useState<string | null>(null);
+  const [selectedAgent, setSelectedAgent] = useState<Employee | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,12 +218,14 @@ export default function HomeView() {
             <ul className="list">
               {onDuty.map((e) => (
                 <li className="row" key={String(e.id)}>
-                  <span className="avatar" style={{ background: colorFor(e.department + e.name) }}>{initials(e.name)}</span>
-                  <span className="grow">
-                    <b>{e.name}</b>
-                    <small>{e.role} · {titleCase(e.department)} · {isWorking(e.status) && e.current_task ? e.current_task : statusWord(e.status)}</small>
-                  </span>
-                  <span className={isWorking(e.status) ? "badge ok" : "badge"}>{statusWord(e.status)}</span>
+                  <button type="button" className="row-btn" onClick={() => setSelectedAgent(e)} aria-label={"Open work screen for " + e.name}>
+                    <span className="avatar" style={{ background: colorFor(e.department + e.name) }}>{initials(e.name)}</span>
+                    <span className="grow">
+                      <b>{e.name}</b>
+                      <small>{e.role} · {titleCase(e.department)} · {isWorking(e.status) && e.current_task ? e.current_task : statusWord(e.status)}</small>
+                    </span>
+                    <span className={isWorking(e.status) ? "badge ok" : "badge"}>{statusWord(e.status)}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -297,6 +301,7 @@ export default function HomeView() {
           )}
         </section>
       </div>
+      <AgentWorkPanel agent={selectedAgent} onClose={() => setSelectedAgent(null)} />
     </div>
   );
 }
