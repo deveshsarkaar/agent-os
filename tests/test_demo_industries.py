@@ -69,7 +69,8 @@ def test_bootstrap_pack_clinic_profile_departments_agents_kpis(client):
     assert [(a["department"], a["name"], a["role"])
             for a in body["agents"]] == [
         (dept, spec["name"], spec["role"]) for dept, spec in roster]
-    assert set(body["kpis"]) == set(kpi_keys(pack))
+    assert set(kpi_keys(pack)) <= set(body["kpis"])  # + strip aliases (M-PROD-11)
+    assert "leads_total" in body["kpis"] and "revenue_amount" in body["kpis"]
 
 
 def test_agents_gender_voice_profile_per_pack(client):
@@ -90,7 +91,7 @@ def test_departments_and_kpi_keys_per_pack(client):
         assert [c["key"] for c in cards] == [
             d["key"] for d in pack["departments"]], key
         kpis = client.get("/api/kpis?pack=%s" % key).json()
-        assert set(kpis) == set(kpi_keys(pack)), key
+        assert set(kpi_keys(pack)) <= set(kpis), key  # + strip aliases
         # Unrecorded metrics are null, never invented numbers.
         assert all(v is None or isinstance(v, (int, float))
                    for v in kpis.values()), key
@@ -103,8 +104,8 @@ def test_kpi_values_are_db_counts_or_null(client):
     assert clinic["no_show_rate"] is None
     assert clinic["review_requests_sent"] is None
     real_estate = client.get("/api/kpis?pack=real_estate").json()
-    assert set(real_estate) == {"leads_new", "first_reply_seconds",
-                                "visits_booked", "cost_per_lead"}
+    assert {"leads_new", "first_reply_seconds", "visits_booked",
+            "cost_per_lead", "leads_total", "revenue_amount"} <= set(real_estate)
     assert isinstance(real_estate["leads_new"], int)
     assert real_estate["leads_new"] >= 3  # seeded demo leads are real rows
     assert isinstance(real_estate["visits_booked"], int)
@@ -128,7 +129,7 @@ def test_x_pack_header_and_query_precedence(client):
                       headers={"X-Pack": "clinic"}).json()
     assert both["pack"] == "coaching"  # query wins over header
     kpis = client.get("/api/kpis", headers={"X-Pack": "clinic"}).json()
-    assert set(kpis) == set(kpi_keys(load_pack("clinic")))
+    assert set(kpi_keys(load_pack("clinic"))) <= set(kpis)
     agents = client.get("/api/agents", headers={"X-Pack": "clinic"}).json()
     assert {a["department"] for a in agents} == {
         d["key"] for d in load_pack("clinic")["departments"]}
@@ -140,7 +141,7 @@ def test_industry_demo_combined_and_default(client):
     assert default["pack"] == "real_estate"
     assert default["company"]["name"] == "Ghar Leads"
     assert len(default["agents"]) == 30
-    assert set(default["kpis"]) == set(kpi_keys(load_pack("real_estate")))
+    assert set(kpi_keys(load_pack("real_estate"))) <= set(default["kpis"])
 
     clinic = client.get("/api/industry-demo?pack=clinic").json()
     assert clinic["pack"] == "clinic"
