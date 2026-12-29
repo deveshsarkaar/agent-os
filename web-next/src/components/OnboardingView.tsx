@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { api } from "@/lib/api";
-import type { Industry, OnboardingPreview } from "@/lib/types";
+import { api, ApiError } from "@/lib/api";
+import type { ActivationPayload, Industry, OnboardingActivation, OnboardingPreview } from "@/lib/types";
 
 const STEPS = ["Industry", "Business", "Kaam", "Team", "Preview"];
-const ACTIVATION_UNAVAILABLE = "Backend activation endpoint abhi nahi aaya \u2014 aapki details save nahi hui";
+const ACTIVATION_GENERIC_ERROR = "Activation request fail hui \u2014 aapki details save nahi hui. Dobara try karo.";
 
 const HERO: Array<{ title: ReactNode; sub: string }> = [
   { title: <>Apni <span>industry</span> chuno</>, sub: "Isi se aapke departments, agents aur office ka look decide hota hai. List live backend se aa rahi hai." },
@@ -45,6 +45,7 @@ interface WizardState {
   dept: DeptState;
   activating: boolean;
   notice: string;
+  activation: OnboardingActivation | null;
 }
 
 const INITIAL: WizardState = {
@@ -68,10 +69,44 @@ const INITIAL: WizardState = {
   dept: null,
   activating: false,
   notice: "",
+  activation: null,
 };
 
 function errText(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason || "Network error");
+}
+
+function activationErrorMessage(status: number, detail: string): string {
+  const low = normalizeSpace(detail).toLowerCase();
+  if (status === 401) return "Activate karne ke liye pehle login karo \u2014 aapki details save nahi hui.";
+  if (status === 403) {
+    if (low.includes("demo tenant")) return "Demo tenant activate nahi ho sakta \u2014 apna real account banao. Aapki details save nahi hui.";
+    if (low.includes("another tenant")) return "Ye activation aapke account ke liye nahi hai \u2014 aapki details save nahi hui.";
+    return "Aapko ye office activate karne ki permission nahi hai \u2014 aapki details save nahi hui.";
+  }
+  if (status === 404) {
+    if (low.includes("unknown pack")) return "Chuni hui industry backend me nahi mili \u2014 Peeche jaake doosri industry chuno aur dobara try karo. Aapki details save nahi hui.";
+    return "Activation ke liye zaroori record nahi mila \u2014 aapki details save nahi hui. Dobara try karo.";
+  }
+  if (status === 422) {
+    if (low.includes("whatsapp")) return "WhatsApp number sahi format me daalo (jaise +91 98765 43210) \u2014 aapki details save nahi hui.";
+    if (low.includes("organization_name") || low.includes("at least 1 character") || low.includes("at least 2 characters")) return "Company/organisation ka naam zaroori hai \u2014 aapki details save nahi hui.";
+    if (low.includes("team_size") || low.includes("broker_count") || low.includes("greater than or equal to 1")) return "Team size 1 se kam nahi ho sakta \u2014 aapki details save nahi hui.";
+    if (low.includes("pack") || low.includes("industry")) return "Chuni hui industry backend me nahi mili \u2014 Peeche jaake doosri industry chuno aur dobara try karo.";
+    return "Kuch details backend validation me pass nahi hui" + (detail ? " (" + detail + ")" : "") + " \u2014 aapki details save nahi hui.";
+  }
+  return ACTIVATION_GENERIC_ERROR;
+}
+
+function activationSummary(res: OnboardingActivation): string {
+  const name = normalizeSpace((res.tenant && res.tenant.name) || res.name || "") || "Aapka office";
+  const packName = (res.pack && (res.pack.name || res.pack.key)) || res.pack_key || "";
+  const depts = typeof res.departments_seeded === "number" ? res.departments_seeded : Array.isArray(res.departments) ? res.departments.length : 0;
+  const agents = typeof res.agents_seeded === "number" ? res.agents_seeded : 0;
+  const total = typeof res.agents_total === "number" ? res.agents_total : agents;
+  const label = name + (packName ? " \u00b7 " + packName : "");
+  if (res.status === "already_active") return label + " pehle se active hai. Koi naya agent duplicate nahi hua; total " + total + " agents hain.";
+  return label + " activate ho gaya \u2014 " + depts + " departments aur " + agents + " agents ready. Total " + total + " agents.";
 }
 
 function normalizeSpace(value: string): string {
@@ -254,16 +289,16 @@ export default function OnboardingView() {
   }, [state.step]);
 
   useEffect(() => {
-    if (!state.notice || !noticeRef.current) return;
+    if ((!state.notice && !state.activation) || !noticeRef.current) return;
     try { noticeRef.current.focus({ preventScroll: true }); } catch { noticeRef.current.focus(); }
     noticeRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [state.notice]);
+  }, [state.notice, state.activation]);
 
   function goTo(n: number) {
     setState((prev) => {
       if (n < 0 || n >= STEPS.length || n === prev.step || prev.activating) return prev;
       if (n > prev.step && !canContinue(prev, prev.step)) return prev;
-      return { ...prev, notice: "", step: n, maxStep: Math.max(prev.maxStep, n) };
+      return { ...prev, notice: "", activation: null, step: n, maxStep: Math.max(prev.maxStep, n) };
     });
   }
 
@@ -288,6 +323,7 @@ export default function OnboardingView() {
         next.tools = normalizeSpace(prev.tools);
       }
       next.notice = "";
+      next.activation = null;
       next.step = s + 1;
       next.maxStep = Math.max(prev.maxStep, s + 1);
       return next;
@@ -307,6 +343,7 @@ export default function OnboardingView() {
         next.tools = "";
       }
       next.notice = "";
+      next.activation = null;
       next.step = s + 1;
       next.maxStep = Math.max(prev.maxStep, s + 1);
       return next;
@@ -333,7 +370,7 @@ export default function OnboardingView() {
     });
   }
 
-  function buildActivationPayload() {
+  function buildActivationPayload(): ActivationPayload {
     const other = Boolean(state.industry && state.industry.slug === "__other__");
     const acts = parseList(state.activities);
     const tools = parseList(state.tools);
@@ -359,22 +396,21 @@ export default function OnboardingView() {
     };
   }
 
-  /* The only activation boundary. Backend activation endpoint does not exist yet,
-     so nothing is saved and the UI says so plainly. */
-  function activateOffice(_payload: unknown): Promise<{ ok: boolean; code?: string }> {
-    return Promise.resolve({ ok: false, code: "not_available" });
-  }
-
   async function handleActivate() {
-    if (state.activating) return;
-    setState((prev) => ({ ...prev, activating: true, notice: "" }));
+    if (state.activating || state.activation) return;
+    setState((prev) => ({ ...prev, activating: true, notice: "", activation: null }));
     const payload = buildActivationPayload();
-    const res = await Promise.resolve().then(() => activateOffice(payload));
-    setState((prev) => ({
-      ...prev,
-      activating: false,
-      notice: res.ok ? "" : ACTIVATION_UNAVAILABLE,
-    }));
+    try {
+      const data = await api.activateOnboarding(payload);
+      if (data && (data.status === "activated" || data.status === "already_active")) {
+        setState((prev) => ({ ...prev, activating: false, notice: "", activation: data }));
+        return;
+      }
+      setState((prev) => ({ ...prev, activating: false, activation: null, notice: "Activation response samajh nahi aaya \u2014 details save hui ya nahi confirm nahi. Dobara try karo." }));
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      setState((prev) => ({ ...prev, activating: false, activation: null, notice: activationErrorMessage(status, errText(e)) }));
+    }
   }
 
   const q = state.query.trim().toLowerCase();
@@ -615,7 +651,15 @@ export default function OnboardingView() {
 
     return (
       <div>
-        {state.notice ? (
+        {state.activation ? (
+          <div className="ob-alert ok" id="obNotice" role="status" tabIndex={-1} ref={noticeRef}>
+            <span className="ob-alert-ic" aria-hidden="true">\u2713</span>
+            <div>
+              <b>{state.activation.status === "already_active" ? "Office pehle se active hai" : "Office activate ho gaya!"}</b>
+              <div>{activationSummary(state.activation)}</div>
+            </div>
+          </div>
+        ) : state.notice ? (
           <div className="ob-alert" id="obNotice" role="alert" tabIndex={-1} ref={noticeRef}>
             <span className="ob-alert-ic" aria-hidden="true">!</span><div>{state.notice}</div>
           </div>
@@ -709,11 +753,11 @@ export default function OnboardingView() {
         {state.step === 4 ? (
           <>
             <button type="button" className="ob-btn ghost" disabled={state.activating} onClick={() => goTo(3)}>← Peeche</button>
-            <button type="button" className="ob-btn primary" disabled={state.activating} onClick={() => void handleActivate()}>{state.activating ? "Activate ho raha hai..." : "Activate karo"}</button>
+            <button type="button" className="ob-btn primary" disabled={state.activating || Boolean(state.activation)} onClick={() => void handleActivate()}>{state.activating ? "Activate ho raha hai..." : state.activation ? (state.activation.status === "already_active" ? "Already active" : "Activated \u2713") : "Activate karo"}</button>
           </>
         ) : null}
       </div>
-      <p className="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation backend abhi nahi hai, isliye koi detail save nahi hoti.</p>
+      <p className="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation live hai \u2014 details aapke account me save hote hain, isliye login zaroori hai.</p>
     </div>
   );
 }
