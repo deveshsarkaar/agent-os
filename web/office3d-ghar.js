@@ -80,7 +80,9 @@ function initPhotoHero(opts) {
     ".pv-photo-ring{position:absolute;inset:-4px;border-radius:50%;pointer-events:none}",
     ".pv-photo-ring:after{content:\"\";position:absolute;inset:0;border-radius:50%;border:1px solid var(--ac);animation:pvPhotoPulse 2.8s ease-out infinite}",
     "@keyframes pvPhotoPulse{0%{transform:scale(1);opacity:.78}70%{transform:scale(1.34);opacity:0}100%{transform:scale(1.34);opacity:0}}",
-    ".pv-photo-tag{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(4,14,30,.86);border:1px solid rgba(160,200,255,.28);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}",
+    ".pv-photo-tag{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(4,14,30,.86);border:1px solid rgba(160,200,255,.28);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:auto}",
+    /* FE-PROD-17 follow-up: the glowing circle is the only hit target today; its label was pointer-events:none, so clicks on the visible name tag fell through and missed the teammate. Label is now clickable (child of button), and ::after adds an invisible 8px halo around each pin so a near miss on the glow still hits. */
+    ".pv-photo-hotspots .pv-photo-agent::after{content:\"\";position:absolute;inset:-8px;border-radius:50%}",
     ".pv-photo-name{font:700 clamp(9px,.72vw,12px)/1.15 Inter,system-ui,sans-serif;color:#fff;letter-spacing:.1px}",
     ".pv-photo-role{font:500 clamp(8px,.63vw,10.5px)/1.15 Inter,system-ui,sans-serif;color:#a9bfe0;max-width:clamp(64px,7vw,118px);overflow:hidden;text-overflow:ellipsis}",
     ".pv-photo-eq{display:none;align-items:flex-end;gap:1.5px;width:10px;height:10px}",
