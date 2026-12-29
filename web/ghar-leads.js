@@ -271,15 +271,17 @@
     var skills=(agent.skills||[]).map(function(s){ return '<span class="pv-tag">'+esc(String(s).trim())+'</span>'; }).join('');
     var tools=(agent.tools||[]).map(function(t){ return '<span class="pv-tag grey">'+esc(t)+'</span>'; }).join('');
     var html='<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:'+color+'">'+esc(initials(agent.name))+'</div><div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+' · '+esc(deptLabel(agent.department))+'</p></div></div>'
-      +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task||'Waiting for work')+'</span></div>'
+      +'<div class="pv-tagrow"><span class="pv-tag green">'+esc(statusWord(agent.status))+'</span><span class="pv-tag grey">'+esc(agent.current_task&&!/^waiting for work$/i.test(String(agent.current_task).trim())?agent.current_task:'abhi koi task nahi')+'</span></div>'
+      +'<div id="pcAgentWork" class="as-work"></div>'
       +'<button class="pv-btn pv-talk-agent" type="button" id="pcTalkAgent"><svg class="pvt-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>Talk to '+esc(pvvFirstName(agent)||agent.name)+'</button>'
       +'<h4>Skills</h4><div class="pv-tagrow">'+(skills||'<span class="pv-tag grey">General assistant</span>')+'</div>'
-      +'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>'
+      +(window.AgentScreen?'':'<h4>Tools</h4><div class="pv-tagrow">'+(tools||'<span class="pv-tag grey">No tools connected yet</span>')+'</div>')
       +'<h4>Ask this agent</h4>'
       +'<div class="pv-voice-row"><div class="pv-voice-info"><span class="pv-voice-lab">आवाज़</span><span class="pv-voice-chip" id="pcVoiceChip">'+esc(voiceLabel(agent))+'</span></div>'
       +'<div class="pv-voice-choose" id="pcVoiceChoose" role="group" aria-label="आवाज़ — voice gender"><button type="button" data-vg="male" aria-pressed="false">Male</button><button type="button" data-vg="female" aria-pressed="false">Female</button></div></div>'
       +'<form class="pv-ask" id="pcAskForm"><input id="pcAskInput" placeholder="Ask in Hindi or English..." autocomplete="off"/><button class="pv-btn" type="submit">Ask</button></form><div id="pcAskOut"></div>';
     openDrawer('<div><h3>'+esc(agent.name)+'</h3><p>'+esc(agent.role||'AI specialist')+'</p></div>',html);
+    if(window.AgentScreen && window.AgentScreen.mount){ try{ window.AgentScreen.mount(agent); }catch(e){} }
     var talkAgent=document.getElementById('pcTalkAgent'); if(talkAgent) talkAgent.onclick=function(){ openAssistant(pvvFirstName(agent)||''); };
     pvvPaintDrawer(agent,null);
     if(id){ getJSON('/api/agents/'+id+'/voice-profile').then(function(p){ if(p){ storeAgentVoice(id,p.gender,p.voice); pvvPaintDrawer(agent,p); } }).catch(function(){}); }
