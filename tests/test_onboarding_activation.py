@@ -101,9 +101,58 @@ def test_activate_by_industry_slug_resolves_pack(client):
     body = resp.json()
     assert body["status"] == "activated" and body["pack_key"] == "real_estate"
     pack = load_pack("real_estate")
-    assert body["agents_seeded"] == sum(
-        len(d["agents"]) for d in pack["departments"])
+    from app.company.structure import extra_departments
+    expected = sum(len(d["agents"]) for d in
+                   pack["departments"] + extra_departments("real_estate"))
+    assert body["agents_seeded"] == expected
     assert body["onboarding"]["broker_count"] == 7
+
+
+def test_org_name_only_activation_succeeds_with_default_pack(client):
+    # Sirf org name compulsory: no pack, no industry, no other fields.
+    headers, tenant_id = auth(client)  # registered with real-estate
+    resp = client.post(ACTIVATE, headers=headers,
+                       json={"organization_name": "Sirf Naam Co"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "activated"
+    # Tenant's existing pack (register industry) is the default.
+    assert body["pack_key"] == "real_estate"
+    assert body["name"] == "Sirf Naam Co"
+    assert body["industry"] is None
+    assert body["onboarding"]["brand_name"] is None
+    assert body["onboarding"]["team_size"] is None
+    assert body["agents_added"] == body["agents_seeded"] > 0
+    assert agent_count(tenant_id) == body["agents_total"]
+
+
+def test_real_estate_seeds_social_ads_seo_departments(client):
+    headers, tenant_id = auth(client)
+    resp = client.post(ACTIVATE, headers=headers, json={
+        "organization_name": "Ghar Brokerage", "pack_key": "real_estate"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    departments = {d["key"]: d for d in body["departments"]}
+    for key, name in (("social_media", "Social Media"), ("ads", "Ads"),
+                      ("seo_aeo_geo_veo", "SEO/AEO/GEO/VEO")):
+        assert key in departments, departments.keys()
+        assert departments[key]["name"] == name
+        assert departments[key]["agents"] == len(
+            departments[key]["agent_names"]) > 0
+    pack = load_pack("real_estate")
+    assert {d["key"] for d in pack["departments"]} <= set(departments)
+    assert body["departments_seeded"] == len(pack["departments"]) + 3
+    # Seeded rows really exist in DB, and re-activate adds no duplicates.
+    with SessionLocal() as db:
+        db_departments = {a.department for a in db.scalars(
+            select(Agent).where(Agent.tenant_id == tenant_id))}
+    assert {"social_media", "ads", "seo_aeo_geo_veo"} <= db_departments
+    before = agent_count(tenant_id)
+    again = client.post(ACTIVATE, headers=headers, json={
+        "organization_name": "Ghar Brokerage", "pack_key": "real_estate"})
+    assert again.json()["status"] == "already_active"
+    assert again.json()["agents_added"] == 0
+    assert agent_count(tenant_id) == before
 
 
 def test_reactivate_idempotent_no_duplicates(client):
@@ -161,13 +210,15 @@ def test_validation_422(client):
     # Blank organization_name.
     assert client.post(ACTIVATE, headers=headers, json=wizard_payload(
         pack_key="clinic", organization_name="   ")).status_code == 422
-    # Neither pack_key nor industry.
-    assert client.post(ACTIVATE, headers=headers, json=wizard_payload(
-        industry=None)).status_code == 422
-    # Wizard "other" industry has no pack without an explicit pack_key.
-    assert client.post(ACTIVATE, headers=headers, json=wizard_payload(
-        industry="other", custom_industry_name="Pet grooming")
-    ).status_code == 422
+    # Neither pack_key nor industry is fine (pack defaults), and the
+    # wizard "other" industry falls through to the default pack too.
+    resp = client.post(ACTIVATE, headers=headers, json=wizard_payload(
+        industry=None))
+    assert resp.status_code == 200, resp.text
+    resp = client.post(ACTIVATE, headers=headers, json=wizard_payload(
+        industry="other", custom_industry_name="Pet grooming"))
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["onboarding"]["custom_industry_name"] == "Pet grooming"
     # Invalid field values.
     assert client.post(ACTIVATE, headers=headers, json=wizard_payload(
         pack_key="clinic", team_size=0)).status_code == 422

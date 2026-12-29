@@ -70,8 +70,9 @@ def switch(req: PackSwitchRequest,
 
 
 class ActivationRequest(BaseModel):
-    """Wizard Activate payload; only organization_name is compulsory,
-    plus pack_key or industry to choose the pack (service-enforced)."""
+    """Wizard Activate payload; only organization_name is compulsory.
+    Everything else is optional: with no pack_key/industry the pack
+    defaults to the tenant's existing pack, else real_estate."""
 
     organization_name: str = Field(min_length=1, max_length=200)
     pack_key: Optional[str] = Field(default=None, max_length=80)

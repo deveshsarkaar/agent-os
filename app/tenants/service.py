@@ -9,9 +9,10 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..company.structure import extra_departments
 from ..config import settings
 from ..models import Agent, AuditEvent, Membership, Tenant, User
-from ..packs import PackError, list_packs, load_pack
+from ..packs import PackError, default_pack, list_packs, load_pack
 from ..voice.profiles import resolve_voice_profile
 
 
@@ -117,27 +118,30 @@ def _normalize_pack_slug(raw: Optional[str]) -> Optional[str]:
 
 
 def _resolve_activation_pack(pack_key: Optional[str],
-                             industry: Optional[str]) -> Dict[str, Any]:
-    """Chosen pack for activation: explicit pack_key wins over industry slug.
+                             industry: Optional[str],
+                             tenant: Tenant) -> Dict[str, Any]:
+    """Chosen pack for activation. Only organization_name is compulsory, so
+    the pack is optional and defaults sensibly, in this order:
 
-    Both accept hyphenated industry slugs (``real-estate``). A pack that is
-    not installed/enabled for onboarding is 404, like create/switch. The
-    wizard's ``other`` industry has no pack, so it is 422 unless the caller
-    also sends an explicit pack_key; sending neither is 422.
+    1. explicit ``pack_key`` (wins over industry), 2. ``industry`` slug,
+    3. the tenant's existing pack (register stores the hyphenated industry
+    slug there), 4. ``default_pack()`` (real_estate unless DEFAULT_PACK
+    says otherwise). The wizard's ``other`` industry has no pack of its
+    own, so it falls through to 3/4 with the custom name recorded.
+    An explicitly named pack/industry that is unknown or not enabled for
+    onboarding is 404, like create/switch. Hyphenated slugs
+    (``real-estate``) are accepted everywhere.
     """
     chosen = _normalize_pack_slug(pack_key)
-    if chosen is None:
-        slug = _normalize_pack_slug(industry)
-        if slug is None:
-            raise HTTPException(
-                status_code=422,
-                detail="pack_key or industry is required")
-        if slug == "other":
-            raise HTTPException(
-                status_code=422,
-                detail="industry 'other' has no pack; send pack_key")
-        chosen = slug
-    return _load_pack_or_404(chosen)
+    if chosen is not None:
+        return _load_pack_or_404(chosen)
+    slug = _normalize_pack_slug(industry)
+    if slug is not None and slug != "other":
+        return _load_pack_or_404(slug)
+    existing = _normalize_pack_slug(tenant.pack_key)
+    if existing is not None and existing in list_packs():
+        return _load_pack_or_404(existing)
+    return _load_pack_or_404(_normalize_pack_slug(default_pack()) or "")
 
 
 def _is_demo_tenant(tenant: Tenant) -> bool:
@@ -172,13 +176,19 @@ def activate_onboarding(db: Session, tenant_id: int,
             status_code=403,
             detail="demo tenant cannot be activated; register a real tenant")
     pack = _resolve_activation_pack(payload.get("pack_key"),
-                                    payload.get("industry"))
+                                    payload.get("industry"), tenant)
     organization_name = (payload.get("organization_name") or "").strip()
     if not organization_name:
         raise HTTPException(status_code=422,
                             detail="organization_name is required")
     was_active = tenant.pack_key == pack["key"]
-    added = seed_pack_agents(db, tenant, pack)
+    # Pack departments plus activation-only extras (real estate also gets
+    # Social Media, Ads and SEO/AEO/GEO/VEO; see app.company.structure).
+    seed_departments = list(pack["departments"]) + [
+        dept for dept in extra_departments(pack["key"])
+        if dept["key"] not in {d["key"] for d in pack["departments"]}]
+    added = seed_pack_agents(
+        db, tenant, dict(pack, departments=seed_departments))
     tenant.pack_key = pack["key"]
     tenant.name = organization_name
     onboarding = {
@@ -208,7 +218,7 @@ def activate_onboarding(db: Session, tenant_id: int,
     present = {(a.department, a.name) for a in rows}
     departments = []
     agents_seeded = 0
-    for dept in pack["departments"]:
+    for dept in seed_departments:
         names = [spec["name"] for spec in dept["agents"]
                  if (dept["key"], spec["name"]) in present]
         agents_seeded += len(names)
