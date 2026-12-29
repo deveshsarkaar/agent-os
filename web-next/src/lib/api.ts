@@ -1,6 +1,10 @@
 import type {
+  AgentDetail,
   ApprovalDecision,
   Bootstrap,
+  Industry,
+  OnboardingPreview,
+  ReportsDigest,
   CompanyOverview,
   DispatchResult,
   Kpis,
@@ -118,6 +122,17 @@ export const api = {
   /** Legacy pending-approval route: /api/approvals/{thread_id}?decision=approve|reject */
   decidePending: (threadId: string, decision: "approve" | "reject") =>
     postJson<ApprovalDecision>("/api/approvals/" + encodeURIComponent(threadId) + "?decision=" + decision),
+  industries: async (): Promise<Industry[]> => {
+    const data = await getJson<Industry[] | { industries?: Industry[] }>("/api/industries");
+    return Array.isArray(data) ? data : data.industries ?? [];
+  },
+  onboardingPreview: (industry: string, activities: string[] = []) =>
+    postJson<OnboardingPreview>("/api/onboarding/preview", { industry, activities }),
+  agents: async (): Promise<AgentDetail[]> => {
+    const data = await getJson<AgentDetail[] | { agents?: AgentDetail[] }>("/api/agents");
+    return Array.isArray(data) ? data : data.agents ?? [];
+  },
+  reportsDigest: () => getJson<ReportsDigest>("/api/reports/digest"),
 };
 
 /** /api/reports/* only accepts 7 or 30 days. */
