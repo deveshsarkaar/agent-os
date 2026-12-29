@@ -12,6 +12,7 @@ the explicit demo tenant resolves read-only, like the meetings room.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
@@ -19,10 +20,11 @@ import os
 import re
 import wave
 from datetime import datetime, timezone
-from typing import Any, Dict, Literal, Optional, Tuple
+from typing import Any, Dict, Literal, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -44,6 +46,8 @@ ANSWER_FALLBACK_MODELS: Tuple[str, ...] = ("gemini-3.5-flash-lite",
                                            "gemini-3.7-flash",
                                            "gemini-flash-lite-latest")
 _API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+LIVE_MODEL = os.getenv("GEMINI_LIVE_MODEL", "gemini-live-1")
+LIVE_FALLBACK_MODELS: Tuple[str, ...] = ("gemini-4-live", "gemini-3.8-live")
 
 
 def _model_chain(primary: str, fallbacks: Tuple[str, ...]) -> Tuple[str, ...]:
@@ -75,9 +79,15 @@ def _gemini_post(api_key: str, models: Tuple[str, ...],
         return response.json()
     raise RuntimeError("Gemini unavailable: %s" % last_error)
 
+class HistoryTurn(BaseModel):
+    role: str = "user"
+    text: str = ""
+
+
 class AskRequest(BaseModel):
     text: str
     language: str = ""
+    history: List[HistoryTurn] = Field(default_factory=list)
 
 
 class VoiceUpdate(BaseModel):
@@ -147,25 +157,48 @@ def _fallback_answer(ctx: Dict[str, Any], text: str) -> str:
     return " ".join(parts)
 
 
-def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
-                  language: str) -> str:
-    """One short spoken answer from Gemini, grounded in ctx only."""
+def _speaker_prompt(ctx: Dict[str, Any], language: str) -> str:
     wanted = (language or "").strip().lower()
     if wanted.startswith("en"):
         language_line = "Answer in simple spoken English."
     else:
-        # Default is Hindi in Devanagari: the speech engine reads this text
-        # aloud and pronounces Devanagari Hindi naturally.
         language_line = ("Always answer in Hindi written in Devanagari script, "
                          "simple everyday Hindi. Keep names, numbers and tool "
                          "names as they are.")
-    prompt = (
+    return (
         "You are %s, a %s in the %s department, answering your boss out loud "
         "on a call. %s Keep it short: two or three spoken sentences, plain "
         "text only, no lists, no markdown, no emoji. Use ONLY the facts in "
         "the JSON context; never invent numbers. If today's counts are all "
         "zero, say clearly that there is no data today."
         % (ctx["agent"], ctx["role"], ctx["department"], language_line))
+
+
+def _clean_history(history: Any) -> List[Tuple[str, str]]:
+    cleaned: List[Tuple[str, str]] = []
+    for turn in list(history or [])[-12:]:
+        role = (getattr(turn, "role", "") or "user").strip().lower()
+        text = " ".join((getattr(turn, "text", "") or "").split())[:600]
+        if not text:
+            continue
+        cleaned.append(("user" if role in ("user", "boss", "you") else "model",
+                        text))
+    return cleaned
+
+
+def _question_with_history(text: str, history: List[Tuple[str, str]]) -> str:
+    if not history:
+        return text
+    lines = [("Boss: " if role == "user" else "You earlier: ") + line
+             for role, line in history]
+    return ("Earlier in this same conversation:\n" + "\n".join(lines)
+            + "\n\nBoss now says: " + text)
+
+
+def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
+                  language: str) -> str:
+    """One short spoken answer from Gemini, grounded in ctx only."""
+    prompt = _speaker_prompt(ctx, language)
     body = {
         "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [{"text": json.dumps(
@@ -255,6 +288,22 @@ def gemini_tts(api_key: str, text: str,
     raise ValueError("no audio in TTS response")
 
 
+async def gemini_live_stream(api_key: str, ctx: Dict[str, Any], text: str,
+                           language: str, history: Any = (), voice: str = TTS_VOICE):
+    """Stream one reply through Gemini Live in the agent's own voice."""
+    from .live import stream_with_fallback
+
+    turns: List[Dict[str, Any]] = []
+    for role, line in history:
+        turns.append({"role": role, "parts": [{"text": line}]})
+    turns.append({"role": "user", "parts": [{"text": text}]})
+    async for event in stream_with_fallback(
+            api_key=api_key, system_prompt=_speaker_prompt(ctx, language),
+            turns=turns, voice=voice,
+            models=_model_chain(LIVE_MODEL, LIVE_FALLBACK_MODELS)):
+        yield event
+
+
 @router.post("/{agent_id}/ask")
 def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
         db: Session = Depends(get_db)) -> Dict[str, Any]:
@@ -266,11 +315,13 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
         raise HTTPException(status_code=422, detail="text is required")
     ctx = _context(db, tenant_id, agent)
     profile = _agent_profile(agent)
+    history = _clean_history(req.history)
+    question = _question_with_history(text, history)
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI") or "").strip()
     answer: Optional[str] = None
     if api_key:
         try:
-            answer = gemini_answer(api_key, ctx, text, req.language)
+            answer = gemini_answer(api_key, ctx, question, req.language)
         except Exception:
             answer = None
     if not answer:
@@ -285,6 +336,95 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
             audio_base64, audio_mime = None, None
     return {"answer": answer, "audio_base64": audio_base64,
             "audio_mime": audio_mime}
+
+
+@router.post("/{agent_id}/ask/stream")
+async def ask_stream(agent_id: int, req: AskRequest,
+                     tenant_id: int = Depends(_tenant),
+                     db: Session = Depends(get_db)) -> StreamingResponse:
+    agent = db.get(Agent, agent_id)
+    if agent is None or agent.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="agent not found")
+    text = (req.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="text is required")
+    ctx = _context(db, tenant_id, agent)
+    profile = _agent_profile(agent)
+    history = _clean_history(req.history)
+    api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI") or "").strip()
+    agent_public = {"id": agent.id, "name": agent.name,
+                    "role": agent.role or "", "department": agent.department,
+                    "voice": profile["voice"]}
+
+    async def events():
+        def emit(payload: Dict[str, Any]) -> str:
+            return json.dumps(payload, ensure_ascii=False) + "\n"
+
+        yield emit({"type": "ready", "agent": agent_public})
+        answer_parts: List[str] = []
+        audio_seen = False
+        active_model = LIVE_MODEL
+        if api_key:
+            emitted = False
+            try:
+                async for event in gemini_live_stream(
+                        api_key, ctx, text, req.language, history,
+                        profile["voice"]):
+                    kind = event.get("type")
+                    if kind == "start":
+                        active_model = event.get("model") or active_model
+                        continue
+                    if kind == "audio":
+                        audio_seen = True
+                        emitted = True
+                        yield emit(event)
+                    elif kind == "text":
+                        piece = event.get("text") or ""
+                        if piece:
+                            answer_parts.append(piece)
+                            emitted = True
+                            yield emit(event)
+                    elif kind == "interrupted":
+                        yield emit(event)
+                if emitted or audio_seen:
+                    answer = "".join(answer_parts).strip()
+                    yield emit({"type": "done", "answer": answer,
+                                "model": active_model,
+                                "audio_mime": "audio/pcm;rate=24000"})
+                    return
+            except Exception:
+                if emitted or audio_seen:
+                    yield emit({"type": "error",
+                                "message": "Live audio stream interrupted"})
+                    return
+        try:
+            if api_key:
+                answer = await asyncio.to_thread(
+                    gemini_answer, api_key, ctx,
+                    _question_with_history(text, history), req.language)
+            else:
+                answer = _fallback_answer(ctx, text)
+        except Exception:
+            answer = _fallback_answer(ctx, text)
+        yield emit({"type": "text", "text": answer})
+        audio_base64 = None
+        audio_mime = None
+        if api_key:
+            try:
+                audio_base64, audio_mime = await asyncio.to_thread(
+                    gemini_tts, api_key, answer, profile["voice"])
+            except Exception:
+                audio_base64, audio_mime = None, None
+        if audio_base64:
+            yield emit({"type": "audio", "audio_base64": audio_base64,
+                        "audio_mime": audio_mime, "mime": audio_mime,
+                        "format": "file"})
+        yield emit({"type": "done", "answer": answer, "model": "fallback",
+                    "audio_mime": audio_mime})
+
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
 
 
 @router.get("/{agent_id}/voice-profile")
