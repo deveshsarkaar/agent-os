@@ -127,7 +127,7 @@ def security_headers(scope) -> list:
         (b"x-frame-options", b"SAMEORIGIN"),
         (b"referrer-policy", b"strict-origin-when-cross-origin"),
         (b"permissions-policy",
-         b"camera=(), microphone=(self), geolocation=(), payment=()"),
+         b"camera=(self), microphone=(self), geolocation=(), payment=()"),
     ]
     csp = os.getenv("SECURITY_CSP", DEFAULT_CSP).strip()
     if csp and csp.lower() != "off":
