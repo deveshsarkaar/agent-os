@@ -210,3 +210,73 @@ export interface ApprovalDecision {
   ok: boolean;
   decision: string;
 }
+
+/** Industry catalogue + onboarding preview (GET /api/industries, POST /api/onboarding/preview). */
+export interface Industry {
+  slug: string;
+  name: string;
+  summary?: string;
+}
+
+export interface OnboardingRole {
+  slug?: string;
+  title?: string;
+  purpose?: string;
+}
+
+export interface OnboardingDepartment {
+  slug?: string;
+  name?: string;
+  headcount_hint?: number | null;
+  roles?: OnboardingRole[];
+}
+
+export interface OnboardingPreview {
+  industry: string | { slug?: string; name?: string; summary?: string } | null;
+  departments: OnboardingDepartment[];
+  capabilities?: string[];
+}
+
+/** Agent work screen: GET /api/agents, /api/company/workforce?limit=200, /api/reports/digest. */
+export interface AgentStats {
+  done_today?: number | null;
+  failed_today?: number | null;
+  [key: string]: number | null | undefined;
+}
+
+export interface AgentDetail {
+  id: string | number;
+  name: string;
+  role?: string;
+  department?: string;
+  status?: string;
+  current_task?: string | null;
+  gender?: string;
+  voice?: string;
+  skills?: string[];
+  tools?: string[];
+  stats?: AgentStats;
+  runs_today?: number | null;
+  last_active?: string | null;
+}
+
+export interface ReportsDigest {
+  tenant_id: number;
+  date: string;
+  leads_today: number;
+  runs_today: number;
+  approvals_created_today?: number;
+  approvals_pending?: number;
+  conversions_today?: number;
+  conversions_note?: string;
+  replies_today?: number | null;
+  visits_booked_today?: number;
+  visits_completed_today?: number;
+  visits_no_show_today?: number;
+  visits_cancelled_today?: number;
+  followups_due?: number;
+  followups_completed_today?: number;
+  visit_completion_rate?: number | null;
+  lead_to_visit_rate?: number | null;
+  text?: string;
+}
