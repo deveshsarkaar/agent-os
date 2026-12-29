@@ -94,6 +94,9 @@
     document.title=name+' \u00b7 Powered by AI Workforce';
     var h1=document.querySelector('.pv-hero-copy h1'); if(h1) h1.innerHTML='Apna office.<br/>Powered by <span>'+esc(name)+'</span>';
     var hp=document.querySelector('.pv-hero-copy p'); if(hp) hp.textContent=sum||('Live AI team for '+name);
+    /* FE-PROD-17: pack pages must not announce the real-estate office image or logo as Ghar Leads. */
+    var officeImg=document.querySelector('.pv-floor img'); if(officeImg) officeImg.alt=name+' office';
+    var logoLink=document.querySelector('.pv-logo'); if(logoLink) logoLink.setAttribute('aria-label',name+' home');
     var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false), n, list=[];
     while((n=w.nextNode())){ list.push(n); }
     list.forEach(function(t){ var v=t.nodeValue; if(!v) return; if(v.indexOf('Ghar Leads')>=0){ t.nodeValue=v.split('Ghar Leads').join(name); } if(v.indexOf('Har property, sahi grahak tak')>=0){ t.nodeValue=v.split('Har property, sahi grahak tak').join(sum||name); } });
@@ -298,7 +301,7 @@
       }
     }
   }
-  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); renderPackShell(); heroSync(); }
+  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); renderPackShell(); heroSync(); try{ if(!isRealPack()) document.documentElement.classList.remove('pv-pack-boot'); }catch(e){} }
 
   async function loadOverview(days){
     S.days=days||S.days;
@@ -813,6 +816,18 @@
     var b=$('pvServiceBook'), t=$('pvServiceTalk'); if(b) b.onclick=openOutreach; if(t) t.onclick=openAssistant;
   }
   async function loadIntegrations(){ if(S.integrations) return S.integrations; try{ var data=await getJSON('/api/integrations'); S.integrations=data; return data; }catch(e){ return null; } }
+  /* FE-PROD-17: /api/integrations groups tools by generic connector departments (lead_research, calling, sales, ...),
+     while pack departments use their own keys (frontdesk, billing, ...). Map them instead of showing an endless loader. */
+  var CONNECTOR_DEPT_GROUPS = {leads:['lead_research','outreach'], calling:['calling'], followup:['outreach','calling'], crm:['sales'], outreach:['outreach','calling'], content:['content'], frontdesk:['calling','outreach'], scheduling:['outreach','calling'], billing:['sales'], nursing:['calling'], finance:['sales'], test_drive:['outreach','calling'], service:['outreach','calling'], sales:['sales']};
+  function integrationsList(data){
+    if(!data) return [];
+    if(Array.isArray(data)) return data;
+    if(Array.isArray(data.integrations)) return data.integrations;
+    if(data.departments && typeof data.departments==='object'){ var all=[]; Object.keys(data.departments).forEach(function(k){ (data.departments[k]||[]).forEach(function(x){ if(x && !x.department) x.department=k; all.push(x); }); }); return all; }
+    return [];
+  }
+  function connectorsForDept(all,key){ var groups=CONNECTOR_DEPT_GROUPS[key]; if(!groups) return all.slice(); var m=all.filter(function(x){ return x && groups.indexOf(String(x.department||''))>=0; }); return m.length ? m : all.slice(); }
+  function connectorItemHtml(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon(it.kind==='mcp'?'users':'send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+(it.website?' \u00b7 '+esc(it.website):'')+'</span></span><em class="'+(it.implemented||it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }
   async function openDept(key){
     var spec=deptSpecs().filter(function(d){ return d.key===key; })[0] || {name:key,short:key}; var list=agentsFor(key);
     var html='<div class="pv-tagrow" style="margin-bottom:12px"><span class="pv-tag">'+list.length+' specialists</span><span class="pv-tag grey">Live roster</span></div>';
@@ -820,10 +835,11 @@
     html+='<h4>Connectors &amp; tools</h4><div id="pcDeptInt"><p class="pv-form-note">Loading catalogue…</p></div>';
     openDrawer('<div><h3>'+esc(spec.name)+'</h3><p>'+esc(spec.short)+' department</p></div>',html);
     var data=await loadIntegrations(); var box=$('pcDeptInt'); if(!box) return;
-    var items=[]; if(data){ if(Array.isArray(data)) items=data; else if(Array.isArray(data.integrations)) items=data.integrations; else if(data.departments&&Array.isArray(data.departments[key])) items=data.departments[key]; }
-    items=items.filter(function(x){ return !x.department||x.department===key; });
-    if(!items.length){ box.innerHTML='<p class="pv-form-note">Connector catalogue is still loading from backend.</p>'; return; }
-    box.innerHTML=items.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon(it.kind==='mcp'?'users':'send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+(it.website?' · '+esc(it.website):'')+'</span></span><em class="'+(it.implemented||it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join('');
+    if(data===null){ box.innerHTML='<p class="pv-form-note">Connector catalogue backend se load nahi hua. Page refresh karke dobara try karo.</p>'; return; }
+    var all=integrationsList(data);
+    if(!all.length){ box.innerHTML='<p class="pv-form-note">Connector catalogue abhi khaali hai \u2014 backend me koi tool list nahi hua.</p>'; return; }
+    var items=connectorsForDept(all,key);
+    box.innerHTML=items.map(connectorItemHtml).join('');
   }
   function openTeam(){
     var recs=deptRecords(); var html='';
@@ -864,7 +880,11 @@
     var body=$('pcToolsBody'); var data=await loadIntegrations(); if(!body) return;
     var all=[]; if(data){ if(Array.isArray(data)) all=data; else if(Array.isArray(data.integrations)) all=data.integrations; else if(data.departments){ Object.keys(data.departments).forEach(function(k){ (data.departments[k]||[]).forEach(function(x){ if(!x.department) x.department=k; all.push(x); }); }); } }
     if(!all.length){ body.innerHTML='<div class="pv-result err">Integrations catalogue API is not live yet. Supported tools will appear here after backend deploy.</div>'; return; }
-    var html=''; deptSpecs().forEach(function(spec){ var arr=all.filter(function(x){ return x.department===spec.key; }); if(!arr.length) return; html+='<h4>'+esc(spec.short)+' · '+arr.length+'</h4>'+arr.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon('send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+'</span></span><em class="'+(it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join(''); });
+    if(data===null){ body.innerHTML='<div class="pv-result err">Connector catalogue backend se load nahi hua \u2014 page refresh karke dobara try karo.</div>'; return; }
+    var all=integrationsList(data);
+    if(!all.length){ body.innerHTML='<div class="pv-result err">Connector catalogue abhi khaali hai \u2014 backend me koi tool list nahi hua.</div>'; return; }
+    var html='', used={}; deptSpecs().forEach(function(spec){ var groups=CONNECTOR_DEPT_GROUPS[spec.key]; if(!groups) return; var arr=all.filter(function(x){ var k=String(x.key||x.name); return groups.indexOf(String(x.department||''))>=0 && !used[k]; }); if(!arr.length) return; arr.forEach(function(x){ used[String(x.key||x.name)]=1; }); html+='<h4>'+esc(spec.short)+' \u00b7 '+arr.length+'</h4>'+arr.map(connectorItemHtml).join(''); });
+    var rest=all.filter(function(x){ return !used[String(x.key||x.name)]; }); if(rest.length) html+='<h4>All connectors \u00b7 '+rest.length+'</h4>'+rest.map(connectorItemHtml).join('');
     body.innerHTML=html||'<p class="pv-form-note">Catalogue empty.</p>';
   }
   function openSettings(){
