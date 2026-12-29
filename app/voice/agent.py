@@ -70,11 +70,13 @@ class Broker(Agent):
 
     def __init__(self, instructions: Optional[str] = None,
                  agent_id: Optional[int] = None,
-                 lead_id: Optional[int] = None) -> None:
+                 lead_id: Optional[int] = None,
+                 corrected_from: Optional[str] = None) -> None:
         super().__init__(instructions=instructions
                          or AGENT_PROMPT.format(broker=BROKER_NAME))
         self.agent_id = agent_id
         self.lead_id = lead_id
+        self.corrected_from = corrected_from
         self._visit_keys: Dict[str, str] = {}
         self._handover_key: Optional[str] = None
 
@@ -134,16 +136,19 @@ def select_speaker(metadata_raw: Any) -> Tuple[Broker, Optional[str]]:
     loaded = load_named_agent(choice["agent_id"])
     if loaded is not None:
         profile = loaded["profile"]
-        instructions = build_instructions(profile, loaded["context"],
-                                          loaded["pack_key"])
+        instructions = build_instructions(
+            profile, loaded["context"], loaded["pack_key"],
+            corrected_from=choice.get("corrected_from"))
     else:
         gender, voice = resolve_voice_profile(choice["agent_name"])
         profile = {"id": choice["agent_id"], "name": choice["agent_name"],
                    "role": "", "department": "",
                    "gender": gender, "voice": voice}
-        instructions = build_instructions(profile, None, "")
+        instructions = build_instructions(
+            profile, None, "", corrected_from=choice.get("corrected_from"))
     speaker = Broker(instructions=instructions, agent_id=profile["id"],
-                     lead_id=choice.get("lead_id"))
+                     lead_id=choice.get("lead_id"),
+                     corrected_from=choice.get("corrected_from"))
     return speaker, livekit_tts_voice(profile["voice"])
 
 
@@ -187,6 +192,12 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     await session.start(room=ctx.room, agent=speaker)
     if speaker.agent_id is None:
         greeting = "Greet the caller in Hinglish and ask what they are looking for."
+    elif getattr(speaker, "corrected_from", None):
+        greeting = ("Greet the caller in Hinglish as yourself. They "
+                    "asked for '%s', heard slightly wrong, so politely "
+                    "confirm your correct name out loud first (e.g. "
+                    "'Main <your name> hoon'), then ask how you can help."
+                    % speaker.corrected_from)
     else:
         greeting = ("Greet the caller in Hinglish as yourself, say your "
                     "name, and ask how you can help.")

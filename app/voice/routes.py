@@ -34,7 +34,7 @@ from ..db import get_db
 from . import records
 from .livekit import TTL_SECONDS, issue_token, load_config
 from .named import (AgentResolutionError, agent_payload, demo_tenant_id,
-                    resolve_agent, room_metadata)
+                    resolve_agent_detailed, room_metadata)
 
 __all__ = ["TTL_SECONDS", "issue_token", "router"]
 
@@ -61,11 +61,17 @@ def token(room: str = "demo", identity: str = "caller",
             raise HTTPException(status_code=404,
                                 detail="agent not found: %s" % agent.strip())
         try:
-            row = resolve_agent(db, tenant_id, agent)
+            row, corrected_from = resolve_agent_detailed(db, tenant_id, agent)
         except AgentResolutionError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
         payload["agent"] = agent_payload(row)
-        metadata = room_metadata(row)
+        if corrected_from:
+            # Correction UX (additive): the selector was a slight
+            # mishearing; confirm the real name back to the caller.
+            payload["agent"]["corrected_from"] = corrected_from
+            payload["agent"]["confirmation"] = (
+                "Aapne %s kaha, main %s hoon." % (corrected_from, row.name))
+        metadata = room_metadata(row, corrected_from)
     payload["token"] = issue_token(config.api_key, config.api_secret,
                                    room, identity, metadata=metadata)
     return payload

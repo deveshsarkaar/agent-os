@@ -27,6 +27,7 @@ from ..config import settings
 from ..leads import Lead
 from ..models import Agent, Approval, EventOutbox, Tenant, WorkflowRun, utcnow
 from ..packs import PackError, list_packs, load_pack
+from ..packs.roster_sync import sync_real_estate_roster
 from ..voice.profiles import resolve_voice_profile
 from .seed import seed_demo_pack
 
@@ -142,6 +143,9 @@ def ensure_pack_demo(db: Session, pack_key: str) -> Optional[Tenant]:
         # ensure_real_estate_demo, so it is never renamed here.
         tenant.name = profile["name"]
         tenant.pack_key = pack_key
+    # M-PROD-14: rename old-roster rows in place before matching, so an
+    # already-seeded demo tenant keeps its ids and gains no duplicates.
+    sync_real_estate_roster(db, tenant.id, pack)
     existing = {(a.department, a.name, a.role): a for a in db.scalars(
         select(Agent).where(Agent.tenant_id == tenant.id))}
     for department, spec in _roster(pack):

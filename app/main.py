@@ -104,9 +104,11 @@ def ensure_demo(db: Session) -> None:
         db.flush()
         db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
     if db.scalar(select(Agent).where(Agent.tenant_id == tenant.id)) is None:
-        seed = [("Nia", "leads", "Lead responder"), ("Sana", "outreach", "Outreach agent"),
-                ("Kabir", "calling", "Calling agent"), ("Isha", "followup", "Follow-up agent"),
-                ("Dev", "crm", "CRM steward"), ("Meera", "content", "Writer")]
+        seed = [("Neha", "leads", "Lead responder"),
+                ("Divya", "outreach", "Outreach agent"),
+                ("Pooja", "calling", "Calling agent"),
+                ("Isha", "followup", "Follow-up agent"),
+                ("Arjun", "crm", "CRM steward"), ("Deepak", "content", "Writer")]
         for name, dept, role in seed:
             gender, voice = resolve_voice_profile(name)
             db.add(Agent(tenant_id=tenant.id, name=name, department=dept, role=role,

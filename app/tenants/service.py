@@ -13,6 +13,7 @@ from ..company.structure import extra_departments
 from ..config import settings
 from ..models import Agent, AuditEvent, Membership, Tenant, User
 from ..packs import PackError, default_pack, list_packs, load_pack
+from ..packs.roster_sync import sync_real_estate_roster
 from ..voice.profiles import resolve_voice_profile
 
 
@@ -64,6 +65,9 @@ def _load_pack_or_404(pack_key: str) -> Dict[str, Any]:
 
 def seed_pack_agents(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> int:
     """Seed pack agents; existing (department, name) rows are kept, never duplicated/deleted."""
+    # M-PROD-14: already-activated real_estate tenants get the common
+    # names in place (ids preserved) before the existence check.
+    sync_real_estate_roster(db, tenant.id, pack)
     existing = {(a.department, a.name) for a in db.scalars(
         select(Agent).where(Agent.tenant_id == tenant.id))}
     added = 0
