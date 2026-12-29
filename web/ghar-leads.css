@@ -1275,3 +1275,18 @@ body.pvm-open{overflow:hidden}
 .pvm-react{position:absolute;left:50%;top:50%;font-size:30px;pointer-events:none;animation:pvmreact .9s ease-out forwards;z-index:5}
 @keyframes pvmreact{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1.25)}}
 @media(min-width:720px){.pvm-sheet{background:#070b12}}
+
+/* FE-PROD-20: ambient meeting banter — sequential captions, mood, interrupt styling */
+.pvm-caption.banter{gap:6px}
+.pvm-caption.banter .pvm-text{animation:pvmrise .22s ease-out}
+@keyframes pvmrise{0%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:none}}
+.pvm-caption.banter[data-mood]:not([data-mood="neutral"])::after{content:attr(data-mood);align-self:flex-start;padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.25);color:#a9bad4;font:600 9.5px/1.3 Inter,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.pvm-int{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(255,154,61,.16);border:1px solid rgba(255,154,61,.5);color:#ffb066;font:700 9.5px/1.3 Inter,sans-serif;letter-spacing:.4px;text-transform:uppercase}
+.pvm-int.hidden{display:none}
+.pvm-caption.banter.interrupt{border-color:rgba(255,154,61,.55);background:linear-gradient(100deg,rgba(255,139,31,.14) 0%,#0d1320 58%);box-shadow:inset 3px 0 0 #ff9a3d}
+.pvm-caption.banter.interrupt .pvm-text{font-weight:700;color:#fff3e3}
+.pvm-tile.interrupting{border-color:#ffb020;box-shadow:0 0 0 2px rgba(255,176,32,.35),inset 0 0 0 1px #ffb020;animation:pvmint .45s ease-out}
+.pvm-tile.interrupting::after{content:"\26A1";position:absolute;left:8px;top:7px;font-size:12px;line-height:1;filter:drop-shadow(0 0 6px rgba(255,176,32,.7));animation:pvmbolt .6s ease-out}
+@keyframes pvmint{0%{transform:scale(1.03)}100%{transform:none}}
+@keyframes pvmbolt{0%{transform:scale(.5) rotate(-18deg);opacity:0}60%{transform:scale(1.25) rotate(6deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.pvm-caption.banter .pvm-text,.pvm-tile.interrupting,.pvm-tile.interrupting::after{animation:none}}
