@@ -17,8 +17,13 @@ from ..security import demo_read_tenant_id
 from ..orchestrator import enqueue
 from ..workflows import lead_response
 from . import Lead
+from ..connectors.outreach_routes import router as outreach_router
 
 router = APIRouter(prefix="/api/leads", tags=["leads"])
+# M-PROD-08: outreach routes (absolute /api/outreach paths) mount here the
+# same way meetings mounts google routes; main.py is outside that fence.
+# Clean follow-up: one include_router line in main.py, then delete this.
+router.routes.extend(outreach_router.routes)
 lead_response.register()
 
 
