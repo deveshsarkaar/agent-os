@@ -239,6 +239,65 @@ export interface OnboardingPreview {
   capabilities?: string[];
 }
 
+/** Payload built by the onboarding wizard (POST /api/tenants/me/onboarding/activate). */
+export interface ActivationPayload {
+  industry: string;
+  custom_industry_name?: string;
+  organization_name: string;
+  brand_name: string;
+  whatsapp_number: string | null;
+  category: string;
+  activities: string[];
+  tools: string[];
+  broker_count?: number;
+  team_size?: number;
+  defaults_used: {
+    brand: boolean;
+    category: boolean;
+    activities: boolean;
+    tools: boolean;
+    team_size: boolean;
+  };
+}
+
+export interface ActivationDepartment {
+  key: string;
+  name: string;
+  agents: number;
+  agent_names: string[];
+}
+
+export interface ActivationOnboarding {
+  organization_name: string;
+  brand_name?: string | null;
+  category?: string | null;
+  custom_industry_name?: string | null;
+  activities: string[];
+  tools: string[];
+  team_size?: number | null;
+  broker_count?: number | null;
+  whatsapp_number_present: boolean;
+}
+
+/** Response of POST /api/tenants/me/onboarding/activate. */
+export interface OnboardingActivation {
+  ok: boolean;
+  status: "activated" | "already_active";
+  tenant: { tenant_id: number; slug: string; name: string; pack_key: string };
+  tenant_id: number;
+  slug: string;
+  name: string;
+  pack_key: string;
+  pack?: { key: string; name: string; version: string };
+  industry?: string | null;
+  departments: ActivationDepartment[];
+  departments_seeded: number;
+  agents_added: number;
+  agents_seeded: number;
+  agents_total: number;
+  onboarding: ActivationOnboarding;
+}
+
 /** Agent work screen: GET /api/agents, /api/company/workforce?limit=200, /api/reports/digest. */
 export interface AgentStats {
   done_today?: number | null;
