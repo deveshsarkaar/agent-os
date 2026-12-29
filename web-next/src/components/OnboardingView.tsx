@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, clearAuthTokens, readAuthToken, saveAuthToken } from "@/lib/api";
 import type { ActivationPayload, Industry, OnboardingActivation, OnboardingPreview } from "@/lib/types";
 
 const STEPS = ["Industry", "Business", "Kaam", "Team", "Preview"];
@@ -23,6 +23,26 @@ type DeptState = {
   data: OnboardingPreview | null;
   error: string;
 } | null;
+
+type AuthMode = "login" | "register";
+
+interface AuthSession {
+  email: string;
+  name: string;
+  tenantId: number | null;
+}
+
+interface AuthState {
+  visible: boolean;
+  mode: AuthMode;
+  email: string;
+  password: string;
+  name: string;
+  company: string;
+  busy: boolean;
+  error: string;
+  session: AuthSession | null;
+}
 
 interface WizardState {
   step: number;
@@ -46,6 +66,7 @@ interface WizardState {
   activating: boolean;
   notice: string;
   activation: OnboardingActivation | null;
+  auth: AuthState;
 }
 
 const INITIAL: WizardState = {
@@ -70,6 +91,17 @@ const INITIAL: WizardState = {
   activating: false,
   notice: "",
   activation: null,
+  auth: {
+    visible: false,
+    mode: "login",
+    email: "",
+    password: "",
+    name: "",
+    company: "",
+    busy: false,
+    error: "",
+    session: null,
+  },
 };
 
 function errText(reason: unknown): string {
@@ -96,6 +128,22 @@ function activationErrorMessage(status: number, detail: string): string {
     return "Kuch details backend validation me pass nahi hui" + (detail ? " (" + detail + ")" : "") + " \u2014 aapki details save nahi hui.";
   }
   return ACTIVATION_GENERIC_ERROR;
+}
+
+function authErrorMessage(status: number, detail: string, mode: AuthMode): string {
+  const low = normalizeSpace(detail).toLowerCase();
+  if (mode === "login") {
+    if (status === 401) return "Email ya password galat.";
+    if (status === 422) return "Email ya password sahi format me daalo.";
+    return "Login nahi ho paya — internet check karke dobara try karo.";
+  }
+  if (status === 409) return "Ye email pehle se registered hai — login karo.";
+  if (status === 400) {
+    if (low.includes("unknown industry")) return "Chuni hui industry register ke liye valid nahi — Peeche jaake listed industry chuno.";
+    return "Register request valid nahi hai — details check karo.";
+  }
+  if (status === 422) return "Register details validation me pass nahi hui — email, password aur company check karo.";
+  return "Account nahi ban paya — internet check karke dobara try karo.";
 }
 
 function activationSummary(res: OnboardingActivation): string {
@@ -208,6 +256,7 @@ export default function OnboardingView() {
   const requestedPackRef = useRef<string>("");
   const startedRef = useRef(false);
   const noticeRef = useRef<HTMLDivElement | null>(null);
+  const authErrorRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLDivElement | null>(null);
 
   const loadIndustries = useCallback(async () => {
@@ -260,6 +309,31 @@ export default function OnboardingView() {
   }, [loadIndustries]);
 
   useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const token = await readAuthToken();
+      if (!token) return;
+      try {
+        const me = await api.me();
+        if (cancelled) return;
+        setState((prev) => prev.auth.session ? prev : ({
+          ...prev,
+          auth: { ...prev.auth, session: { email: me.email, name: normalizeSpace(me.name || ""), tenantId: me.tenant_id } },
+        }));
+      } catch (e) {
+        if (!cancelled && e instanceof ApiError && e.status === 401) clearAuthTokens();
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!state.auth.error || !authErrorRef.current) return;
+    try { authErrorRef.current.focus({ preventScroll: true }); } catch { authErrorRef.current.focus(); }
+    authErrorRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [state.auth.error]);
+
+  useEffect(() => {
     const ind = state.industry;
     if (state.step !== 4 || !ind || ind.slug === "__other__") return;
     let cancelled = false;
@@ -296,9 +370,9 @@ export default function OnboardingView() {
 
   function goTo(n: number) {
     setState((prev) => {
-      if (n < 0 || n >= STEPS.length || n === prev.step || prev.activating) return prev;
+      if (n < 0 || n >= STEPS.length || n === prev.step || prev.activating || prev.auth.busy) return prev;
       if (n > prev.step && !canContinue(prev, prev.step)) return prev;
-      return { ...prev, notice: "", activation: null, step: n, maxStep: Math.max(prev.maxStep, n) };
+      return { ...prev, notice: "", activation: null, step: n, maxStep: Math.max(prev.maxStep, n), auth: { ...prev.auth, visible: false, error: "" } };
     });
   }
 
@@ -370,47 +444,156 @@ export default function OnboardingView() {
     });
   }
 
-  function buildActivationPayload(): ActivationPayload {
-    const other = Boolean(state.industry && state.industry.slug === "__other__");
-    const acts = parseList(state.activities);
-    const tools = parseList(state.tools);
-    const org = normalizeSpace(state.company);
+  function buildActivationPayload(src: WizardState = state): ActivationPayload {
+    const other = Boolean(src.industry && src.industry.slug === "__other__");
+    const acts = parseList(src.activities);
+    const tools = parseList(src.tools);
+    const org = normalizeSpace(src.company);
     return {
-      industry: other ? "other" : state.industry ? state.industry.slug : "",
-      custom_industry_name: other ? normalizeSpace(state.otherName) : undefined,
+      industry: other ? "other" : src.industry ? src.industry.slug : "",
+      custom_industry_name: other ? normalizeSpace(src.otherName) : undefined,
       organization_name: org,
-      brand_name: normalizeSpace(state.brand) || org,
-      whatsapp_number: normalizeSpace(state.whatsapp) || null,
-      category: effectiveCategory(state),
+      brand_name: normalizeSpace(src.brand) || org,
+      whatsapp_number: normalizeSpace(src.whatsapp) || null,
+      category: effectiveCategory(src),
       activities: acts,
       tools,
-      broker_count: isRealEstate(state) ? effectiveTeamSize(state) : undefined,
-      team_size: isRealEstate(state) ? undefined : effectiveTeamSize(state),
+      broker_count: isRealEstate(src) ? effectiveTeamSize(src) : undefined,
+      team_size: isRealEstate(src) ? undefined : effectiveTeamSize(src),
       defaults_used: {
-        brand: !normalizeSpace(state.brand),
-        category: categoryIsDefault(state),
+        brand: !normalizeSpace(src.brand),
+        category: categoryIsDefault(src),
         activities: acts.length === 0,
         tools: tools.length === 0,
-        team_size: effectiveTeamSize(state) === 1,
+        team_size: effectiveTeamSize(src) === 1,
       },
     };
   }
 
-  async function handleActivate() {
+  async function handleActivate(overridePayload?: ActivationPayload) {
     if (state.activating || state.activation) return;
     setState((prev) => ({ ...prev, activating: true, notice: "", activation: null }));
-    const payload = buildActivationPayload();
+    const payload = overridePayload || buildActivationPayload();
     try {
       const data = await api.activateOnboarding(payload);
       if (data && (data.status === "activated" || data.status === "already_active")) {
-        setState((prev) => ({ ...prev, activating: false, notice: "", activation: data }));
+        setState((prev) => ({ ...prev, activating: false, notice: "", activation: data, auth: { ...prev.auth, visible: false, busy: false, error: "" } }));
         return;
       }
       setState((prev) => ({ ...prev, activating: false, activation: null, notice: "Activation response samajh nahi aaya \u2014 details save hui ya nahi confirm nahi. Dobara try karo." }));
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
+      if (status === 401) {
+        clearAuthTokens();
+        setState((prev) => ({
+          ...prev,
+          activating: false,
+          activation: null,
+          notice: activationErrorMessage(status, errText(e)),
+          auth: {
+            ...prev.auth,
+            visible: true,
+            mode: "login",
+            busy: false,
+            error: "",
+            session: null,
+            company: prev.auth.company || normalizeSpace(prev.company),
+          },
+        }));
+        return;
+      }
       setState((prev) => ({ ...prev, activating: false, activation: null, notice: activationErrorMessage(status, errText(e)) }));
     }
+  }
+
+  function updateAuth(patch: Partial<AuthState>) {
+    setState((prev) => ({ ...prev, auth: { ...prev.auth, ...patch } }));
+  }
+
+  function handleAuthMode(mode: AuthMode) {
+    if (state.auth.busy || state.activating) return;
+    updateAuth({ mode, error: "", company: state.auth.company || normalizeSpace(state.company) });
+  }
+
+  async function handleAuthSubmit() {
+    if (state.auth.busy || state.activating) return;
+    const a = state.auth;
+    const mode = a.mode;
+    const email = normalizeSpace(a.email);
+    const password = a.password || "";
+    const company = normalizeSpace(a.company || state.company);
+    const name = normalizeSpace(a.name);
+    const industry = state.industry && state.industry.slug !== "__other__" ? state.industry.slug : "";
+    let problem = "";
+    if (!email) problem = "Email daalo.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problem = "Email sahi format me daalo.";
+    else if (!password) problem = "Password daalo.";
+    else if (mode === "register" && (company.length < 2 || company.length > 120)) problem = "Company ka naam 2 se 120 letters ke beech chahiye.";
+    else if (mode === "register" && !industry) problem = "Naya account banane ke liye Peeche jaake list me se koi industry chuno \u2014 custom Other se register nahi hota.";
+    if (problem) {
+      updateAuth({ error: problem });
+      return;
+    }
+    setState((prev) => ({ ...prev, notice: "", activation: null, auth: { ...prev.auth, busy: true, error: "" } }));
+    try {
+      let token = "";
+      let tenantId: number | null = null;
+      if (mode === "login") {
+        const data = await api.login({ email, password });
+        token = typeof data.token === "string" ? data.token.trim() : "";
+      } else {
+        const data = await api.register({ email, password, name, company, industry });
+        token = typeof data.token === "string" ? data.token.trim() : "";
+        tenantId = typeof data.tenant_id === "number" ? data.tenant_id : null;
+      }
+      if (!token) {
+        updateAuth({ busy: false, error: "Auth response samajh nahi aaya \u2014 dobara try karo." });
+        return;
+      }
+      if (!saveAuthToken(token)) {
+        updateAuth({ busy: false, error: "Browser me session save nahi ho paya \u2014 storage allow karke dobara try karo." });
+        return;
+      }
+      const nextCompany = mode === "register" ? company : state.company;
+      setState((prev) => ({
+        ...prev,
+        company: nextCompany,
+        notice: "",
+        activation: null,
+        auth: {
+          ...prev.auth,
+          busy: false,
+          error: "",
+          visible: false,
+          password: "",
+          session: { email, name, tenantId },
+        },
+      }));
+      const activationState: WizardState = { ...state, company: nextCompany };
+      void handleActivate(mode === "register" ? buildActivationPayload(activationState) : undefined);
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      updateAuth({ busy: false, error: authErrorMessage(status, errText(e), mode) });
+    }
+  }
+
+  async function handleLogout() {
+    if (state.auth.busy || state.activating) return;
+    updateAuth({ busy: true, error: "" });
+    let serverOk = false;
+    try {
+      await api.logout();
+      serverOk = true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) serverOk = true;
+    }
+    clearAuthTokens();
+    setState((prev) => ({
+      ...prev,
+      activation: null,
+      notice: serverOk ? "Logout ho gaya \u2014 office activate karne ke liye dobara login karo." : "Local logout ho gaya, lekin server logout confirm nahi hua \u2014 dobara login karke try karo.",
+      auth: { ...prev.auth, busy: false, error: "", visible: false, password: "", session: null },
+    }));
   }
 
   const q = state.query.trim().toLowerCase();
@@ -422,6 +605,48 @@ export default function OnboardingView() {
   const otherSelected = selectedSlug === "__other__";
   const progress = Math.round(((state.step + 1) / STEPS.length) * 100);
   const hero = HERO[state.step] || HERO[0];
+
+  function renderAuthPanel() {
+    const isRegister = state.auth.mode === "register";
+    const industry = state.industry && state.industry.slug !== "__other__" ? state.industry.slug : "";
+    return (
+      <section className="ob-auth-panel" aria-labelledby="obAuthH">
+        <h2 id="obAuthH">{isRegister ? "Naya account banao" : "Activate karne ke liye login karo"}</h2>
+        <p className="ob-auth-sub">{isRegister ? "Register karte hi activation apne aap chalega." : "Login karte hi activation apne aap chalega."}</p>
+        <form onSubmit={(event) => { event.preventDefault(); void handleAuthSubmit(); }} noValidate>
+          <div className="ob-field">
+            <label className="ob-label" htmlFor="obAuthEmail"><span>Email</span><span className="ob-req">Zaroori</span></label>
+            <input className="ob-input" id="obAuthEmail" name="email" type="email" inputMode="email" autoComplete="username" maxLength={254} placeholder="aap@company.com" value={state.auth.email} onChange={(event) => updateAuth({ email: event.target.value })} />
+          </div>
+          <div className="ob-field">
+            <label className="ob-label" htmlFor="obAuthPassword"><span>Password</span><span className="ob-req">Zaroori</span></label>
+            <input className="ob-input" id="obAuthPassword" name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "Naya password" : "Aapka password"} value={state.auth.password} onChange={(event) => updateAuth({ password: event.target.value })} />
+          </div>
+          {isRegister ? (
+            <>
+              <div className="ob-field">
+                <label className="ob-label" htmlFor="obAuthName"><span>Aapka naam</span><span className="ob-opt">Optional</span></label>
+                <input className="ob-input" id="obAuthName" name="name" type="text" autoComplete="name" maxLength={120} placeholder="Aapka naam" value={state.auth.name} onChange={(event) => updateAuth({ name: event.target.value })} />
+              </div>
+              <div className="ob-field">
+                <label className="ob-label" htmlFor="obAuthCompany"><span>Company / organisation name</span><span className="ob-req">Zaroori</span></label>
+                <input className="ob-input" id="obAuthCompany" name="company" type="text" autoComplete="organization" maxLength={120} placeholder="Company ka naam" value={state.auth.company} onChange={(event) => updateAuth({ company: event.target.value })} />
+              </div>
+              <div className="ob-field">
+                <label className="ob-label" htmlFor="obAuthIndustry"><span>Industry</span><span className="ob-req">Zaroori</span></label>
+                <input className="ob-input" id="obAuthIndustry" name="industry" type="text" readOnly value={industry || "Other (listed nahi)"} />
+                <div className="ob-hint">{industry ? <>Account isi industry ke saath banega: <b>{industry}</b>.</> : <>Custom Other industry se naya account nahi ban sakta — <b>Peeche</b> jaake list me se koi industry chuno.</>}</div>
+              </div>
+            </>
+          ) : null}
+          {state.auth.error ? <div className="ob-auth-error" id="obAuthError" role="alert" tabIndex={-1} ref={authErrorRef}>{state.auth.error}</div> : null}
+          <button type="submit" className="ob-btn primary ob-auth-submit" disabled={state.auth.busy || state.activating}>{state.auth.busy ? (isRegister ? "Account ban raha hai..." : "Logging in...") : (isRegister ? "Account banao aur Activate karo" : "Login aur Activate karo")}</button>
+        </form>
+        <div className="ob-auth-switch">{isRegister ? "Pehle se account hai?" : "Naya account chahiye?"}{" "}<button type="button" disabled={state.auth.busy || state.activating} onClick={() => handleAuthMode(isRegister ? "login" : "register")}>{isRegister ? "Login karo" : "Naya account banao"}</button></div>
+        <p className="ob-auth-note">Token sirf isi site (same-origin) ke liye browser me save hota hai; password save nahi hota. Bina login koi “saved” claim nahi.</p>
+      </section>
+    );
+  }
 
   function renderIndustryStep() {
     const countText = q
@@ -651,6 +876,12 @@ export default function OnboardingView() {
 
     return (
       <div>
+        {state.auth.session ? (
+          <div className="ob-auth-session" role="status">
+            <span><span aria-hidden="true">✓</span> Logged in as <b>{state.auth.session.email}</b></span>
+            <button type="button" disabled={state.auth.busy || state.activating} onClick={() => void handleLogout()}>{state.auth.busy ? "Logout..." : "Logout"}</button>
+          </div>
+        ) : null}
         {state.activation ? (
           <div className="ob-alert ok" id="obNotice" role="status" tabIndex={-1} ref={noticeRef}>
             <span className="ob-alert-ic" aria-hidden="true">\u2713</span>
@@ -664,6 +895,7 @@ export default function OnboardingView() {
             <span className="ob-alert-ic" aria-hidden="true">!</span><div>{state.notice}</div>
           </div>
         ) : null}
+        {state.auth.visible && !state.activation ? renderAuthPanel() : null}
         <div className="ob-pv-ind">
           <span className="ind-ini" aria-hidden="true">{initials(currentIndustryName(state) || "Industry")}</span>
           <div><h2>{currentIndustryName(state) || "Industry"}</h2><p>{industrySummary(state)}</p></div>
@@ -752,12 +984,12 @@ export default function OnboardingView() {
         ) : null}
         {state.step === 4 ? (
           <>
-            <button type="button" className="ob-btn ghost" disabled={state.activating} onClick={() => goTo(3)}>← Peeche</button>
-            <button type="button" className="ob-btn primary" disabled={state.activating || Boolean(state.activation)} onClick={() => void handleActivate()}>{state.activating ? "Activate ho raha hai..." : state.activation ? (state.activation.status === "already_active" ? "Already active" : "Activated \u2713") : "Activate karo"}</button>
+            <button type="button" className="ob-btn ghost" disabled={state.activating || state.auth.busy} onClick={() => goTo(3)}>← Peeche</button>
+            <button type="button" className="ob-btn primary" disabled={state.activating || state.auth.busy || Boolean(state.activation)} onClick={() => void handleActivate()}>{state.activating ? "Activate ho raha hai..." : state.activation ? (state.activation.status === "already_active" ? "Already active" : "Activated \u2713") : "Activate karo"}</button>
           </>
         ) : null}
       </div>
-      <p className="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation live hai \u2014 details aapke account me save hote hain, isliye login zaroori hai.</p>
+      <p className="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation live hai \u2014 details aapke account me save hote hain; Step 5 par login ya naya account bana sakte ho.</p>
     </div>
   );
 }
