@@ -22,7 +22,7 @@ Agent count is the number of agents defined in the pack JSON, not the number of 
 | `events` | Events & Weddings | 5 | [ ] | [ ] | [ ] |
 | `finance_accounting` | Finance & Accounting | 4 | [ ] | [ ] | [ ] |
 | `fmcg` | FMCG & Food Brands | 5 | [ ] | [ ] | [ ] |
-| `healthcare` | Healthcare Clinic | 3 | [ ] | [ ] | [ ] |
+| `healthcare` | Healthcare Clinic | 5 | [ ] | [ ] | [ ] |
 | `hospitality` | Hospitality & Restaurants | 5 | [ ] | [ ] | [ ] |
 | `insurance` | Insurance | 5 | [ ] | [ ] | [ ] |
 | `legal` | Legal | 5 | [ ] | [ ] | [ ] |

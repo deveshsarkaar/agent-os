@@ -9,13 +9,19 @@
   "policy": {"data.disclosure": {"provider": "rules", "threshold": 0.5}},
   "departments": [
     {"key": "frontdesk", "name": "Front desk", "agents": [
-      {"name": "Asha", "role": "Reception agent", "skills": ["appointment booking"], "tools": ["whatsapp", "calendar"]}
+      {"name": "Asha", "role": "Reception agent", "gender": "female", "skills": ["appointment booking"], "tools": ["whatsapp", "calendar"]}
+    ]},
+    {"key": "appointments", "name": "Appointments", "agents": [
+      {"name": "Sana", "role": "Appointment coordinator", "gender": "female", "skills": ["slot booking", "rescheduling"], "tools": ["whatsapp", "calendar"]}
     ]},
     {"key": "nursing", "name": "Care coordination", "agents": [
-      {"name": "Neel", "role": "Care coordinator", "skills": ["reminders", "prep instructions"], "tools": ["whatsapp", "calendar", "helpdesk"]}
+      {"name": "Neel", "role": "Care coordinator", "gender": "male", "skills": ["reminders", "prep instructions"], "tools": ["whatsapp", "calendar", "helpdesk"]}
+    ]},
+    {"key": "followup", "name": "Follow-up", "agents": [
+      {"name": "Kavya", "role": "Follow-up coordinator", "gender": "female", "skills": ["no-show follow-up", "review requests"], "tools": ["whatsapp", "crm"]}
     ]},
     {"key": "billing", "name": "Billing", "agents": [
-      {"name": "Ritu", "role": "Billing agent", "skills": ["claims follow-up"], "tools": ["crm", "helpdesk"]}
+      {"name": "Ritu", "role": "Billing agent", "gender": "female", "skills": ["claims follow-up"], "tools": ["crm", "helpdesk"]}
     ]}
   ],
   "workflows": [
