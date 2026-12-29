@@ -9,8 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/ghar-leads.css?v=4"/>
 <link rel="stylesheet" href="/voice-ui.css?v=1"/>
+<style>html.pv-pack-boot body{visibility:hidden}</style>
 </head>
 <body>
+<script>
+/* FE-PROD-17: non-real-estate pack ko Ghar Leads ke roop me flash hone se bachao; ghar-leads.js render hone par mask hat jata hai. */
+(function(){try{var p=new URLSearchParams(location.search).get('pack');if(!p||p==='real_estate'||!/^[a-z0-9_-]{1,48}$/.test(p))return;var n=p.replace(/[_-]/g,' ').replace(/\b[a-z]/g,function(c){return c.toUpperCase();});var esc=function(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};document.documentElement.classList.add('pv-pack-boot');document.title=n+' \u00b7 Powered by AI Workforce';setTimeout(function(){document.documentElement.classList.remove('pv-pack-boot');},4000);document.addEventListener('DOMContentLoaded',function(){var w=document.querySelector('.gl-word b');if(w)w.textContent=n;var we=document.querySelector('.gl-word em');if(we)we.textContent='AI Team';var h1=document.querySelector('.pv-hero-copy h1');if(h1)h1.innerHTML='Apna office.<br/>Powered by <span>'+esc(n)+'</span>';var img=document.querySelector('.pv-floor img');if(img)img.alt=n+' office';var lg=document.querySelector('.pv-logo');if(lg)lg.setAttribute('aria-label',n+' home');});}catch(e){}})();
+</script>
 <div class="pv-page">
   <header class="pv-nav" id="pvTopNav">
     <a class="pv-logo gl-logo" href="#home" aria-label="Ghar Leads home">
@@ -221,7 +226,7 @@
 (function(){try{var p=new URLSearchParams(location.search).get('pack');if(!p||!/^[a-z0-9_-]{1,48}$/.test(p))return;var links=document.querySelectorAll('a[data-onboarding-link]');for(var i=0;i<links.length;i++){links[i].setAttribute('href','/onboarding.html?pack='+encodeURIComponent(p));}}catch(e){}})();
 </script>
 <script src="/agent-screen.js?v=1"></script>
-<script src="/ghar-leads.js?v=12"></script>
+<script src="/ghar-leads.js?v=13"></script>
 <script type="module" src="/ghar-leads-boot.js?v=7"></script>
 <script src="/it-company-mobile.js?v=1" defer></script>
 </body>
