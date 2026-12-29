@@ -8,7 +8,7 @@ services:
     environment:
       DEMO_MODE: "true"
       DEMO_TENANT_SLUG: "ghar-leads"
-      ENABLED_PACKS: "real_estate"
+      ENABLED_PACKS: "agriculture,beauty_wellness,car_dealer,clinic,coaching,construction,ecommerce,education,energy_utilities,events,finance_accounting,fmcg,healthcare,hospitality,insurance,it_services,legal,logistics,manufacturing,marketing_agency,media_entertainment,nonprofit,professional_services,real_estate,recruitment,retail,saas,search_visibility_agency,telecom,travel"
       DATABASE_URL: "sqlite:////data/app.db"
     volumes:
       - appdata:/data
