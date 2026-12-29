@@ -187,7 +187,11 @@ export default function OnboardingView() {
         const next: WizardState = { ...prev, industries: arr, industriesStatus: "ready", industriesError: "" };
         const wantPack = requestedPackRef.current;
         if (wantPack && !prev.industry && prev.step === 0) {
-          const found = arr.find((row) => String(row.slug).toLowerCase() === wantPack);
+          const found = arr.find((row) => {
+            const slug = String(row.slug).toLowerCase();
+            const packKey = row.pack_key ? String(row.pack_key).toLowerCase() : "";
+            return slug === wantPack || (packKey !== "" && packKey === wantPack);
+          });
           if (found) {
             next.industry = found;
             next.packPreset = found.slug;
