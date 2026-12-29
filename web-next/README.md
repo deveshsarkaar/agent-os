@@ -55,8 +55,8 @@ Verification: authored in a sandbox without npm registry access, so `npm ci`, `n
 
 ## FE-PROD-13 parity additions
 
-- `/industries`: live industry grid with search, counts, Other card and pack links into `/onboarding?pack=<slug>`.
+- `/industries`: live industry grid with search, counts, Other card and pack links into `/onboarding?pack=<pack>`. Cards use the backend `pack_key` when present (falling back to the industry slug); onboarding accepts a pack key or hyphenated slug and matches `pack_key`/`slug` from `/api/industries`.
 - `/onboarding`: five-step wizard (Industry → Business → Kaam → Team → Preview), pack preselection from `?pack=`, optional-step Skip defaults, live departments from `POST /api/onboarding/preview`, and the exact unavailable activation message: “Backend activation endpoint abhi nahi aaya — aapki details save nahi hui”.
 - Home employee rows now open an **Agent work screen** drawer using `GET /api/agents`, `GET /api/company/workforce?limit=200` and `GET /api/reports/digest` (10 s polling while visible), showing current task, done/failed/runs today, company-wide team counts, tools/skills, last activity and department activity.
 - Navigation: top bar and mobile tab bar include Industries and Onboarding.
-- Verification in this sandbox: TypeScript syntax check passed for all files; full `npm ci` / `npm run build` was not available offline — run them before merge.
+- Verification in this sandbox: TypeScript syntax check passed for all files; full `npm ci` / `npm run typecheck` / `npm run build` was not available offline — run them before merge.
