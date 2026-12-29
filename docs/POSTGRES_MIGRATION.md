@@ -21,11 +21,140 @@ the Postgres copy is verified, and rollback is just pointing
   creates the columns.
 - All queries are tenant-scoped through the session guard in `app/db.py`;
   that logic is backend-independent.
+- On Postgres, row-level security is the second layer (M-PROD-03): every
+  tenant table carries a `tenant_isolation` policy, applied idempotently by
+  `app/migrations/postgres_rls.py` / `init_db()`. See "Row-level security"
+  below. SQLite is unchanged and remains the default.
+
+## Required follow-up: the psycopg driver is not shipped yet
+
+`DATABASE_URL=postgres://...` is normalised to `postgresql+psycopg://...`,
+but `psycopg` is **not** in `requirements.txt` and the `Dockerfile` installs
+only that file, so the shipped image cannot open a Postgres connection
+today. Those two files were outside the M-PROD-03 fence; the follow-up is
+exactly one line in `requirements.txt` (then rebuild the image):
+
+```text
+psycopg[binary]>=3.2
+```
+
+Do not paper over this with a compose `command:` that pip-installs at boot.
+Until that line lands, use `deploy/postgres.compose.yml` to run the
+database and verify RLS with an owner connection; the app itself stays on
+SQLite.
+
+## Row-level security (Postgres only)
+
+Every table with a `tenant_id` (20 today: memberships, agents,
+agent_permissions, workflow_runs, task_runs, approvals, audit_events,
+event_outbox, usage_records, meetings, meeting_turns, decision_policies,
+decision_metrics, brain_documents, tenant_budgets, lead_touches,
+follow_up_tasks, leads, properties, site_visits — `RLS_TENANT_TABLES` in
+`app/db.py`, test-proven against the model metadata) gets:
+
+```sql
+ALTER TABLE "<table>" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "<table>" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "<table>";
+CREATE POLICY tenant_isolation ON "<table>"
+  USING (current_setting('app.system', true) = '1'
+         OR tenant_id = CASE
+              WHEN current_setting('app.tenant_id', true) ~ '^[0-9]+$'
+              THEN current_setting('app.tenant_id', true)::bigint END)
+  WITH CHECK ( ... same predicate ... );
+```
+
+`app/db.py` maintains the two settings transaction-locally
+(`set_config(..., true)`), so they never leak across pooled connections:
+
+| Session state | `app.tenant_id` | `app.system` | Database sees |
+| --- | --- | --- | --- |
+| Bound (`bind_tenant`, normal request) | the tenant id | `0` | only that tenant's rows, raw SQL included |
+| Guard on, nobody bound | empty | `0` | no tenant rows (deny) |
+| Never bound (system session) | empty | `1` | all rows |
+| Bare connection, no settings (psql, leaked DSN) | unset | unset | no tenant rows (deny, not an error) |
+
+System sessions are the pre-existing trust boundary, unchanged from the ORM
+guard: the worker claiming tasks across tenants, demo seeding,
+registration, public lead intake (tenant resolved by slug, explicit
+predicates), and identity resolution inside `resolve_tenant` before it
+binds. Request handling must still bind first; RLS now makes a forgotten
+predicate in a bound request harmless at the database layer too. Removing
+the system flag entirely needs every one of those paths to bind explicitly
+first — a later hardening ticket, not this one.
+
+More semantics that matter:
+
+- Missing/empty/garbage `app.tenant_id` denies. It never errors
+  (`current_setting(..., true)` + regex before the cast) and never widens.
+- A row with NULL `tenant_id` (columns are NOT NULL today) is denied in
+  tenant mode and visible only to system sessions, for repair.
+- `FORCE` subjects the table owner, but a **superuser or `BYPASSRLS` role
+  bypasses RLS completely**. The app must connect as a plain role (below);
+  the compose `POSTGRES_USER` is a superuser and is for migrations only.
+- Tenant switching inside one transaction works: the context is re-synced
+  from session state before ORM execution, so `resolve_tenant`'s
+  membership read runs as system and the following bind flips the same
+  transaction to the chosen tenant.
+- Caveat: binding inside a SAVEPOINT and rolling back to that savepoint
+  reverts the settings with it. Nothing in the codebase does this today.
+- Assumes the default `public` schema.
+
+### Roles
+
+Run once as the owner/superuser, then point the app at the app role:
+
+```sql
+CREATE ROLE agentos_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<from secret store>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO agentos_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO agentos_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO agentos_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO agentos_app;
+```
+
+### Apply / verify / rollback RLS
+
+```bash
+# As the table owner (creates any missing tables first, then policies):
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.postgres_rls
+# Check only; exit 1 if any tenant table is unprotected or missing:
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.postgres_rls --verify
+# Rollback: drop policies, disable RLS (data untouched):
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.postgres_rls --rollback
+```
+
+Boot behaviour: `init_db()` on Postgres applies the policies idempotently
+when connecting as owner/superuser. As the app role it cannot run DDL, so
+it verifies instead and **fails closed at boot** with the command above if
+any existing tenant table is unprotected. So the order is: apply as owner
+first, then start the app as `agentos_app`.
+
+### Smoke test (lead intake + one run)
+
+Against a throwaway database, after the driver follow-up lands:
+
+```bash
+POSTGRES_PASSWORD=... docker compose -f deploy/postgres.compose.yml up -d
+DATABASE_URL=postgresql://<owner>:...@127.0.0.1:5432/agentos \
+    python -m app.migrations.postgres_rls --verify   # all enabled/forced/policy
+DATABASE_URL=postgresql://agentos_app:...@127.0.0.1:5432/agentos \
+    TEST_POSTGRES_URL=$DATABASE_URL \
+    python -m pytest -q tests/test_rls_postgres.py   # live cross-tenant deny
+# Boot the app on the app role, then one lead intake:
+curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/json' \
+  -d '{"tenant":"<demo-tenant-slug>","name":"Smoke","phone":"9000000001","source":"smoke"}'
+# Expect: lead stored, one lead_response workflow run queued for that
+# tenant, and a bare psql SELECT on leads (no settings) returns 0 rows.
+```
 
 ## Steps
 
-1. **Install the driver** (only needed for Postgres, deliberately not a
-   hard dependency):
+1. **Install the driver** (see the required follow-up above; locally):
 
    ```bash
    pip install "psycopg[binary]"
@@ -35,11 +164,14 @@ the Postgres copy is verified, and rollback is just pointing
    `postgresql://user:password@host:5432/agentos`. Keep the password in the
    environment / secret store, never in the repo or chat.
 
-3. **Create the schema** by booting the app once against the empty
-   database, or directly:
+3. **Create the schema and RLS policies** as the table owner, then create
+   the `agentos_app` role (see "Row-level security" above):
 
    ```bash
-   DATABASE_URL=postgresql://... python -c "from app.db import init_db; init_db()"
+   DATABASE_URL=postgresql://<owner>:...@host/agentos \
+       python -m app.migrations.postgres_rls
+   DATABASE_URL=postgresql://<owner>:...@host/agentos \
+       python -m app.migrations.postgres_rls --verify
    ```
 
 4. **Copy the data.** Stop writes first (maintenance window), keep the
@@ -65,14 +197,18 @@ the Postgres copy is verified, and rollback is just pointing
    ```
 
 6. **Verify before switching traffic:** row counts per table match the
-   SQLite source, login works, the demo page loads, one lead intake and one
-   run complete, and the daily digest numbers match the old database.
+   SQLite source, `postgres_rls --verify` is clean, login works, the demo
+   page loads, one lead intake and one run complete (smoke above), a bare
+   connection with no settings sees zero tenant rows, and the daily digest
+   numbers match the old database.
 
-7. **Switch** by setting `DATABASE_URL` to the Postgres URL and restarting.
-   Keep the SQLite file read-only as the rollback copy until the new
-   database has run cleanly for an agreed period; only then archive it.
-   Rollback at any point before new writes land = restore the old
-   `DATABASE_URL` and restart.
+7. **Switch** by setting the app's `DATABASE_URL` to the `agentos_app`
+   Postgres URL (never the owner/superuser) and restarting. Keep the SQLite
+   file read-only as the rollback copy until the new database has run
+   cleanly for an agreed period; only then archive it. Rollback at any
+   point before new writes land = restore the old `DATABASE_URL` and
+   restart. To roll back RLS only, run `postgres_rls --rollback` as owner;
+   data is untouched either way.
 
 ## pgvector (optional)
 
