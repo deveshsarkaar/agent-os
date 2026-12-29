@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   if(typeof window==='undefined' || typeof document==='undefined') return;
-  var STAGES=[], SPEAKER=null, ANALYSER=null, AMBIENT=false, BUF=null, ENERGY=0, ZCR=0, FRAMES=0;
+  var STAGES=[], SPEAKER=null, ANALYSER=null, AMBIENT=false, AMBIENT_ID=null, BUF=null, ENERGY=0, ZCR=0, FRAMES=0;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function hash(s){ var h=2166136261; s=String(s||''); for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
   function pal(a,opts){
@@ -82,17 +82,18 @@
     if(!document.hidden){
       for(i=0;i<STAGES.length;i++){
         var st=STAGES[i]; if(st.frames%20===0) size(st);
-        st.speaking=!!((SPEAKER && st.id===SPEAKER) || AMBIENT);
+        var isAmb=AMBIENT || !!(AMBIENT_ID && st.id===AMBIENT_ID);
+        st.speaking=!!((SPEAKER && st.id===SPEAKER) || isAmb);
         var target=0;
         if(st.speaking){
-          if(AMBIENT) target=0.28+0.24*Math.abs(Math.sin(t*11+st.phase));
+          if(isAmb) target=0.28+0.24*Math.abs(Math.sin(t*11+st.phase));
           else if(ENERGY>0.025) target=Math.min(1, ENERGY*(0.8+0.35*Math.abs(Math.sin(t*19+st.phase))));
         }
         st.mouth += (target-st.mouth)*(target>st.mouth?0.55:0.32);
         if(st.mouth<0.015) st.mouth*=0.75;
         var lift=0;
         if(st.speaking){
-          var e=AMBIENT?0.45:ENERGY; var beat=Math.max(0,Math.sin(t*2.3+st.phase*0.8));
+          var e=isAmb?0.45:ENERGY; var beat=Math.max(0,Math.sin(t*2.3+st.phase*0.8));
           lift=(reduce?0.35:1)*Math.min(1,e*1.4)*(0.15+0.85*beat);
         }
         st.gestureLift += (lift-st.gestureLift)*0.12;
@@ -104,9 +105,10 @@
   }
   window.PVAvatarStage={
     mount:mount,
-    setSpeaker:function(id){ SPEAKER=id==null?null:String(id); },
+    setSpeaker:function(id){ SPEAKER=id==null?null:String(id); AMBIENT_ID=null; },
     setAnalyser:function(a){ ANALYSER=a||null; BUF=null; },
     setAmbientSpeaking:function(on){ AMBIENT=!!on; },
+    setBanterSpeaker:function(id){ AMBIENT_ID=id==null?null:String(id); },
     energy:function(){ return {rms:ENERGY,zcr:ZCR}; },
     state:function(id){ for(var i=0;i<STAGES.length;i++){ if(STAGES[i].id===String(id)){ return {mouthOpen:STAGES[i].mouth,gesture:STAGES[i].gesture,speaking:STAGES[i].speaking,frames:STAGES[i].frames,lift:STAGES[i].gestureLift}; } } return null; }
   };

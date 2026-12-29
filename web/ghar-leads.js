@@ -823,7 +823,7 @@
   function meetSetSpeak(agent){
     if(!MEET || !MEET.el) return;
     var id=agent?String(agent.id):''; MEET.speakingId=id;
-    if(agent && meetIdx(agent)<0 && MEET.agents.length){ MEET.agents[MEET.agents.length-1]=agent; meetFillTiles(); }
+    if(agent && meetIdx(agent)<0 && MEET.agents.length){ MEET.agents[MEET.agents.length-1]=agent; meetFillTiles(MEET.agents.slice()); }
     var tiles=MEET.el.querySelectorAll('.pvm-tile');
     for(var i=0;i<tiles.length;i++){ tiles[i].classList.toggle('speaking', tiles[i].getAttribute('data-agent')===id); tiles[i].classList.remove('interrupting'); }
     if(window.PVAvatarStage && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(id||null);
@@ -871,9 +871,16 @@
   }
   function meetBanterShow(turn){
     var a=meetBanterLocalAgent(turn, allEmployees()) || {id:turn.agent_id,name:turn.name,role:turn.role||'AI specialist',department:turn.department||''};
-    meetSetSpeak(a);
-    meetCaption(turn.name+' \u00b7 '+(turn.role||'AI specialist'), turn.text, meetIdx(a), {banter:true, interrupt:turn.interrupt, mood:turn.mood||'neutral'});
-    if(turn.interrupt && MEET.el){
+    var idx=meetIdx(a);
+    if(idx>=0){ meetSetSpeak(a); }
+    else if(MEET.el){
+      MEET.speakingId=''; var tiles0=MEET.el.querySelectorAll('.pvm-tile');
+      for(var k=0;k<tiles0.length;k++){ tiles0[k].classList.remove('speaking'); tiles0[k].classList.remove('interrupting'); }
+      if(window.PVAvatarStage && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(null);
+    }
+    if(window.PVAvatarStage && window.PVAvatarStage.setBanterSpeaker) window.PVAvatarStage.setBanterSpeaker(idx>=0?a.id:null);
+    meetCaption(turn.name+' \u00b7 '+(turn.role||'AI specialist'), turn.text, idx, {banter:true, interrupt:turn.interrupt, mood:turn.mood||'neutral'});
+    if(turn.interrupt && MEET.el && idx>=0){
       var tiles=MEET.el.querySelectorAll('.pvm-tile');
       for(var i=0;i<tiles.length;i++){ if(tiles[i].classList.contains('speaking')) tiles[i].classList.add('interrupting'); }
     }
