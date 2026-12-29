@@ -216,6 +216,8 @@ export interface Industry {
   slug: string;
   name: string;
   summary?: string;
+  /** Backend-provided pack key; null when the industry has no pack yet. Use this for ?pack= links. */
+  pack_key?: string | null;
 }
 
 export interface OnboardingRole {
