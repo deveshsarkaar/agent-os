@@ -1,10 +1,9 @@
-/* Onboarding wizard (FE-PROD-03 / FE-PROD-09).
-   Talks to two existing backend routes only:
+/* Onboarding wizard (FE-PROD-03 / FE-PROD-09 / FE-PROD-14).
+   Talks to three backend routes:
      GET  /api/industries            -> [{ slug, name, summary }]
      POST /api/onboarding/preview    -> { industry, departments:[{slug,name,headcount_hint,roles:[...]}], capabilities:[] }
-   Activation is deliberately isolated in activateOffice() at the bottom: the backend
-   activation endpoint (M-PROD-06) does not exist yet, so nothing is saved and the UI
-   says so plainly. */
+     POST /api/tenants/me/onboarding/activate -> saves the signed-in tenant's office
+   Activation is isolated in activateOffice(): Bearer token required, same-origin /api/*. */
 (function () {
   'use strict';
 
@@ -31,7 +30,7 @@
       sub: 'Ye wahi hai jo aapne chuna. Neeche is industry ke standard departments bhi hain, jo backend preview se aa rahe hain.'
     }
   ];
-  var ACTIVATION_UNAVAILABLE = 'Backend activation endpoint abhi nahi aaya \u2014 aapki details save nahi hui';
+  var ACTIVATION_GENERIC_ERROR = 'Activation request fail hui \u2014 aapki details save nahi hui. Dobara try karo.';
 
   /* FE-PROD-11: link se aaya ?pack=<slug> sirf tab apply hota hai jab wahi slug /api/industries list me ho. */
   function readRequestedPack() {
@@ -63,7 +62,8 @@
     tools: '',
     dept: null,
     activating: false,
-    notice: ''
+    notice: '',
+    activation: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -75,6 +75,80 @@
   }
 
   function normalizeSpace(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  function activationErrorData(data) {
+    var d = data && data.detail !== undefined ? data.detail : data;
+    var msgs = [], fields = [];
+    if (typeof d === 'string') msgs.push(d);
+    else if (Array.isArray(d)) {
+      d.forEach(function (item) {
+        if (typeof item === 'string') { msgs.push(item); return; }
+        if (!item || typeof item !== 'object') return;
+        var msg = String(item.msg || item.message || '').trim();
+        if (msg) msgs.push(msg);
+        if (Array.isArray(item.loc)) fields.push(item.loc.join('.'));
+      });
+    } else if (d && typeof d === 'object') {
+      if (typeof d.message === 'string') msgs.push(d.message);
+      if (typeof d.msg === 'string') msgs.push(d.msg);
+    }
+    return { text: msgs.join('; ').trim(), fields: fields.join(' ').toLowerCase() };
+  }
+
+  function activationErrorMessage(status, data) {
+    var e = activationErrorData(data), low = e.text.toLowerCase(), fields = e.fields;
+    if (status === 401) return 'Activate karne ke liye pehle login karo \u2014 aapki details save nahi hui.';
+    if (status === 403) {
+      if (low.indexOf('demo tenant') >= 0) return 'Demo tenant activate nahi ho sakta \u2014 apna real account banao. Aapki details save nahi hui.';
+      if (low.indexOf('another tenant') >= 0) return 'Ye activation aapke account ke liye nahi hai \u2014 aapki details save nahi hui.';
+      return 'Aapko ye office activate karne ki permission nahi hai \u2014 aapki details save nahi hui.';
+    }
+    if (status === 404) {
+      if (low.indexOf('unknown pack') >= 0) return 'Chuni hui industry backend me nahi mili \u2014 Peeche jaake doosri industry chuno aur dobara try karo. Aapki details save nahi hui.';
+      return 'Activation ke liye zaroori record nahi mila \u2014 aapki details save nahi hui. Dobara try karo.';
+    }
+    if (status === 422) {
+      if (fields.indexOf('whatsapp_number') >= 0 || low.indexOf('whatsapp') >= 0) return 'WhatsApp number sahi format me daalo (jaise +91 98765 43210) \u2014 aapki details save nahi hui.';
+      if (fields.indexOf('organization_name') >= 0 || low.indexOf('organization_name') >= 0) return 'Company/organisation ka naam zaroori hai \u2014 aapki details save nahi hui.';
+      if (fields.indexOf('team_size') >= 0 || fields.indexOf('broker_count') >= 0 || low.indexOf('team_size') >= 0 || low.indexOf('broker_count') >= 0) return 'Team size 1 se kam nahi ho sakta \u2014 aapki details save nahi hui.';
+      if (fields.indexOf('industry') >= 0 || fields.indexOf('pack_key') >= 0 || low.indexOf('pack') >= 0 || low.indexOf('industry') >= 0) return 'Chuni hui industry backend me nahi mili \u2014 Peeche jaake doosri industry chuno aur dobara try karo.';
+      return 'Kuch details backend validation me pass nahi hui' + (e.text ? ' (' + e.text + ')' : '') + ' \u2014 aapki details save nahi hui.';
+    }
+    return ACTIVATION_GENERIC_ERROR;
+  }
+
+  function readActivationToken() {
+    function clean(v) { v = String(v == null ? '' : v).trim(); return v ? v.replace(/^Bearer\s+/i, '') : ''; }
+    try {
+      if (window && typeof window.apiToken === 'function') {
+        var got = window.apiToken();
+        if (got && typeof got.then === 'function') return got.then(clean, function () { return ''; });
+        return Promise.resolve(clean(got));
+      }
+    } catch (e) {}
+    try {
+      var keys = ['api_token', 'token', 'access_token', 'auth_token'];
+      for (var i = 0; i < keys.length; i++) {
+        var v = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+        if (v) return Promise.resolve(clean(v));
+      }
+    } catch (e2) {}
+    return Promise.resolve('');
+  }
+
+  function activationSummaryHtml(res) {
+    var d = res || {}, t = d.tenant || {};
+    var tenantName = normalizeSpace(t.name || d.name) || normalizeSpace(state.company) || 'Aapka office';
+    var packName = (d.pack && (d.pack.name || d.pack.key)) || d.pack_key || '';
+    var depts = typeof d.departments_seeded === 'number' ? d.departments_seeded : (Array.isArray(d.departments) ? d.departments.length : 0);
+    var agents = typeof d.agents_seeded === 'number' ? d.agents_seeded : 0;
+    var total = typeof d.agents_total === 'number' ? d.agents_total : agents;
+    var title = d.status === 'already_active' ? 'Office pehle se active hai' : 'Office activate ho gaya!';
+    var body = d.status === 'already_active'
+      ? esc(tenantName) + (packName ? ' \u00b7 ' + esc(packName) : '') + ' pehle se active hai. Koi naya agent duplicate nahi hua; total ' + esc(total) + ' agents hain.'
+      : esc(tenantName) + (packName ? ' \u00b7 ' + esc(packName) : '') + ' activate ho gaya \u2014 ' + esc(depts) + ' departments aur ' + esc(agents) + ' agents ready. Total ' + esc(total) + ' agents.';
+    return '<div class="alert ok" id="obNotice" role="status" tabindex="-1"><span class="ic" aria-hidden="true">\u2713</span><div><b>' + esc(title) + '</b><br/>' + body + '</div></div>';
+  }
 
   function initials(name) {
     var parts = String(name || '').split(/\s+/).filter(Boolean);
@@ -349,7 +423,9 @@
     var name = currentIndustryName() || 'Industry';
     var summary = industrySummary();
     var html = '';
-    if (state.notice) {
+    if (state.activation) {
+      html += activationSummaryHtml(state.activation);
+    } else if (state.notice) {
       html += '<div class="alert" id="obNotice" role="alert" tabindex="-1"><span class="ic" aria-hidden="true">!</span><div>' + esc(state.notice) + '</div></div>';
     }
     html += '<div class="pv-ind"><span class="ini" aria-hidden="true">' + esc(initials(name)) + '</span><div><h2>' + esc(name) + '</h2><p>' + esc(summary) + '</p></div></div>';
@@ -393,8 +469,10 @@
         + '<button type="button" class="btn skip" data-action="skip">Skip</button>'
         + '<button type="button" class="btn primary" data-action="next">Aage badho &rarr;</button>';
     } else {
+      var actDone = !!state.activation;
+      var actLabel = state.activating ? 'Activate ho raha hai...' : (actDone ? (state.activation.status === 'already_active' ? 'Already active' : 'Activated \u2713') : 'Activate karo');
       html = '<button type="button" class="btn ghost" data-action="back" ' + (state.activating ? 'disabled' : '') + '>&larr; Peeche</button>'
-        + '<button type="button" class="btn primary" data-action="activate" ' + (state.activating ? 'disabled' : '') + '>' + (state.activating ? 'Activate ho raha hai...' : 'Activate karo') + '</button>';
+        + '<button type="button" class="btn primary" data-action="activate" ' + ((state.activating || actDone) ? 'disabled' : '') + '>' + actLabel + '</button>';
     }
     nav.innerHTML = html;
   }
@@ -422,6 +500,7 @@
     if (state.activating) return;
     if (n > state.step && !canContinue(state.step)) return;
     state.notice = '';
+    state.activation = null;
     state.step = n;
     if (n > state.maxStep) state.maxStep = n;
     renderAll();
@@ -573,41 +652,65 @@
     };
   }
 
-  /* The ONLY place that would call an activation API.
-     M-PROD-06 (Day 2) will add the real backend route; until then there is nothing to POST to,
-     so we resolve { ok:false, code:'not_available' } and never claim the details were saved. */
-  function activateOffice(payload) { // eslint-disable-line no-unused-vars
-    return Promise.resolve({ ok: false, code: 'not_available' });
+  /* The ONLY place that calls the activation API. Bearer token is required by the backend;
+     without one the server returns 401 and the UI says so instead of claiming a save. */
+  function activateOffice(payload) {
+    return readActivationToken().then(function (token) {
+      var headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      return fetch('/api/tenants/me/onboarding/activate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify(payload || {})
+      });
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (res.ok && data && (data.status === 'activated' || data.status === 'already_active')) {
+          return { ok: true, status: data.status, data: data };
+        }
+        if (res.ok) {
+          return { ok: false, status: res.status, code: 'bad_response', message: 'Activation response samajh nahi aaya \u2014 details save hui ya nahi confirm nahi. Dobara try karo.' };
+        }
+        return { ok: false, status: res.status, code: 'http_' + res.status, message: activationErrorMessage(res.status, data) };
+      });
+    });
   }
 
   function handleActivate() {
-    if (state.activating) return;
+    if (state.activating || state.activation) return;
     state.activating = true;
     state.notice = '';
-    renderNav();
+    state.activation = null;
+    renderAll({ focus: false, noScroll: true });
     var payload = buildActivationPayload();
     Promise.resolve().then(function () { return activateOffice(payload); })
       .then(function (res) {
         state.activating = false;
         if (res && res.ok) {
           state.notice = '';
-          renderAll({ focus: false, noScroll: true });
-          return;
+          state.activation = res.data || {};
+        } else {
+          state.activation = null;
+          state.notice = (res && res.message) ? res.message : ACTIVATION_GENERIC_ERROR;
         }
-        state.notice = (res && res.message) ? res.message : ACTIVATION_UNAVAILABLE;
-        if (state.step === 4) {
-          renderAll({ focus: false, noScroll: true });
-          var n = $('obNotice');
-          if (n) {
-            try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
-            if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          }
+        renderAll({ focus: false, noScroll: true });
+        var n = $('obNotice');
+        if (n) {
+          try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
+          if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
       })
       .catch(function () {
         state.activating = false;
-        state.notice = 'Activation request fail hui \u2014 aapki details save nahi hui. Dobara try karo.';
-        if (state.step === 4) renderAll({ focus: false, noScroll: true });
+        state.activation = null;
+        state.notice = ACTIVATION_GENERIC_ERROR;
+        renderAll({ focus: false, noScroll: true });
+        var n = $('obNotice');
+        if (n) {
+          try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
+          if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
       });
   }
 

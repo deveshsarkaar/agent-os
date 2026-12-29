@@ -105,6 +105,9 @@ header.ob-head{display:flex;align-items:center;justify-content:space-between;gap
 
 .alert{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:14px;margin:0 0 14px;font-size:13.5px;line-height:1.5;border:1px solid rgba(255,138,31,.5);background:rgba(255,138,31,.12);color:#ffe4c9;outline:0}
 .alert .ic{width:22px;height:22px;border-radius:50%;background:var(--org);color:#1a0c00;display:grid;place-items:center;font-size:13px;font-weight:800;flex:0 0 auto;margin-top:1px}
+.alert.ok{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.12);color:#d9fbe9}
+.alert.ok .ic{background:var(--ok);color:#052e16}
+.alert b{display:inline-block;margin-bottom:2px}
 
 .pv-ind{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:18px;background:linear-gradient(150deg,rgba(255,138,31,.16),rgba(14,30,58,.9) 55%);border:1px solid rgba(255,138,31,.35);margin-bottom:4px}
 .pv-ind .ini{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:Sora,Inter,sans-serif;font-weight:700;font-size:17px;color:#ffd9b0;background:rgba(255,138,31,.18);border:1px solid rgba(255,138,31,.35);flex:0 0 auto}
@@ -170,10 +173,10 @@ header.ob-head{display:flex;align-items:center;justify-content:space-between;gap
     <div class="ob-top" id="obTop"></div>
     <main id="obMain" class="ob-main" tabindex="-1"></main>
     <div id="obNav" class="ob-nav" aria-label="Step actions"></div>
-    <footer class="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation backend abhi nahi hai, isliye koi detail save nahi hoti.</footer>
+    <footer class="ob-foot">Industry list live <b>/api/industries</b> se aati hai. Departments preview <b>/api/onboarding/preview</b> se aate hain. Activation live hai — details aapke account me save hote hain, isliye login zaroori hai.</footer>
   </div>
 </div>
 <noscript><div class="noscript">Onboarding wizard chalane ke liye browser me JavaScript on karo.</div></noscript>
-<script src="/onboarding.js?v=1" defer></script>
+<script src="/onboarding.js?v=2" defer></script>
 </body>
 </html>

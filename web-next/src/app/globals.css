@@ -263,6 +263,9 @@ table.leads td.msg { color: var(--muted); max-width: 360px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .ob-alert { display: flex; gap: 10px; align-items: flex-start; padding: 13px 14px; border-radius: 14px; margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; border: 1px solid rgba(255, 138, 31, .5); background: rgba(255, 138, 31, .12); color: #ffe4c9; outline: 0; }
 .ob-alert-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #1a0c00; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: 0 0 auto; margin-top: 1px; }
+.ob-alert.ok { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .12); color: #d9fbe9; }
+.ob-alert.ok .ob-alert-ic { background: var(--good); color: #052e16; }
+.ob-alert b { display: inline-block; margin-bottom: 2px; }
 .ob-pv-ind { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 18px; background: linear-gradient(150deg, rgba(255, 138, 31, .16), rgba(14, 30, 58, .9) 55%); border: 1px solid rgba(255, 138, 31, .35); margin-bottom: 4px; }
 .ob-pv-ind .ind-ini { width: 46px; height: 46px; border-radius: 13px; font-size: 17px; }
 .ob-pv-ind h2 { margin: 1px 0 4px; font-size: 19px; line-height: 1.2; color: #fff; }
