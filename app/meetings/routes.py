@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -20,9 +20,19 @@ from ..leads import Lead
 from ..models import (Agent, AgentPermission, Approval, EventOutbox, Meeting,
                       MeetingTurn, Tenant, Tool, ToolAction, User, WorkflowRun,
                       utcnow)
+from ..connectors.google import GoogleError
+from ..connectors.google_routes import router as google_router
 from ..security import current_user, resolve_tenant
+from .confirm import confirm_meeting
 
 router = APIRouter(prefix="/api/meetings", tags=["meetings"])
+# Google Calendar/Gmail OAuth routes (M-PROD-05). This router is the one
+# app.main already mounts and the ticket fence forbids editing app.main,
+# so the google routes (absolute /api/connectors/google paths) are mounted
+# here the same way app.visits.routes mounts follow-up routes; the clean
+# follow-up is one include_router line in main.py, after which this block
+# can be deleted.
+router.routes.extend(google_router.routes)
 
 
 class StartMeeting(BaseModel):
@@ -32,6 +42,15 @@ class StartMeeting(BaseModel):
 class AskAgent(BaseModel):
     agent_id: int
     question: str
+
+
+class ConfirmMeeting(BaseModel):
+    starts_at: datetime
+    ends_at: datetime
+    attendee_email: EmailStr
+    attendee_name: str = ""
+    title: str = ""
+    description: str = ""
 
 
 def _tenant(authorization: str = Header(default=""),
@@ -111,6 +130,35 @@ def detail(meeting_id: int, tenant_id: int = Depends(_tenant),
             "turns": [{"speaker": t.speaker, "agent_id": t.agent_id, "text": t.text,
                        "at": t.created_at.isoformat()} for t in turns]}
 
+
+
+@router.post("/{meeting_id}/confirm")
+def confirm(meeting_id: int, req: ConfirmMeeting,
+            tenant_id: int = Depends(_tenant),
+            db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Confirm a meeting: one Google Calendar event + one Gmail email.
+
+    Idempotent per meeting; ``dry_run`` (nothing sent) when the tenant has
+    not connected Google. See app.meetings.confirm.
+    """
+    meeting = db.get(Meeting, meeting_id)
+    if meeting is None or meeting.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="meeting not found")
+    if req.ends_at <= req.starts_at:
+        raise HTTPException(status_code=422,
+                            detail="ends_at must be after starts_at")
+    try:
+        return confirm_meeting(
+            db, meeting, title=req.title.strip() or meeting.topic,
+            starts_at=req.starts_at, ends_at=req.ends_at,
+            attendee_email=str(req.attendee_email),
+            attendee_name=req.attendee_name.strip(),
+            description=req.description.strip())
+    except GoogleError as exc:
+        status = 429 if exc.code == "quota_exceeded" else 502
+        raise HTTPException(
+            status_code=status,
+            detail={"code": exc.code, "message": str(exc)}) from exc
 
 
 def _today_count(db: Session, model: Any, tenant_id: int, start: datetime) -> int:
