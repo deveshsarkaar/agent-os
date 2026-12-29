@@ -46,6 +46,15 @@ header.ind-head{display:flex;align-items:center;justify-content:space-between;ga
 .state b{color:var(--wht)}
 .state.err{border-color:rgba(255,90,90,.4);color:#ffc2c2}
 .state button{margin-top:10px;background:var(--org);color:#1a0c00;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer}
+.ind-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.ind-head{flex-wrap:wrap;row-gap:12px}
+.cta{display:inline-block;font-size:13px;font-weight:700;color:#1a0c00;background:linear-gradient(90deg,var(--org),#ff6a00);padding:10px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 22px rgba(255,120,30,.28)}
+.cta:hover{filter:brightness(1.06)}
+.hero .note{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--org2);font-weight:600;max-width:620px}
+.cta-card{margin:34px 0 0;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 20px;border-radius:20px;background:linear-gradient(135deg,#10254a,#0a1730);border:1px solid rgba(255,138,31,.35);box-shadow:0 18px 44px rgba(0,0,0,.28)}
+.cta-card h2{margin:0 0 6px;font-family:Sora,Inter,sans-serif;font-weight:700;font-size:19px;line-height:1.2;color:#fff}
+.cta-card p{margin:0;color:var(--mut);font-size:13px;line-height:1.5;max-width:520px}
+.cta-card .cta{padding:12px 18px;font-size:13.5px}
 footer{margin-top:34px;color:#6f84a6;font-size:11.5px;line-height:1.5}
 .hidden{display:none!important}
 </style>
@@ -57,12 +66,16 @@ footer{margin-top:34px;color:#6f84a6;font-size:11.5px;line-height:1.5}
       <span class="dot">AI</span>
       <span>AI Workforce<small>Industry offices</small></span>
     </a>
-    <a class="back" href="/">Ghar Leads &rarr;</a>
+    <div class="ind-actions">
+      <a class="back" href="/">Ghar Leads &rarr;</a>
+      <a class="cta" href="/onboarding.html">Apna office banao &rarr;</a>
+    </div>
   </header>
   <section class="hero">
     <span class="kick">Har industry ka apna AI office</span>
     <h1>Apni industry <span>chuno</span></h1>
     <p>Ek industry select karo aur uska office kholo - wahi departments, wahi agents aur wahi live team jo us kaam ke liye bani hai.</p>
+    <p class="note">Kisi bhi card se us industry ka live office khulta hai. Apna office banana ho to &ldquo;Apna office banao&rdquo; par jao &mdash; industry pehle se chuni hui hogi aur sirf business ka naam dena hai.</p>
   </section>
   <label class="search" for="indSearch">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -71,6 +84,13 @@ footer{margin-top:34px;color:#6f84a6;font-size:11.5px;line-height:1.5}
   <div class="meta"><span id="indCount">Loading industries...</span><span id="indHint"></span></div>
   <div id="indState" class="state">Industry list load ho rahi hai...</div>
   <div id="indGrid" class="grid" aria-live="polite"></div>
+  <section class="cta-card" aria-label="Apna office banao">
+    <div>
+      <h2>Apni industry mil gayi?</h2>
+      <p>Ab apne business ka naam do aur apna AI office taiyar karo &mdash; industry pehle se selected rahegi, aur baaki steps optional hain.</p>
+    </div>
+    <a class="cta" href="/onboarding.html">Apna office banao &rarr;</a>
+  </section>
   <footer>Cards seedha live <b>/api/industries</b> se aate hain. Koi number yahan invent nahi kiya gaya.</footer>
 </div>
 <script>
