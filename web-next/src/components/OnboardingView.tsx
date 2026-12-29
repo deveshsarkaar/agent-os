@@ -767,7 +767,7 @@ export default function OnboardingView() {
         </div>
         <div className="ob-field">
           <label className="ob-label" htmlFor="fBrand"><span>Brand name</span><span className="ob-opt">Optional</span></label>
-          <input className="ob-input" id="fBrand" name="brand" type="text" maxLength={120} autoComplete="off" placeholder="Khaali chhodo to company ka naam hi brand banega" value={state.brand} onChange={(event) => setState((prev) => ({ ...prev, brand: event.target.value }))} />
+          <input className="ob-input" id="fBrand" name="brand" type="text" maxLength={120} autoComplete="off" placeholder="Jaise: Sharma Group" value={state.brand} onChange={(event) => setState((prev) => ({ ...prev, brand: event.target.value }))} />
           <div className="ob-hint">Default: <b>aapka company name</b>.</div>
         </div>
         <div className="ob-field">
