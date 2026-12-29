@@ -26,22 +26,71 @@ the Postgres copy is verified, and rollback is just pointing
   `app/migrations/postgres_rls.py` / `init_db()`. See "Row-level security"
   below. SQLite is unchanged and remains the default.
 
-## Required follow-up: the psycopg driver is not shipped yet
+## The psycopg driver ships in the image (M-PROD-04)
 
 `DATABASE_URL=postgres://...` is normalised to `postgresql+psycopg://...`,
-but `psycopg` is **not** in `requirements.txt` and the `Dockerfile` installs
-only that file, so the shipped image cannot open a Postgres connection
-today. Those two files were outside the M-PROD-03 fence; the follow-up is
-exactly one line in `requirements.txt` (then rebuild the image):
+and `requirements.txt` now carries the driver:
 
 ```text
-psycopg[binary]>=3.2
+psycopg[binary]>=3.2,<4
 ```
 
-Do not paper over this with a compose `command:` that pip-installs at boot.
-Until that line lands, use `deploy/postgres.compose.yml` to run the
-database and verify RLS with an owner connection; the app itself stays on
-SQLite.
+The `[binary]` extra bundles libpq in a manylinux wheel, so the
+`python:3.12-slim` (Debian/glibc) base needs no apt packages. The
+`Dockerfile` copies `requirements.txt` and installs it before copying app
+code (dependency layer stays cached across app-only changes) and runs
+`python -c "import psycopg"` at build time, so a wheel/base mismatch fails
+the build instead of the first Postgres boot. Rebuild the image to pick
+the driver up; do not paper over a stale image with a compose `command:`
+that pip-installs at boot.
+
+## Deploy-time migration runner (M-PROD-04)
+
+Run this **before** starting the app against Postgres, as the table owner
+(or a superuser) — the least-privilege app role cannot run DDL, by design.
+It is safe to re-run on every deploy:
+
+```bash
+# Create any missing tables, apply RLS idempotently, verify coverage:
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.runner
+# Check only (no changes); exit 1 if any tenant table is missing/unprotected:
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.runner --status
+# Print the planned DDL without changing anything:
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.runner --dry-run
+# RLS only, when the schema is managed elsewhere:
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.runner --no-create-tables
+# Rollback: drop policies, disable RLS (data untouched):
+DATABASE_URL=postgresql://<owner>:...@host/agentos \
+    python -m app.migrations.runner --rollback
+```
+
+`python -m app.migrations` is the same entry point. Exit codes: `0` =
+done (SQLite `DATABASE_URL` is a no-op in every mode), `1` = incomplete
+schema, unprotected table, missing driver, or database error, `2` = bad
+flags. Logs name tables and counts only — never the DSN or password;
+error text is redacted before printing.
+
+Partial failure: table creation commits on its own; the RLS DDL then runs
+as **one transaction** that rolls back whole, so a failed run can leave
+tables created but policies not yet applied — never a half-policied
+subset. Fix the cause (usually: not running as the owner) and re-run;
+every statement converges (`create_all` skips existing tables, policies
+are dropped-if-exists and recreated). Until policies are in place the app
+fails closed at boot as the app role (see "Boot behaviour" below), so no
+traffic is served without the database layer.
+
+The runner is **not** wired into container start yet: the Dockerfile CMD
+is unchanged, and auto-running it as an entrypoint/init step (owner
+credentials kept separate from the app role's) is a follow-up ticket.
+Until then it is this explicit deploy step. The lower-level
+`python -m app.migrations.postgres_rls [--verify|--rollback]` CLI from
+M-PROD-03 still works; the runner is the one to gate deploys on because
+it also creates missing tables, verifies afterwards, and sets the exit
+code accordingly.
 
 ## Row-level security (Postgres only)
 
@@ -116,32 +165,37 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 ### Apply / verify / rollback RLS
 
+Use the deploy runner above (`python -m app.migrations.runner`,
+`--status`, `--dry-run`, `--rollback`) as the table owner. The
+M-PROD-03 module CLI remains available for the same operations without
+the runner's create-tables/verify/exit-code wrapping:
+
 ```bash
-# As the table owner (creates any missing tables first, then policies):
 DATABASE_URL=postgresql://<owner>:...@host/agentos \
-    python -m app.migrations.postgres_rls
-# Check only; exit 1 if any tenant table is unprotected or missing:
+    python -m app.migrations.postgres_rls            # apply
 DATABASE_URL=postgresql://<owner>:...@host/agentos \
-    python -m app.migrations.postgres_rls --verify
-# Rollback: drop policies, disable RLS (data untouched):
+    python -m app.migrations.postgres_rls --verify   # check only
 DATABASE_URL=postgresql://<owner>:...@host/agentos \
-    python -m app.migrations.postgres_rls --rollback
+    python -m app.migrations.postgres_rls --rollback # drop policies
 ```
 
 Boot behaviour: `init_db()` on Postgres applies the policies idempotently
 when connecting as owner/superuser. As the app role it cannot run DDL, so
-it verifies instead and **fails closed at boot** with the command above if
-any existing tenant table is unprotected. So the order is: apply as owner
+it verifies instead and **fails closed at boot** if any existing tenant
+table is unprotected. So the order is: run the migration runner as owner
 first, then start the app as `agentos_app`.
 
 ### Smoke test (lead intake + one run)
 
-Against a throwaway database, after the driver follow-up lands:
+Against a throwaway database, with an image rebuilt after M-PROD-04 (or
+`pip install "psycopg[binary]>=3.2,<4"` locally):
 
 ```bash
 POSTGRES_PASSWORD=... docker compose -f deploy/postgres.compose.yml up -d
 DATABASE_URL=postgresql://<owner>:...@127.0.0.1:5432/agentos \
-    python -m app.migrations.postgres_rls --verify   # all enabled/forced/policy
+    python -m app.migrations.runner                  # create tables + RLS
+DATABASE_URL=postgresql://<owner>:...@127.0.0.1:5432/agentos \
+    python -m app.migrations.runner --status         # all enabled/forced/policy
 DATABASE_URL=postgresql://agentos_app:...@127.0.0.1:5432/agentos \
     TEST_POSTGRES_URL=$DATABASE_URL \
     python -m pytest -q tests/test_rls_postgres.py   # live cross-tenant deny
@@ -154,10 +208,11 @@ curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/js
 
 ## Steps
 
-1. **Install the driver** (see the required follow-up above; locally):
+1. **Use an image with the driver** (M-PROD-04: `psycopg[binary]>=3.2,<4`
+   is in `requirements.txt`; rebuild the image). Locally outside Docker:
 
    ```bash
-   pip install "psycopg[binary]"
+   pip install "psycopg[binary]>=3.2,<4"
    ```
 
 2. **Create the database** and note its URL, e.g.
@@ -169,9 +224,9 @@ curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/js
 
    ```bash
    DATABASE_URL=postgresql://<owner>:...@host/agentos \
-       python -m app.migrations.postgres_rls
+       python -m app.migrations.runner
    DATABASE_URL=postgresql://<owner>:...@host/agentos \
-       python -m app.migrations.postgres_rls --verify
+       python -m app.migrations.runner --status
    ```
 
 4. **Copy the data.** Stop writes first (maintenance window), keep the
@@ -197,7 +252,7 @@ curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/js
    ```
 
 6. **Verify before switching traffic:** row counts per table match the
-   SQLite source, `postgres_rls --verify` is clean, login works, the demo
+   SQLite source, `python -m app.migrations.runner --status` is clean, login works, the demo
    page loads, one lead intake and one run complete (smoke above), a bare
    connection with no settings sees zero tenant rows, and the daily digest
    numbers match the old database.
@@ -207,7 +262,7 @@ curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/js
    file read-only as the rollback copy until the new database has run
    cleanly for an agreed period; only then archive it. Rollback at any
    point before new writes land = restore the old `DATABASE_URL` and
-   restart. To roll back RLS only, run `postgres_rls --rollback` as owner;
+   restart. To roll back RLS only, run `python -m app.migrations.runner --rollback` as owner;
    data is untouched either way.
 
 ## pgvector (optional)
