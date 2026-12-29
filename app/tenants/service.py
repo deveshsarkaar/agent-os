@@ -1,15 +1,18 @@
 """Tenant onboarding: slug, tenant row, pack departments/agents seed."""
 from __future__ import annotations
 
+import json
 import re
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Agent, Membership, Tenant, User
-from ..packs import PackError, list_packs, load_pack
+from ..company.structure import extra_departments
+from ..config import settings
+from ..models import Agent, AuditEvent, Membership, Tenant, User
+from ..packs import PackError, default_pack, list_packs, load_pack
 from ..voice.profiles import resolve_voice_profile
 
 
@@ -100,6 +103,147 @@ def tenant_me(db: Session, tenant_id: int) -> Dict[str, Any]:
                              "role": a.role, "skills": a.skills, "status": a.status},
                             **dict(zip(("gender", "voice"), resolve_voice_profile(a.name, a.gender, a.voice))))
                        for a in agents]}
+
+
+# Industry slugs (taxonomy, hyphenated) that do not hyphen-normalise onto a
+# pack key; mirrors app.demo.industries.SLUG_ALIASES.
+_INDUSTRY_ALIASES = {"automotive_dealership": "car_dealer"}
+
+
+def _normalize_pack_slug(raw: Optional[str]) -> Optional[str]:
+    text = (raw or "").strip().lower().replace("-", "_")
+    if not text:
+        return None
+    return _INDUSTRY_ALIASES.get(text, text)
+
+
+def _resolve_activation_pack(pack_key: Optional[str],
+                             industry: Optional[str],
+                             tenant: Tenant) -> Dict[str, Any]:
+    """Chosen pack for activation. Only organization_name is compulsory, so
+    the pack is optional and defaults sensibly, in this order:
+
+    1. explicit ``pack_key`` (wins over industry), 2. ``industry`` slug,
+    3. the tenant's existing pack (register stores the hyphenated industry
+    slug there), 4. ``default_pack()`` (real_estate unless DEFAULT_PACK
+    says otherwise). The wizard's ``other`` industry has no pack of its
+    own, so it falls through to 3/4 with the custom name recorded.
+    An explicitly named pack/industry that is unknown or not enabled for
+    onboarding is 404, like create/switch. Hyphenated slugs
+    (``real-estate``) are accepted everywhere.
+    """
+    chosen = _normalize_pack_slug(pack_key)
+    if chosen is not None:
+        return _load_pack_or_404(chosen)
+    slug = _normalize_pack_slug(industry)
+    if slug is not None and slug != "other":
+        return _load_pack_or_404(slug)
+    existing = _normalize_pack_slug(tenant.pack_key)
+    if existing is not None and existing in list_packs():
+        return _load_pack_or_404(existing)
+    return _load_pack_or_404(_normalize_pack_slug(default_pack()) or "")
+
+
+def _is_demo_tenant(tenant: Tenant) -> bool:
+    slug = settings.demo_tenant_slug
+    return tenant.slug == slug or tenant.slug.startswith(slug + "-")
+
+
+def activate_onboarding(db: Session, tenant_id: int,
+                        payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Activate the caller's own tenant onboarding for the chosen pack.
+
+    Tenant scope comes from the authenticated membership resolution in the
+    route, never from the payload: a payload tenant_id naming another
+    tenant is denied (403). Seeding reuses seed_pack_agents, so
+    re-activation adds no duplicates and never deletes another pack's
+    rows. Activation state persists in existing fields only:
+    Tenant.pack_key + Tenant.name, the seeded Agent rows, and an
+    AuditEvent carrying the wizard answers that have no column of their
+    own (brand/category/activities/tools/team size; the WhatsApp number
+    itself is not stored, only whether one was given). The shared demo
+    tenant cannot be activated (403) -- writes never fake-activate demo.
+    """
+    tenant = db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="tenant not found")
+    wanted = payload.get("tenant_id")
+    if wanted is not None and int(wanted) != tenant.id:
+        raise HTTPException(status_code=403,
+                            detail="cannot activate another tenant")
+    if _is_demo_tenant(tenant):
+        raise HTTPException(
+            status_code=403,
+            detail="demo tenant cannot be activated; register a real tenant")
+    pack = _resolve_activation_pack(payload.get("pack_key"),
+                                    payload.get("industry"), tenant)
+    organization_name = (payload.get("organization_name") or "").strip()
+    if not organization_name:
+        raise HTTPException(status_code=422,
+                            detail="organization_name is required")
+    was_active = tenant.pack_key == pack["key"]
+    # Pack departments plus activation-only extras (real estate also gets
+    # Social Media, Ads and SEO/AEO/GEO/VEO; see app.company.structure).
+    seed_departments = list(pack["departments"]) + [
+        dept for dept in extra_departments(pack["key"])
+        if dept["key"] not in {d["key"] for d in pack["departments"]}]
+    added = seed_pack_agents(
+        db, tenant, dict(pack, departments=seed_departments))
+    tenant.pack_key = pack["key"]
+    tenant.name = organization_name
+    onboarding = {
+        "organization_name": organization_name,
+        "brand_name": payload.get("brand_name") or None,
+        "category": payload.get("category") or None,
+        "custom_industry_name": payload.get("custom_industry_name") or None,
+        "activities": list(payload.get("activities") or []),
+        "tools": list(payload.get("tools") or []),
+        "team_size": payload.get("team_size"),
+        "broker_count": payload.get("broker_count"),
+        "whatsapp_number_present": bool(payload.get("whatsapp_number")),
+    }
+    db.add(AuditEvent(
+        tenant_id=tenant.id, actor="onboarding",
+        action="onboarding.reactivated" if was_active else "onboarding.activated",
+        target=pack["key"],
+        meta=json.dumps({"pack_key": pack["key"],
+                         "industry": payload.get("industry") or None,
+                         "agents_added": added, **onboarding},
+                        ensure_ascii=False)))
+    db.commit()
+
+    # Counts/names read back from DB rows, never from the pack config alone:
+    # only roster agents actually present for this tenant are counted.
+    rows = list(db.scalars(select(Agent).where(Agent.tenant_id == tenant.id)))
+    present = {(a.department, a.name) for a in rows}
+    departments = []
+    agents_seeded = 0
+    for dept in seed_departments:
+        names = [spec["name"] for spec in dept["agents"]
+                 if (dept["key"], spec["name"]) in present]
+        agents_seeded += len(names)
+        departments.append({"key": dept["key"], "name": dept["name"],
+                            "agents": len(names), "agent_names": names})
+    agents_total = int(db.scalar(
+        select(func.count()).select_from(Agent)
+        .where(Agent.tenant_id == tenant.id)) or 0)
+    return {
+        "ok": True,
+        "status": "already_active" if was_active else "activated",
+        "tenant": {"tenant_id": tenant.id, "slug": tenant.slug,
+                   "name": tenant.name, "pack_key": tenant.pack_key},
+        "tenant_id": tenant.id, "slug": tenant.slug, "name": tenant.name,
+        "pack_key": tenant.pack_key,
+        "pack": {"key": pack["key"], "name": pack["name"],
+                 "version": pack["version"]},
+        "industry": payload.get("industry") or None,
+        "departments": departments,
+        "departments_seeded": len(departments),
+        "agents_added": added,
+        "agents_seeded": agents_seeded,
+        "agents_total": agents_total,
+        "onboarding": onboarding,
+    }
 
 
 def switch_pack(db: Session, tenant_id: int, pack_key: str) -> Dict[str, Any]:
