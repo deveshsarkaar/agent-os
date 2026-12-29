@@ -504,7 +504,7 @@ function initPhotoHero(opts) {
   /* replace the legacy hint copy with accurate photoreal wording */
   try {
     var hint = heroEl.querySelector(".pv-live-hint");
-    if (hint) hint.innerHTML = "<i></i> Live office · Click a teammate";
+    if (hint) hint.innerHTML = "<i></i> Live office &middot; Click a teammate";
   } catch (e) {}
 
   raf = requestAnimationFrame(frame);
