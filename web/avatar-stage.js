@@ -1,5 +1,5 @@
 /* Avatar Stage - original procedural Canvas2D character busts for the Ghar Leads meeting.
-   No external models or third-party mascot assets. Lip sync reads a Web Audio AnalyserNode. */
+   No external models or raster character assets. Lip sync reads a Web Audio AnalyserNode. */
 (function(){
   'use strict';
   if(typeof window==='undefined' || typeof document==='undefined') return;

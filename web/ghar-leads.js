@@ -758,7 +758,7 @@
   /* ---------- FE-PROD-07: meeting call screen ---------- */
   var MEET={el:null,stream:null,camOn:true,captions:true,timer:null,t0:0,speakingId:null,agents:[],facing:'user',camToken:0,banter:{turns:[],i:0,source:'',roster:0,on:false,paused:false,tok:0,timer:null,cur:null}};
   var MEET_COLORS=['#3b82f6','#22c55e','#f97316','#eab308'];
-  /* old plush mascot payload removed: meeting uses original procedural avatars */
+  /* Audited: team surfaces use original procedural Canvas2D busts or neutral initials; no raster character assets. */
   function meetAgentPool(){
     var all=allEmployees(), out=[], used={};
     all.forEach(function(a){ if(out.length<1 && /senior|head/i.test(String(a.role||''))){ out.push(a); used[String(a.id)]=1; } });

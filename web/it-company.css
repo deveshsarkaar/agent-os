@@ -87,16 +87,7 @@ a{color:inherit;text-decoration:none}
 .pv-team-item em{font-style:normal;font-size:16px;color:#ffad66}
 
 .pv-hero-people{position:absolute;inset:0;z-index:2;pointer-events:none}
-.pv-person-chip{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:7px;padding:7px 10px 7px 7px;border-radius:11px;border:1px solid rgba(100,160,255,.34);background:rgba(6,19,46,.8);color:#fff;backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.28);text-align:left;transition:.2s;max-width:170px}
-.pv-person-chip:hover{border-color:#ff9a3d;transform:translateY(-2px)}
-.pv-person-chip .ava{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;flex-shrink:0;color:#fff}
-.pv-person-chip div{display:flex;flex-direction:column;min-width:0}
-.pv-person-chip b{font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pv-person-chip small{font-size:8px;color:#9cb3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.pv-person-chip .dot{width:7px;height:7px;border-radius:50%;background:#51d88a;box-shadow:0 0 0 3px rgba(81,216,138,.15);flex-shrink:0}
-.pv-person-chip.working .dot{background:#ff922f;box-shadow:0 0 0 3px rgba(255,146,47,.2);animation:pvPulse 1.3s infinite}
 @keyframes pvPulse{50%{box-shadow:0 0 0 7px rgba(255,146,47,0)}}
-.pv-person-chip.p1{left:36%;top:283px}.pv-person-chip.p2{left:47%;top:260px}.pv-person-chip.p3{left:58%;top:276px}.pv-person-chip.p4{left:68%;top:245px}.pv-person-chip.p5{left:76%;top:308px}
 @media(max-width:1150px){.pv-hero-people{display:none}}
 
 .pv-services-dock{position:absolute;left:34px;right:34px;bottom:18px;z-index:8;display:flex;align-items:stretch;gap:2px;padding:11px 14px;border-radius:20px;border:1px solid rgba(95,150,255,.32);background:linear-gradient(180deg,rgba(8,22,52,.9),rgba(5,15,37,.92));backdrop-filter:blur(16px);box-shadow:0 20px 45px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);overflow-x:auto;scrollbar-width:none}
@@ -404,7 +395,6 @@ a{color:inherit;text-decoration:none}
 @media(max-width:1150px){.pv-hero-people{display:block}}
 .pv-seat-tag{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;min-width:clamp(55px,4.25vw,96px);max-width:clamp(62px,4.95vw,104px);padding:clamp(3px,.3vw,6px) clamp(4px,.4vw,8px);border-radius:4px;border:1px solid rgba(120,165,255,.2);background:rgba(7,20,43,.7);color:#edf3ff;font-size:clamp(6.5px,.69vw,13px);line-height:1.18;font-weight:500;letter-spacing:.05px;backdrop-filter:blur(7px);box-shadow:0 4px 12px rgba(0,0,0,.22);white-space:normal}
 .pv-seat-tag.s1{left:46.7%;top:40.8%}.pv-seat-tag.s2{left:54.3%;top:40.2%}.pv-seat-tag.s3{left:61.8%;top:41.4%}.pv-seat-tag.s4{left:69.5%;top:37%}.pv-seat-tag.s5{left:78.2%;top:40.6%}
-.pv-person-chip{display:none!important}
 
 .pv-services-dock{left:50%;right:auto;bottom:clamp(12px,2.5vw,40px);transform:translateX(-50%);width:84.5vw;max-width:none;height:clamp(56px,6.05vw,120px);padding:0 clamp(8px,.85vw,19px);gap:0;border-radius:clamp(12px,1.55vw,32px);border:1px solid rgba(83,140,245,.32);background:linear-gradient(180deg,rgba(8,23,52,.88),rgba(4,14,35,.95));backdrop-filter:blur(18px);box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.05);align-items:center;overflow:hidden}
 .pv-dock-label{min-width:clamp(105px,10vw,195px);padding:0 clamp(9px,.9vw,19px) 0 clamp(2px,.2vw,5px);margin-right:clamp(5px,.45vw,9px);gap:1px;border-right:1px solid rgba(130,165,225,.2);flex-shrink:0}
