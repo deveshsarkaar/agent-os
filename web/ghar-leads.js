@@ -491,7 +491,7 @@
   }
   function pvvStop(){ PVV.listening=false; try{ if(PVV.rec){ PVV.rec.onend=null; PVV.rec.stop(); } }catch(e){} var m=$('pvVoiceMic'); if(m){ m.classList.remove('listening'); m.setAttribute('aria-pressed','false'); } }
   function pvvClose(){
-    PVV.finalText=''; PVV.interim=''; PVV.seq++; pvvStop(); PVV.activeAgentId=null; PVV.historyByAgent={}; pvvPaintActive();
+    PVV.finalText=''; PVV.interim=''; PVV.seq++; pvvStop(); pvvPcmStop(); PVV.activeAgentId=null; PVV.historyByAgent={}; pvvPaintActive();
     var p=$('pvVoicePanel'), b=$('pvVoiceBackdrop'); if(p) p.classList.add('hidden'); if(b) b.classList.add('hidden');
     document.body.classList.remove('pvv-open');
     if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} }
@@ -545,7 +545,7 @@
       var src=ctx.createBufferSource(); src.buffer=buf; src.connect(PVV.analyser);
       var gen=PVV.audioGen||0; var now=ctx.currentTime;
       if(!PVV.pcmNext||PVV.pcmNext<now+0.04) PVV.pcmNext=now+0.07;
-      PVV.pcmCount=(PVV.pcmCount||0)+1; PVV.audioStarted=true;
+      PVV.pcmCount=(PVV.pcmCount||0)+1; PVV.audioStarted=true; PVV.speaking=true;
       if(!PVV.pcmNodes) PVV.pcmNodes=[]; PVV.pcmNodes.push(src);
       if(window.PVAvatarStage){ if(window.PVAvatarStage.setAnalyser) window.PVAvatarStage.setAnalyser(PVV.analyser); if(PVV.activeAgentId && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(PVV.activeAgentId); }
       src.onended=function(){ PVV.pcmCount=Math.max(0,(PVV.pcmCount||0)-1); var ix=PVV.pcmNodes.indexOf(src); if(ix>=0) PVV.pcmNodes.splice(ix,1); if(PVV.pcmCount===0 && PVV.streamDone && (PVV.audioGen||0)===gen){ PVV.pcmNext=0; pvvHfAfterSpeech(); } };
@@ -575,7 +575,7 @@
         if(ev.type==='text'){ if(ev.text){ liveTxt+=ev.text; applyText(liveTxt); meetAnswer(agent,liveTxt); } }
         else if(ev.type==='audio'){
           if(ev.format==='pcm16'||String(ev.audio_mime||ev.mime||'').indexOf('pcm')>=0){ if(pvvPcmChunk(ev.audio_base64)) sawAudio=true; }
-          else if(ev.audio_base64){ sawAudio=true; PVV.audioUrl='data:'+(ev.audio_mime||ev.mime||'audio/wav')+';base64,'+ev.audio_base64; rep.classList.remove('hidden'); if(!PVV.speaking) pvvPlay(PVV.audioUrl); }
+          else if(ev.audio_base64){ sawAudio=true; pvvPcmStop(); if(PVV.audioEl){ try{ PVV.audioEl.onended=null; PVV.audioEl.onerror=null; PVV.audioEl.pause(); }catch(e){} PVV.audioEl=null; } PVV.audioUrl='data:'+(ev.audio_mime||ev.mime||'audio/wav')+';base64,'+ev.audio_base64; rep.classList.remove('hidden'); pvvPlay(PVV.audioUrl); }
         } else if(ev.type==='interrupted'){ pvvPcmStop(); if(PVV.audioEl){ try{ PVV.audioEl.pause(); }catch(e){} } pvvStatus('Ruk gaya — bolo, sun rahi hoon'); }
         else if(ev.type==='error'){ streamErr=ev.message||'Live audio stream interrupted'; }
         else if(ev.type==='done'){ doneSeen=true; doneTxt=(ev.answer||'').trim() || doneTxt; }
