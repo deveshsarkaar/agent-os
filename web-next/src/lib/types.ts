@@ -341,3 +341,34 @@ export interface ReportsDigest {
   lead_to_visit_rate?: number | null;
   text?: string;
 }
+
+
+/** Auth payloads and responses (POST /api/auth/login, /api/auth/register, GET /api/me). */
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  name?: string;
+  company: string;
+  industry: string;
+}
+
+export interface LoginResponse {
+  token: string;
+}
+
+export interface RegisterResponse {
+  token: string;
+  tenant_id: number;
+}
+
+export interface AuthMe {
+  id: number;
+  email: string;
+  name: string;
+  tenant_id: number;
+}

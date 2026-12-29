@@ -1,6 +1,11 @@
 import type {
   ActivationPayload,
   AgentDetail,
+  AuthMe,
+  LoginPayload,
+  LoginResponse,
+  RegisterPayload,
+  RegisterResponse,
   ApprovalDecision,
   Bootstrap,
   OnboardingActivation,
@@ -32,29 +37,69 @@ export class ApiError extends Error {
 
 type TokenWindow = Window & { apiToken?: () => Promise<string | null> | string | null };
 
+const TOKEN_KEYS = ["api_token", "token", "access_token", "auth_token"] as const;
+
+function cleanToken(value: unknown): string | null {
+  const token = String(value == null ? "" : value).trim().replace(/^Bearer\s+/i, "");
+  return token || null;
+}
+
+/** Save the login token under the same key the legacy onboarding client reads. */
+export function saveAuthToken(token: string): boolean {
+  const value = cleanToken(token);
+  if (!value || typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem("api_token", value);
+    return true;
+  } catch {
+    /* fall through to sessionStorage */
+  }
+  try {
+    window.sessionStorage.setItem("api_token", value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Remove every token key either client reads, so logout really signs out locally. */
+export function clearAuthTokens(): void {
+  if (typeof window === "undefined") return;
+  for (const key of TOKEN_KEYS) {
+    try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+    try { window.sessionStorage.removeItem(key); } catch { /* ignore */ }
+  }
+}
+
 /**
  * Reports endpoints are authenticated (current_user). The legacy web app may
  * expose a global apiToken(); otherwise we look for a session token saved by
- * the login screen. When either is missing the request simply goes without
- * an Authorization header and the backend decides.
+ * the login screen or onboarding auth panel. When either is missing the request
+ * simply goes without an Authorization header and the backend decides.
  */
-async function readToken(): Promise<string | null> {
+export async function readAuthToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
   const w = window as TokenWindow;
   try {
     if (typeof w.apiToken === "function") {
-      const token = await w.apiToken();
+      const token = cleanToken(await w.apiToken());
       if (token) return token;
     }
   } catch {
     /* fall through to storage */
   }
   try {
-    return window.localStorage.getItem("api_token") || window.localStorage.getItem("token");
+    for (const key of TOKEN_KEYS) {
+      const token = cleanToken(window.localStorage.getItem(key) || window.sessionStorage.getItem(key));
+      if (token) return token;
+    }
   } catch {
-    return null;
+    /* storage unavailable */
   }
+  return null;
 }
+
+const readToken = readAuthToken;
 
 async function detailOf(res: Response): Promise<string> {
   try {
@@ -131,6 +176,58 @@ export async function activateOnboarding(payload: ActivationPayload): Promise<On
   return (await res.json()) as OnboardingActivation;
 }
 
+async function authPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(API_BASE + path, {
+    method: "POST",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new ApiError(res.status, await detailOf(res));
+  return (await res.json()) as T;
+}
+
+/** POST /api/auth/login {email, password} -> {token}. */
+export function login(payload: LoginPayload): Promise<LoginResponse> {
+  return authPost<LoginResponse>("/api/auth/login", payload);
+}
+
+/** POST /api/auth/register {email, password, name?, company, industry} -> {token, tenant_id}. */
+export function registerAccount(payload: RegisterPayload): Promise<RegisterResponse> {
+  return authPost<RegisterResponse>("/api/auth/register", payload);
+}
+
+/** POST /api/auth/logout (Bearer) -> {ok, revoked}. Revokes exactly this token. */
+export async function logout(): Promise<{ ok: boolean; revoked: boolean }> {
+  const token = await readAuthToken();
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(API_BASE + "/api/auth/logout", {
+    method: "POST",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers,
+  });
+  if (!res.ok) throw new ApiError(res.status, await detailOf(res));
+  return (await res.json()) as { ok: boolean; revoked: boolean };
+}
+
+/** GET /api/me (Bearer) -> current user; used to restore/confirm the session. */
+export async function authMe(): Promise<AuthMe> {
+  const token = await readAuthToken();
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(API_BASE + "/api/me", {
+    method: "GET",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers,
+  });
+  if (!res.ok) throw new ApiError(res.status, await detailOf(res));
+  return (await res.json()) as AuthMe;
+}
+
 export const api = {
   bootstrap: () => getJson<Bootstrap>("/api/bootstrap"),
   kpis: () => getJson<Kpis>("/api/kpis"),
@@ -151,6 +248,10 @@ export const api = {
   onboardingPreview: (industry: string, activities: string[] = []) =>
     postJson<OnboardingPreview>("/api/onboarding/preview", { industry, activities }),
   activateOnboarding: (payload: ActivationPayload) => activateOnboarding(payload),
+  login,
+  register: registerAccount,
+  logout,
+  me: authMe,
   agents: async (): Promise<AgentDetail[]> => {
     const data = await getJson<AgentDetail[] | { agents?: AgentDetail[] }>("/api/agents");
     return Array.isArray(data) ? data : data.agents ?? [];
