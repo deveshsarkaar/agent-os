@@ -1,7 +1,9 @@
 import type {
+  ActivationPayload,
   AgentDetail,
   ApprovalDecision,
   Bootstrap,
+  OnboardingActivation,
   Industry,
   OnboardingPreview,
   ReportsDigest,
@@ -109,6 +111,26 @@ export function postJson<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
+/**
+ * Activate the signed-in tenant's onboarding (POST /api/tenants/me/onboarding/activate).
+ * Always sends the Bearer token when one exists; never retries without it, so a
+ * missing/expired session surfaces as a clear 401 instead of silently failing.
+ */
+export async function activateOnboarding(payload: ActivationPayload): Promise<OnboardingActivation> {
+  const token = await readToken();
+  const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(API_BASE + "/api/tenants/me/onboarding/activate", {
+    method: "POST",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new ApiError(res.status, await detailOf(res));
+  return (await res.json()) as OnboardingActivation;
+}
+
 export const api = {
   bootstrap: () => getJson<Bootstrap>("/api/bootstrap"),
   kpis: () => getJson<Kpis>("/api/kpis"),
@@ -128,6 +150,7 @@ export const api = {
   },
   onboardingPreview: (industry: string, activities: string[] = []) =>
     postJson<OnboardingPreview>("/api/onboarding/preview", { industry, activities }),
+  activateOnboarding: (payload: ActivationPayload) => activateOnboarding(payload),
   agents: async (): Promise<AgentDetail[]> => {
     const data = await getJson<AgentDetail[] | { agents?: AgentDetail[] }>("/api/agents");
     return Array.isArray(data) ? data : data.agents ?? [];
