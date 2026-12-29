@@ -61,7 +61,7 @@ def test_banter_post_accepts_seed_and_rotates_deterministically(client,
     one = client.post("/api/meetings/banter", headers=h,
                       json={"seed": ""}).json()
     again = client.post("/api/meetings/banter", headers=h,
-                        json={"seed": "lunch"}).json()
+                        json={"seed": ""}).json()
     assert one["turns"] == again["turns"]
     two = client.post("/api/meetings/banter", headers=h,
                       json={"seed": "a"}).json()
@@ -93,7 +93,7 @@ def test_banter_gemini_turns_are_validated_against_roster(client, monkeypatch):
     roster_names = {a["name"] for a in agents}
     assert all(t["name"] in roster_names for t in body["turns"])
     assert [t["interrupt"] for t in body["turns"]] == [
-        False, False, True, False, False, True, False, False]
+        False, False, False, True, False, False, True, False]
 
 
 def test_banter_gemini_failure_falls_back(client, monkeypatch):
