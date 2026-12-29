@@ -32,7 +32,7 @@
       "name": "Leads",
       "agents": [
         {
-          "name": "Nia",
+          "name": "Neha",
           "role": "Lead responder",
           "skills": [
             "conversation",
@@ -46,7 +46,7 @@
           "gender": "female"
         },
         {
-          "name": "Kabir",
+          "name": "Amit",
           "role": "Qualifier",
           "skills": [
             "intent scoring",
@@ -59,7 +59,7 @@
           "gender": "male"
         },
         {
-          "name": "Amit",
+          "name": "Mohit",
           "role": "Senior Lead Responder",
           "gender": "male",
           "skills": [
@@ -74,7 +74,7 @@
           ]
         },
         {
-          "name": "Neha",
+          "name": "Priya",
           "role": "Lead Qualifier",
           "gender": "female",
           "skills": [
@@ -89,7 +89,7 @@
           ]
         },
         {
-          "name": "Tina",
+          "name": "Sana",
           "role": "Portal Lead Responder",
           "gender": "female",
           "skills": [
@@ -110,7 +110,7 @@
       "name": "Calling",
       "agents": [
         {
-          "name": "Sana",
+          "name": "Pooja",
           "role": "Calling agent",
           "skills": [
             "outbound calling"
@@ -123,7 +123,7 @@
           "gender": "female"
         },
         {
-          "name": "Ravi",
+          "name": "Ram",
           "role": "Calling agent",
           "skills": [
             "objection handling"
@@ -135,7 +135,7 @@
           "gender": "male"
         },
         {
-          "name": "Priya",
+          "name": "Riya",
           "role": "Calling Agent",
           "gender": "female",
           "skills": [
@@ -149,7 +149,7 @@
           ]
         },
         {
-          "name": "Kunal",
+          "name": "Ravi",
           "role": "Calling Agent",
           "gender": "male",
           "skills": [
@@ -163,7 +163,7 @@
           ]
         },
         {
-          "name": "Vikram",
+          "name": "Raj",
           "role": "Senior Calling Agent",
           "gender": "male",
           "skills": [
@@ -211,7 +211,7 @@
           ]
         },
         {
-          "name": "Sneha",
+          "name": "Kavya",
           "role": "Site Visit Coordinator",
           "gender": "female",
           "skills": [
@@ -225,7 +225,7 @@
           ]
         },
         {
-          "name": "Manish",
+          "name": "Rahul",
           "role": "Follow-up Agent",
           "gender": "male",
           "skills": [
@@ -239,7 +239,7 @@
           ]
         },
         {
-          "name": "Kavya",
+          "name": "Meera",
           "role": "Reminder Agent",
           "gender": "female",
           "skills": [
@@ -259,7 +259,7 @@
       "name": "CRM",
       "agents": [
         {
-          "name": "Dev",
+          "name": "Arjun",
           "role": "CRM steward",
           "skills": [
             "data hygiene"
@@ -284,7 +284,7 @@
           ]
         },
         {
-          "name": "Nikhil",
+          "name": "Nitin",
           "role": "CRM Integration Agent",
           "gender": "male",
           "skills": [
@@ -297,7 +297,7 @@
           ]
         },
         {
-          "name": "Pooja",
+          "name": "Nisha",
           "role": "Lead Data Specialist",
           "gender": "female",
           "skills": [
@@ -310,7 +310,7 @@
           ]
         },
         {
-          "name": "Sameer",
+          "name": "Suresh",
           "role": "CRM Reporting Agent",
           "gender": "male",
           "skills": [
@@ -329,7 +329,7 @@
       "name": "Outreach",
       "agents": [
         {
-          "name": "Meera",
+          "name": "Divya",
           "role": "Outreach agent",
           "skills": [
             "personalised messaging"
@@ -342,7 +342,7 @@
           "gender": "female"
         },
         {
-          "name": "Aarav",
+          "name": "Karan",
           "role": "Outreach Specialist",
           "gender": "male",
           "skills": [
@@ -356,7 +356,7 @@
           ]
         },
         {
-          "name": "Zoya",
+          "name": "Tina",
           "role": "Outreach Agent",
           "gender": "female",
           "skills": [
@@ -370,7 +370,7 @@
           ]
         },
         {
-          "name": "Harsh",
+          "name": "Manoj",
           "role": "Campaign Outreach Agent",
           "gender": "male",
           "skills": [
@@ -384,7 +384,7 @@
           ]
         },
         {
-          "name": "Divya",
+          "name": "Rekha",
           "role": "NRI Outreach Agent",
           "gender": "female",
           "skills": [
@@ -404,7 +404,7 @@
       "name": "Content",
       "agents": [
         {
-          "name": "Arjun",
+          "name": "Deepak",
           "role": "Writer",
           "skills": [
             "copywriting",
@@ -417,7 +417,7 @@
           "gender": "male"
         },
         {
-          "name": "Riya",
+          "name": "Shilpa",
           "role": "Content Creator",
           "gender": "female",
           "skills": [
@@ -430,7 +430,7 @@
           ]
         },
         {
-          "name": "Yash",
+          "name": "Sunil",
           "role": "Video Script Writer",
           "gender": "male",
           "skills": [
@@ -443,7 +443,7 @@
           ]
         },
         {
-          "name": "Ananya",
+          "name": "Ritu",
           "role": "Social Media Content Agent",
           "gender": "female",
           "skills": [
@@ -456,7 +456,7 @@
           ]
         },
         {
-          "name": "Karan",
+          "name": "Ajay",
           "role": "Content Designer",
           "gender": "male",
           "skills": [

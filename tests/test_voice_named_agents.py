@@ -89,9 +89,9 @@ def test_ambiguous_first_name_and_cross_tenant_never_leak(client, livekit_env):
         other = Tenant(name="Other Co", slug="voice02-other")
         db.add(other)
         db.flush()
-        rows = [Agent(tenant_id=tenant_id, name="Rahul Verma",
+        rows = [Agent(tenant_id=tenant_id, name="Vivek Verma",
                       department="leads", role="caller"),
-                Agent(tenant_id=tenant_id, name="Rahul Sharma",
+                Agent(tenant_id=tenant_id, name="Vivek Sharma",
                       department="leads", role="caller"),
                 Agent(tenant_id=other.id, name="Uniqueother",
                       department="leads", role="caller")]
@@ -99,11 +99,11 @@ def test_ambiguous_first_name_and_cross_tenant_never_leak(client, livekit_env):
         db.commit()
         created = [row.id for row in rows] + [("tenant", other.id)]
         # ambiguous first name -> 404, full name and id still work
-        resp = client.get("/api/voice/token", params={"agent": "rahul"})
+        resp = client.get("/api/voice/token", params={"agent": "vivek"})
         assert resp.status_code == 404
         assert "ambiguous" in resp.json()["detail"]
         assert client.get("/api/voice/token", params={
-            "agent": "rahul verma"}).status_code == 200
+            "agent": "vivek verma"}).status_code == 200
         # other tenant's agent is invisible by name and by id
         assert client.get("/api/voice/token", params={
             "agent": "Uniqueother"}).status_code == 404

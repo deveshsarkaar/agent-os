@@ -51,6 +51,18 @@ python -m app.voice.agent dev
   tenant only. Unknown or ambiguous (shared first name) -> 404, blank
   -> 422, missing LiveKit keys -> 503 (checked first, as before).
   Without `agent`, behaviour is unchanged: Nia answers.
+- Common names + pronunciation tolerance (M-PROD-14): the real_estate
+  roster uses common Indian names (Neha, Amit, Mohit, Priya, Sana,
+  Pooja, Ram, Riya, Ravi, Raj, Isha, Rohan, Kavya, Rahul, Meera,
+  Arjun, Anjali, Nitin, Nisha, Suresh, Divya, Karan, Tina, Manoj,
+  Rekha, Deepak, Shilpa, Sunil, Ritu, Ajay); already-seeded tenants
+  are renamed in place (ids preserved, no duplicates) on demo seed /
+  onboarding activation. After exact matching, slight STT
+  mishearings resolve only on a clear best match (Leha -> Neha,
+  Puja -> Pooja, Kabya -> Kavya); ambiguous/unknown still 404. A
+  fuzzy hit adds `agent.corrected_from` + `agent.confirmation`
+  ("Aapne Leha kaha, main Neha hoon") and the worker confirms the
+  correct name out loud in its greeting.
 - The response adds `agent {id, name, role, department, gender,
   voice}` (same profile as `GET /api/agents/{id}/voice-profile`), and
   the token carries `{agent_id, agent_name}` JSON in the LiveKit room
