@@ -48,7 +48,8 @@ def test_security_headers_on_success_and_error(client):
         assert resp.headers["x-content-type-options"] == "nosniff"
         assert resp.headers["x-frame-options"] == "SAMEORIGIN"
         assert "strict-origin" in resp.headers["referrer-policy"]
-        assert "camera=()" in resp.headers["permissions-policy"]
+        assert "camera=(self)" in resp.headers["permissions-policy"]
+        assert "microphone=(self)" in resp.headers["permissions-policy"]
         assert "frame-ancestors 'self'" in resp.headers["content-security-policy"]
         assert resp.headers["x-request-id"]
 
