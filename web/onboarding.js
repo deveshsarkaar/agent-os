@@ -1,9 +1,13 @@
-/* Onboarding wizard (FE-PROD-03 / FE-PROD-09 / FE-PROD-14).
-   Talks to three backend routes:
+/* Onboarding wizard (FE-PROD-03 / FE-PROD-09 / FE-PROD-14 / FE-PROD-16).
+   Talks to these backend routes:
      GET  /api/industries            -> [{ slug, name, summary }]
      POST /api/onboarding/preview    -> { industry, departments:[{slug,name,headcount_hint,roles:[...]}], capabilities:[] }
+     POST /api/auth/login            -> { token }
+     POST /api/auth/register         -> { token, tenant_id }
+     GET  /api/me                    -> { id, email, name, tenant_id }
+     POST /api/auth/logout           -> { ok, revoked }
      POST /api/tenants/me/onboarding/activate -> saves the signed-in tenant's office
-   Activation is isolated in activateOffice(): Bearer token required, same-origin /api/*. */
+   Activation and auth are same-origin /api/*; token is stored only in this origin's storage. */
 (function () {
   'use strict';
 
@@ -31,6 +35,7 @@
     }
   ];
   var ACTIVATION_GENERIC_ERROR = 'Activation request fail hui \u2014 aapki details save nahi hui. Dobara try karo.';
+  var AUTH_TOKEN_KEYS = ['api_token', 'token', 'access_token', 'auth_token'];
 
   /* FE-PROD-11: link se aaya ?pack=<slug> sirf tab apply hota hai jab wahi slug /api/industries list me ho. */
   function readRequestedPack() {
@@ -63,7 +68,18 @@
     dept: null,
     activating: false,
     notice: '',
-    activation: null
+    activation: null,
+    auth: {
+      visible: false,
+      mode: 'login',
+      email: '',
+      password: '',
+      name: '',
+      company: '',
+      busy: false,
+      error: '',
+      session: null
+    }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -134,6 +150,117 @@
       }
     } catch (e2) {}
     return Promise.resolve('');
+  }
+
+  function saveAuthToken(token) {
+    var clean = String(token == null ? '' : token).trim().replace(/^Bearer\s+/i, '');
+    if (!clean) return false;
+    try { localStorage.setItem('api_token', clean); return true; } catch (e) {}
+    try { sessionStorage.setItem('api_token', clean); return true; } catch (e2) {}
+    return false;
+  }
+
+  function clearAuthTokens() {
+    try {
+      for (var i = 0; i < AUTH_TOKEN_KEYS.length; i++) {
+        localStorage.removeItem(AUTH_TOKEN_KEYS[i]);
+        sessionStorage.removeItem(AUTH_TOKEN_KEYS[i]);
+      }
+    } catch (e) {}
+  }
+
+  function authErrorMessage(status, data, mode) {
+    var e = activationErrorData(data), low = e.text.toLowerCase();
+    if (mode === 'login') {
+      if (status === 401) return 'Email ya password galat.';
+      if (status === 422) return 'Email ya password sahi format me daalo.';
+      return 'Login nahi ho paya \u2014 internet check karke dobara try karo.';
+    }
+    if (status === 409) return 'Ye email pehle se registered hai \u2014 login karo.';
+    if (status === 400) {
+      if (low.indexOf('unknown industry') >= 0) return 'Chuni hui industry register ke liye valid nahi \u2014 Peeche jaake listed industry chuno.';
+      return 'Register request valid nahi hai \u2014 details check karo.';
+    }
+    if (status === 422) return 'Register details validation me pass nahi hui \u2014 email, password aur company check karo.';
+    return 'Account nahi ban paya \u2014 internet check karke dobara try karo.';
+  }
+
+  function authRequest(path, payload) {
+    return fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {})
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+
+  function restoreAuthSession() {
+    readActivationToken().then(function (token) {
+      if (!token) return null;
+      return fetch('/api/me', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + token }
+      }).then(function (res) {
+        if (!res.ok) { if (res.status === 401) clearAuthTokens(); return null; }
+        return res.json().catch(function () { return null; });
+      });
+    }).then(function (me) {
+      if (me && me.email) {
+        state.auth.session = { email: me.email, name: normalizeSpace(me.name), tenantId: (typeof me.tenant_id === 'number' ? me.tenant_id : null) };
+        if (state.step === 4) renderAll({ focus: false, noScroll: true });
+      }
+    }).catch(function () {});
+  }
+
+  function openAuthPanel(mode) {
+    var a = state.auth;
+    a.visible = true;
+    a.mode = mode === 'register' ? 'register' : 'login';
+    a.busy = false;
+    a.error = '';
+    if (!a.company) a.company = normalizeSpace(state.company);
+  }
+
+  function authSessionHtml() {
+    var s = state.auth.session;
+    if (!s || !s.email) return '';
+    return '<div class="auth-session" role="status"><span><span aria-hidden="true">\u2713</span> Logged in as <b>' + esc(s.email) + '</b></span><button type="button" data-action="auth-logout" ' + (state.auth.busy ? 'disabled' : '') + '>' + (state.auth.busy ? 'Logout...' : 'Logout') + '</button></div>';
+  }
+
+  function authPanelHtml() {
+    var a = state.auth;
+    var reg = a.mode === 'register';
+    var industry = state.industry && state.industry.slug && state.industry.slug !== '__other__' ? state.industry.slug : '';
+    var html = '<section class="auth-panel" aria-labelledby="obAuthH">';
+    html += '<h2 id="obAuthH">' + (reg ? 'Naya account banao' : 'Activate karne ke liye login karo') + '</h2>';
+    html += '<p class="auth-sub">' + (reg ? 'Register karte hi activation apne aap chalega.' : 'Login karte hi activation apne aap chalega.') + '</p>';
+    html += '<form id="obAuthForm" data-auth-form="' + (reg ? 'register' : 'login') + '" novalidate>';
+    html += '<div class="field"><label for="obAuthEmail"><span>Email</span><span class="req">Zaroori</span></label><input class="input" id="obAuthEmail" name="email" type="email" inputmode="email" autocomplete="username" maxlength="254" placeholder="aap@company.com" value="' + esc(a.email) + '" data-auth-field="email"/></div>';
+    html += '<div class="field"><label for="obAuthPassword"><span>Password</span><span class="req">Zaroori</span></label><input class="input" id="obAuthPassword" name="password" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" placeholder="' + (reg ? 'Naya password' : 'Aapka password') + '" value="' + esc(a.password) + '" data-auth-field="password"/></div>';
+    if (reg) {
+      html += '<div class="field"><label for="obAuthName"><span>Aapka naam</span><span class="opt">Optional</span></label><input class="input" id="obAuthName" name="name" type="text" autocomplete="name" maxlength="120" placeholder="Aapka naam" value="' + esc(a.name) + '" data-auth-field="name"/></div>';
+      html += '<div class="field"><label for="obAuthCompany"><span>Company / organisation name</span><span class="req">Zaroori</span></label><input class="input" id="obAuthCompany" name="company" type="text" autocomplete="organization" maxlength="120" placeholder="Company ka naam" value="' + esc(a.company) + '" data-auth-field="company"/></div>';
+      html += '<div class="field"><label for="obAuthIndustry"><span>Industry</span><span class="req">Zaroori</span></label><input class="input" id="obAuthIndustry" name="industry" type="text" readonly value="' + esc(industry || 'Other (listed nahi)') + '"/><div class="hint">' + (industry ? 'Account isi industry ke saath banega: <b>' + esc(industry) + '</b>.' : 'Custom Other industry se naya account nahi ban sakta \u2014 <b>Peeche</b> jaake list me se koi industry chuno.') + '</div></div>';
+    }
+    if (a.error) html += '<div class="auth-error" id="obAuthError" role="alert" tabindex="-1">' + esc(a.error) + '</div>';
+    html += '<button type="submit" class="btn primary auth-submit" id="obAuthSubmit" ' + (a.busy ? 'disabled' : '') + '>' + (a.busy ? (reg ? 'Account ban raha hai...' : 'Logging in...') : (reg ? 'Account banao aur Activate karo' : 'Login aur Activate karo')) + '</button>';
+    html += '</form>';
+    html += '<div class="auth-switch">' + (reg ? 'Pehle se account hai?' : 'Naya account chahiye?') + ' <button type="button" data-action="auth-mode" data-mode="' + (reg ? 'login' : 'register') + '" ' + (a.busy ? 'disabled' : '') + '>' + (reg ? 'Login karo' : 'Naya account banao') + '</button></div>';
+    html += '<p class="auth-note">Token sirf isi site (same-origin) ke liye browser me save hota hai; password save nahi hota. Bina login koi &quot;saved&quot; claim nahi.</p>';
+    html += '</section>';
+    return html;
+  }
+
+  function focusAuthError() {
+    var n = $('obAuthError');
+    if (!n) return;
+    try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
+    if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   function activationSummaryHtml(res) {
@@ -423,11 +550,13 @@
     var name = currentIndustryName() || 'Industry';
     var summary = industrySummary();
     var html = '';
+    if (state.auth.session) html += authSessionHtml();
     if (state.activation) {
       html += activationSummaryHtml(state.activation);
     } else if (state.notice) {
       html += '<div class="alert" id="obNotice" role="alert" tabindex="-1"><span class="ic" aria-hidden="true">!</span><div>' + esc(state.notice) + '</div></div>';
     }
+    if (state.auth.visible && !state.activation) html += authPanelHtml();
     html += '<div class="pv-ind"><span class="ini" aria-hidden="true">' + esc(initials(name)) + '</span><div><h2>' + esc(name) + '</h2><p>' + esc(summary) + '</p></div></div>';
     html += '<section class="sec" aria-labelledby="detH"><div class="sec-head"><h2 id="detH">Aapki details</h2><span>aapke jawab aur defaults</span></div>'
       + '<div class="panel tight"><dl class="summary">' + summaryRowsHtml() + '</dl></div></section>';
@@ -471,8 +600,8 @@
     } else {
       var actDone = !!state.activation;
       var actLabel = state.activating ? 'Activate ho raha hai...' : (actDone ? (state.activation.status === 'already_active' ? 'Already active' : 'Activated \u2713') : 'Activate karo');
-      html = '<button type="button" class="btn ghost" data-action="back" ' + (state.activating ? 'disabled' : '') + '>&larr; Peeche</button>'
-        + '<button type="button" class="btn primary" data-action="activate" ' + ((state.activating || actDone) ? 'disabled' : '') + '>' + actLabel + '</button>';
+      html = '<button type="button" class="btn ghost" data-action="back" ' + ((state.activating || state.auth.busy) ? 'disabled' : '') + '>&larr; Peeche</button>'
+        + '<button type="button" class="btn primary" data-action="activate" ' + ((state.activating || state.auth.busy || actDone) ? 'disabled' : '') + '>' + actLabel + '</button>';
     }
     nav.innerHTML = html;
   }
@@ -497,10 +626,12 @@
 
   function goTo(n) {
     if (n < 0 || n >= STEPS.length || n === state.step) return;
-    if (state.activating) return;
+    if (state.activating || state.auth.busy) return;
     if (n > state.step && !canContinue(state.step)) return;
     state.notice = '';
     state.activation = null;
+    state.auth.visible = false;
+    state.auth.error = '';
     state.step = n;
     if (n > state.maxStep) state.maxStep = n;
     renderAll();
@@ -690,9 +821,17 @@
         if (res && res.ok) {
           state.notice = '';
           state.activation = res.data || {};
+          state.auth.visible = false;
+          state.auth.busy = false;
+          state.auth.error = '';
         } else {
           state.activation = null;
           state.notice = (res && res.message) ? res.message : ACTIVATION_GENERIC_ERROR;
+          if (res && res.status === 401) {
+            clearAuthTokens();
+            state.auth.session = null;
+            openAuthPanel('login');
+          }
         }
         renderAll({ focus: false, noScroll: true });
         var n = $('obNotice');
@@ -714,6 +853,130 @@
       });
   }
 
+  function handleAuthMode(mode) {
+    if (state.auth.busy || state.activating) return;
+    state.auth.mode = mode === 'register' ? 'register' : 'login';
+    state.auth.error = '';
+    if (!state.auth.company) state.auth.company = normalizeSpace(state.company);
+    renderAll({ focus: false, noScroll: true });
+  }
+
+  function handleAuthSubmit() {
+    var a = state.auth;
+    if (a.busy || state.activating) return;
+    var mode = a.mode === 'register' ? 'register' : 'login';
+    var email = normalizeSpace(a.email);
+    var password = String(a.password || '');
+    var company = normalizeSpace(a.company || state.company);
+    var name = normalizeSpace(a.name);
+    var industry = state.industry && state.industry.slug && state.industry.slug !== '__other__' ? state.industry.slug : '';
+    var problem = '';
+    if (!email) problem = 'Email daalo.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problem = 'Email sahi format me daalo.';
+    else if (!password) problem = 'Password daalo.';
+    else if (mode === 'register' && (company.length < 2 || company.length > 120)) problem = 'Company ka naam 2 se 120 letters ke beech chahiye.';
+    else if (mode === 'register' && !industry) problem = 'Naya account banane ke liye Peeche jaake list me se koi industry chuno \u2014 custom Other se register nahi hota.';
+    if (problem) {
+      a.error = problem;
+      renderAll({ focus: false, noScroll: true });
+      focusAuthError();
+      return;
+    }
+    a.busy = true;
+    a.error = '';
+    state.notice = '';
+    state.activation = null;
+    renderAll({ focus: false, noScroll: true });
+    var path = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    var payload = mode === 'login' ? { email: email, password: password } : { email: email, password: password, name: name, company: company, industry: industry };
+    authRequest(path, payload).then(function (res) {
+      if (!res.ok) {
+        a.busy = false;
+        a.error = authErrorMessage(res.status, res.data, mode);
+        renderAll({ focus: false, noScroll: true });
+        focusAuthError();
+        return;
+      }
+      var token = res.data && typeof res.data.token === 'string' ? res.data.token.trim() : '';
+      if (!token) {
+        a.busy = false;
+        a.error = 'Auth response samajh nahi aaya \u2014 dobara try karo.';
+        renderAll({ focus: false, noScroll: true });
+        focusAuthError();
+        return;
+      }
+      if (!saveAuthToken(token)) {
+        a.busy = false;
+        a.error = 'Browser me session save nahi ho paya \u2014 storage allow karke dobara try karo.';
+        renderAll({ focus: false, noScroll: true });
+        focusAuthError();
+        return;
+      }
+      a.busy = false;
+      a.error = '';
+      a.visible = false;
+      a.password = '';
+      a.session = { email: email, name: name, tenantId: (typeof res.data.tenant_id === 'number' ? res.data.tenant_id : null) };
+      if (mode === 'register') { state.company = company; a.company = company; }
+      handleActivate();
+    }).catch(function () {
+      a.busy = false;
+      a.error = mode === 'login' ? 'Login request fail hui \u2014 internet check karke dobara try karo.' : 'Register request fail hui \u2014 internet check karke dobara try karo.';
+      renderAll({ focus: false, noScroll: true });
+      focusAuthError();
+    });
+  }
+
+  function handleAuthLogout() {
+    var a = state.auth;
+    if (a.busy || state.activating) return;
+    a.busy = true;
+    a.error = '';
+    renderAll({ focus: false, noScroll: true });
+    readActivationToken().then(function (token) {
+      if (!token) return { ok: true, status: 200, data: { ok: true, revoked: false } };
+      return fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + token }
+      }).then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      });
+    }).then(function (res) {
+      clearAuthTokens();
+      a.busy = false;
+      a.session = null;
+      a.visible = false;
+      a.password = '';
+      a.error = '';
+      state.activation = null;
+      state.notice = (res && (res.ok || res.status === 401)) ? 'Logout ho gaya \u2014 office activate karne ke liye dobara login karo.' : 'Local logout ho gaya, lekin server logout confirm nahi hua \u2014 dobara login karke try karo.';
+      renderAll({ focus: false, noScroll: true });
+      var n = $('obNotice');
+      if (n) {
+        try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
+        if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }).catch(function () {
+      clearAuthTokens();
+      a.busy = false;
+      a.session = null;
+      a.visible = false;
+      a.password = '';
+      a.error = '';
+      state.activation = null;
+      state.notice = 'Local logout ho gaya, lekin server logout confirm nahi hua \u2014 dobara login karke try karo.';
+      renderAll({ focus: false, noScroll: true });
+      var n = $('obNotice');
+      if (n) {
+        try { n.focus({ preventScroll: true }); } catch (e) { try { n.focus(); } catch (e2) {} }
+        if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    });
+  }
+
   // ---------------------------------------------------------------- events
 
   document.addEventListener('click', function (e) {
@@ -726,6 +989,8 @@
       if (action === 'back') { goTo(state.step - 1); return; }
       if (action === 'skip') { skipStep(state.step); return; }
       if (action === 'activate') { handleActivate(); return; }
+      if (action === 'auth-mode') { handleAuthMode(actionEl.getAttribute('data-mode')); return; }
+      if (action === 'auth-logout') { handleAuthLogout(); return; }
       if (action === 'retry-industries') { loadIndustries(); return; }
       if (action === 'retry-dept') { if (state.industry && state.industry.slug !== '__other__') loadDepartments(state.industry.slug); return; }
       return;
@@ -736,9 +1001,21 @@
     if (gotoEl) { goTo(parseInt(gotoEl.getAttribute('data-goto'), 10)); }
   });
 
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.getAttribute || f.getAttribute('data-auth-form') === null) return;
+    e.preventDefault();
+    handleAuthSubmit();
+  });
+
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (!el || !el.getAttribute) return;
+    var authField = el.getAttribute('data-auth-field');
+    if (authField) {
+      if (authField === 'email' || authField === 'password' || authField === 'name' || authField === 'company') state.auth[authField] = el.value;
+      return;
+    }
     var field = el.getAttribute('data-field');
     if (!field) return;
     if (field === 'query') { state.query = el.value; paintIndustries(); return; }
@@ -785,6 +1062,7 @@
   function init() {
     renderAll({ focus: false });
     loadIndustries();
+    restoreAuthSession();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
