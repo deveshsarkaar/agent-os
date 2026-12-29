@@ -1,7 +1,10 @@
 """Ask one agent by voice/text: Gemini answer plus Gemini TTS audio.
 
-POST /api/agents/{agent_id}/ask {text, language}
+POST /api/agents/{agent_id}/ask {text, language, history?}
   -> {answer, audio_base64, audio_mime}
+POST /api/agents/{agent_id}/ask/stream {text, language, history?}
+  -> NDJSON audio/text/done/error events (Gemini Live, M-PROD-15;
+     see app.agents.live_stream).  Same auth/tenant as /ask.
 
 The answer is grounded in the agent's real role, department, tools and
 today's tenant counts. The Gemini key comes only from the stored
@@ -19,9 +22,10 @@ import os
 import re
 import wave
 from datetime import datetime, timezone
-from typing import Any, Dict, Literal, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -33,6 +37,7 @@ from ..models import Agent, Approval, AuditEvent, Tenant, User, WorkflowRun
 from ..security import current_user, resolve_tenant
 from ..tooling import tools_for_agent
 from ..voice.profiles import VOICE_OPTIONS, public_profile, resolve_voice_profile
+from .live_stream import sanitize_history, stream_live_answer
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
@@ -78,6 +83,10 @@ def _gemini_post(api_key: str, models: Tuple[str, ...],
 class AskRequest(BaseModel):
     text: str
     language: str = ""
+    # Optional [{role: user|assistant, text}] turns (max 12 used).
+    # Typed loosely on purpose: malformed history is ignored by
+    # sanitize_history, never a 422, and never persisted.
+    history: Optional[Any] = None
 
 
 class VoiceUpdate(BaseModel):
@@ -147,9 +156,8 @@ def _fallback_answer(ctx: Dict[str, Any], text: str) -> str:
     return " ".join(parts)
 
 
-def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
-                  language: str) -> str:
-    """One short spoken answer from Gemini, grounded in ctx only."""
+def _instruction(ctx: Dict[str, Any], language: str) -> str:
+    """Shared grounded spoken-answer instruction (/ask and Live)."""
     wanted = (language or "").strip().lower()
     if wanted.startswith("en"):
         language_line = "Answer in simple spoken English."
@@ -159,17 +167,27 @@ def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
         language_line = ("Always answer in Hindi written in Devanagari script, "
                          "simple everyday Hindi. Keep names, numbers and tool "
                          "names as they are.")
-    prompt = (
+    return (
         "You are %s, a %s in the %s department, answering your boss out loud "
         "on a call. %s Keep it short: two or three spoken sentences, plain "
         "text only, no lists, no markdown, no emoji. Use ONLY the facts in "
         "the JSON context; never invent numbers. If today's counts are all "
         "zero, say clearly that there is no data today."
         % (ctx["agent"], ctx["role"], ctx["department"], language_line))
+
+
+def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
+                  language: str,
+                  history: Optional[List[Dict[str, str]]] = None) -> str:
+    """One short spoken answer from Gemini, grounded in ctx only."""
+    contents = [{"role": "model" if turn["role"] == "assistant" else "user",
+                 "parts": [{"text": turn["text"]}]}
+                for turn in (history or [])]
+    contents.append({"role": "user", "parts": [{"text": json.dumps(
+        {"question": text, "context": ctx}, ensure_ascii=False)}]})
     body = {
-        "systemInstruction": {"parts": [{"text": prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": json.dumps(
-            {"question": text, "context": ctx}, ensure_ascii=False)}]}],
+        "systemInstruction": {"parts": [{"text": _instruction(ctx, language)}]},
+        "contents": contents,
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 400},
     }
     data = _gemini_post(api_key, _model_chain(ANSWER_MODEL,
@@ -270,7 +288,8 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
     answer: Optional[str] = None
     if api_key:
         try:
-            answer = gemini_answer(api_key, ctx, text, req.language)
+            answer = gemini_answer(api_key, ctx, text, req.language,
+                                   sanitize_history(req.history))
         except Exception:
             answer = None
     if not answer:
@@ -285,6 +304,34 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
             audio_base64, audio_mime = None, None
     return {"answer": answer, "audio_base64": audio_base64,
             "audio_mime": audio_mime}
+
+
+@router.post("/{agent_id}/ask/stream")
+async def ask_stream(agent_id: int, req: AskRequest, request: Request,
+                     tenant_id: int = Depends(_tenant),
+                     db: Session = Depends(get_db)) -> StreamingResponse:
+    """Gemini Live NDJSON stream; same auth/tenant/404/422 as /ask.
+
+    Unavailable Live (no key/package/model) is a clean NDJSON error
+    event with a /ask fallback hint, never a 5xx crash.
+    """
+    agent = db.get(Agent, agent_id)
+    if agent is None or agent.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="agent not found")
+    text = (req.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="text is required")
+    ctx = _context(db, tenant_id, agent)
+    profile = _agent_profile(agent)
+    events = stream_live_answer(
+        agent_id=agent_id, api_key=(os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI")
+                 or "").strip() or None,
+        instruction=_instruction(ctx, req.language),
+        voice=profile["voice"], text=text, context=ctx,
+        history=sanitize_history(req.history), request=request)
+    return StreamingResponse(events, media_type="application/x-ndjson",
+                             headers={"X-Accel-Buffering": "no",
+                                      "Cache-Control": "no-cache"})
 
 
 @router.get("/{agent_id}/voice-profile")

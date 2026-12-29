@@ -39,7 +39,7 @@ def test_ask_returns_gemini_answer_and_tts_audio(client, monkeypatch):
     h, agent_id = _tenant_with_agent(client)
     seen = {}
 
-    def fake_answer(api_key, ctx, text, language):
+    def fake_answer(api_key, ctx, text, language, history=None):
         seen["ctx"] = ctx
         seen["text"] = text
         return "Main %s hoon, aaj ka data dekh raha hoon." % ctx["agent"]

@@ -442,3 +442,16 @@ Base `b8c3be71` (29 Dec 2026): `pytest -q` 790 passed, 1 skipped;
 (shared connector credentials, untested
 Google consent, scheduler not auto-started) are listed in
 `docs/RELEASE_NOTES.md` — read them before a production promise.
+
+
+## Gemini Live streaming (M-PROD-15)
+
+`POST /api/agents/{id}/ask/stream` streams NDJSON audio/text/done
+events from a Gemini Live session (`GEMINI_LIVE_MODEL`, default
+`gemini-live-1`; key from `GEMINI_API_KEY`, server-side only, never
+logged or sent to the client). Requires `google-genai>=3.0.0`.
+Missing key/package/model or a Live failure returns one NDJSON
+`error` event with a `/ask` fallback hint, never a 5xx. Optional
+`history` (max 12 turns) is accepted by both `/ask` and
+`/ask/stream`, sanitized, and never persisted. Real time-to-first-
+audio has not been measured live yet.
