@@ -272,3 +272,173 @@ Caveats:
 - If verification in step 4 fails, put the old value back in `.env` and
   repeat step 3 — the old key is still valid because you have not revoked
   it yet.
+
+## Services
+
+- **App** (`api` in the pilot stack, `app` in the root stack): FastAPI +
+  dashboard + in-process task worker thread. Loopback only
+  (`127.0.0.1:8090` pilot, `127.0.0.1:8080` root) behind the host
+  reverse proxy.
+- **Database**: SQLite file on the `appdata` volume (pilot) or
+  PostgreSQL 16 (`db` service, `pgdata` volume; `deploy/postgres.compose.yml`
+  stands the database up on its own).
+- **Scheduler**: not a service and not started by the app — see
+  "Automation scheduler" below.
+- **Voice worker** (optional, separate deploy): LiveKit agent process;
+  the API boots and serves without it.
+
+## Environment variables
+
+Names only; values live in the server `.env`, never in git or chat.
+Per-tenant overrides use the `<NAME>_TENANT_<tenant_id>` suffix where a
+connector supports them (Google refresh token, outreach credentials,
+owner-report settings).
+
+Required in production:
+
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | SQLAlchemy URL; SQLite file (pilot) or PostgreSQL |
+| `JWT_SECRET` | Auth token signing; must be set outside local dev |
+| `ENVIRONMENT` | Environment name reported by health endpoints |
+
+Core / demo (optional, sensible defaults):
+
+| Name | Purpose |
+| --- | --- |
+| `DEMO_MODE`, `DEMO_TENANT_SLUG` | Explicit demo tenant on/off and its slug |
+| `ENABLED_PACKS` | Comma-separated industry pack keys to enable |
+| `DEFAULT_PACK` | Pack used when none is selected |
+| `TOKEN_TTL_SECONDS` | Auth token lifetime |
+| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_TOKEN_PER_WINDOW`, `RATE_LIMIT_TENANT_PER_WINDOW`, `RATE_LIMIT_WINDOW_SECONDS` | Per-token/per-tenant API rate limits (in-memory) |
+| `SECURITY_CSP`, `SECURITY_HSTS` | Security-header overrides |
+
+Providers and connectors (only for features you enable; missing
+credentials mean honest `not_connected`/`dry_run`, never fake success):
+
+| Name | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Model provider |
+| `OPENAI_API_KEY` | Optional alternate provider |
+| `JEV_API_KEY`, `JEV_API_URL`, `JEV_MODEL` | Optional decision provider; rules fallback without it |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` | Google Calendar/Gmail OAuth app (aliases `GMAIL_CLIENT_ID`/`GMAIL_CLIENT_SECRET`) |
+| `GOOGLE_OAUTH_STATE_SECRET`, `GOOGLE_CALENDAR_ID` | OAuth state signing; target calendar (default `primary`) |
+| `GOOGLE_REFRESH_TOKEN_TENANT_<id>` | Per-tenant Google refresh token; no shared fallback |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TENANT_SLUG` | WhatsApp Cloud API + webhook tenant |
+| `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | Wabridge WhatsApp sending |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot API outreach |
+| `OUTREACH_CHANNEL` (+ `_TENANT_<id>`) | Default outreach channel per tenant |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email sending |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit voice transport |
+| `VOICE_API_BASE`, `VOICE_BROKER_NAME` | Voice agent wiring |
+| `OWNER_REPORT_RECIPIENT`, `OWNER_REPORT_CHANNEL`, `OWNER_REPORT_TZ` (+ `_TENANT_<id>`) | Daily owner report target; default 20:00 Asia/Kolkata |
+
+Other connector keys (CRM, telephony, search, ads) follow the same
+pattern; check the connector you are enabling under `app/connectors/`
+for its exact names before deploying it.
+
+## Health endpoints (verify after every deploy)
+
+```bash
+curl -sS "$BASE/healthz"     # liveness, no DB: expect 200
+curl -sS "$BASE/readyz"      # readiness, DB check: 200 ready / 503 not
+curl -sS "$BASE/api/health"  # version + environment
+curl -sS "$BASE/api/ready"
+curl -sS "$BASE/api/kpis"
+```
+
+`/healthz` green but `/readyz` red means the process is up and the
+database is not reachable — fix the database before restarting the app.
+
+## Database migrations (explicit step)
+
+The migration runner is **not** run at container start. After deploying
+a build that changes schema or RLS, run it once, deliberately:
+
+```bash
+$COMPOSE exec api python -m app.migrations.runner --status   # check only
+$COMPOSE exec api python -m app.migrations.runner --dry-run  # planned DDL
+$COMPOSE exec api python -m app.migrations.runner            # apply
+```
+
+For PostgreSQL, apply as the owner role; the app itself must connect
+as a `NOSUPERUSER NOBYPASSRLS` role or row-level security is bypassed.
+On SQLite the runner is a no-op success. `--rollback` drops the RLS
+policies and disables RLS — only as a deliberate, reviewed action.
+See `docs/POSTGRES_MIGRATION.md`.
+
+## Automation scheduler
+
+Follow-ups, missed-call rescue, no-show reminders, the daily owner
+report and CRM duplicate checks run from one tick entrypoint. It does
+not start itself; schedule it. One tick processes everything due:
+
+```bash
+$COMPOSE exec api python -m app.scheduler                 # all tenants
+$COMPOSE exec api python -m app.scheduler --tenant-id 1   # one tenant
+```
+
+Cron on the host (every 5 minutes is a sane pilot cadence; ticks are
+idempotent, so overlap is safe but wasteful):
+
+```cron
+*/5 * * * * cd /path/to/agent-os && docker compose -f deploy/demo.compose.yml exec -T api python -m app.scheduler >> /var/log/agent-os-scheduler.log 2>&1
+```
+
+Or a systemd timer running the same command. Without a schedule,
+follow-ups and the 20:00 owner report simply do not happen — check the
+log after installing it, and confirm a tick prints its JSON summary.
+
+## Backup and restore
+
+Back up before every deploy that touches schema, and on a schedule.
+Never use `docker compose down -v` — it deletes the data volume.
+
+Pilot (SQLite on the `appdata` volume) — consistent online backup:
+
+```bash
+$COMPOSE exec api python - <<'PY'
+import sqlite3
+src = sqlite3.connect("/data/app.db")
+dst = sqlite3.connect("/data/backup.db")
+src.backup(dst)
+dst.close(); src.close()
+print("backup written")
+PY
+docker cp "$($COMPOSE ps -q api):/data/backup.db" ./agent-os-backup-$(date +%F).db
+```
+
+Restore (pilot): stop only this stack, put the file back, start, verify.
+
+```bash
+$COMPOSE down
+docker run --rm -v agent-os_appdata:/data -v "$PWD":/host alpine \
+  cp /host/agent-os-backup-YYYY-MM-DD.db /data/app.db
+$COMPOSE up -d --build
+curl -sS "$BASE/healthz" && curl -sS "$BASE/readyz" && curl -sS "$BASE/api/kpis"
+```
+
+(Volume name prefix depends on the compose project name; confirm with
+`docker volume ls` before the restore copy.)
+
+PostgreSQL (root stack or `deploy/postgres.compose.yml`):
+
+```bash
+docker compose exec db pg_dump -U agentos -d agentos -Fc > agent-os-$(date +%F).dump
+# restore into an empty database:
+docker compose exec -T db pg_restore -U agentos -d agentos --clean --if-exists < agent-os-YYYY-MM-DD.dump
+python -m app.migrations.runner --status   # then apply if needed, owner role
+curl -sS "$BASE/healthz" && curl -sS "$BASE/readyz"
+```
+
+Keep at least one backup copy off the host. A backup that has never
+been restored is a hope, not a backup — test the restore on a scratch
+volume/database before you need it.
+
+## Release verification record
+
+Base `b8c3be71` (29 Dec 2026): `pytest -q` 790 passed, 1 skipped;
+`ruff check app tests` clean. Known limitations that affect operations
+(in-memory limits/revocation, shared connector credentials, untested
+Google consent, scheduler not auto-started) are listed in
+`docs/RELEASE_NOTES.md` — read them before a production promise.

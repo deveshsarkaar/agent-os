@@ -144,5 +144,9 @@ are enabling for its exact variable names before deploying it.
 
 ## Operations
 
-Deploy, rollback, logs, health/KPI checks, queue backlog handling and key
-rotation are covered in [docs/RUNBOOK.md](docs/RUNBOOK.md).
+Deploy, rollback, logs, health/KPI checks, queue backlog handling, key
+rotation, environment variables, the automation scheduler
+(`python -m app.scheduler` — it does not start itself), the explicit
+migration step (`python -m app.migrations.runner`) and backup/restore
+are covered in [docs/RUNBOOK.md](docs/RUNBOOK.md). Current release
+state and known limitations: [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md).
