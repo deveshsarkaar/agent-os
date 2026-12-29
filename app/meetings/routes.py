@@ -117,6 +117,27 @@ def live(tenant_id: int = Depends(_tenant),
         raise HTTPException(status_code=404, detail="no live meeting")
     return _meeting_payload(db, meeting)
 
+class BanterRequest(BaseModel):
+    seed: str = ""
+
+
+def _banter_payload(db: Session, tenant_id: int, seed: str) -> Dict[str, Any]:
+    from .banter import generate_banter
+    return generate_banter(db, tenant_id, seed)
+
+
+@router.get("/banter")
+def get_banter(seed: str = "", tenant_id: int = Depends(_tenant),
+               db: Session = Depends(get_db)) -> Dict[str, Any]:
+    return _banter_payload(db, tenant_id, seed)
+
+
+@router.post("/banter")
+def post_banter(req: BanterRequest, tenant_id: int = Depends(_tenant),
+                db: Session = Depends(get_db)) -> Dict[str, Any]:
+    return _banter_payload(db, tenant_id, req.seed)
+
+
 @router.get("/{meeting_id}")
 def detail(meeting_id: int, tenant_id: int = Depends(_tenant),
            db: Session = Depends(get_db)) -> Dict[str, Any]:
