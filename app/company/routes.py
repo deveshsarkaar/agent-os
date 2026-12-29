@@ -11,7 +11,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -240,17 +240,43 @@ def build_overview(db: Session, tenant_id: int, days: int = 30) -> Dict[str, Any
     }
 
 
+def _requested_pack(pack: Optional[str], x_pack: str) -> Optional[str]:
+    """?pack= wins over X-Pack (same contract as the demo reads)."""
+    from ..demo.industries import resolve_requested_pack
+    return resolve_requested_pack(pack, x_pack)
+
+
 @router.get("/overview")
 def overview(days: int = Query(default=30, ge=1, le=365),
+             pack: Optional[str] = Query(default=None),
+             x_pack: str = Header(default="", alias="X-Pack"),
              tenant_id: int = Depends(demo_read_tenant_id),
              db: Session = Depends(get_db)) -> Dict[str, Any]:
+    pack_key = _requested_pack(pack, x_pack)
+    if pack_key is not None:
+        from .pack_surface import UnknownPackError, pack_overview
+        try:
+            return pack_overview(db, pack_key, days)
+        except UnknownPackError:
+            raise HTTPException(status_code=404,
+                                detail="unknown pack: %s" % pack_key)
     return build_overview(db, tenant_id, days)
 
 
 @router.get("/workforce")
 def workforce(limit: int = Query(default=200, ge=1, le=1000),
+              pack: Optional[str] = Query(default=None),
+              x_pack: str = Header(default="", alias="X-Pack"),
               tenant_id: int = Depends(demo_read_tenant_id),
               db: Session = Depends(get_db)) -> Dict[str, Any]:
+    pack_key = _requested_pack(pack, x_pack)
+    if pack_key is not None:
+        from .pack_surface import UnknownPackError, pack_workforce
+        try:
+            return pack_workforce(db, pack_key, limit)
+        except UnknownPackError:
+            raise HTTPException(status_code=404,
+                                detail="unknown pack: %s" % pack_key)
     return build_workforce(db, tenant_id, limit)
 
 

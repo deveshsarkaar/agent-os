@@ -8,7 +8,9 @@
   },
   "department_labels": {
     "frontdesk": "Patient reception",
+    "appointments": "Appointments",
     "nursing": "Care coordination",
+    "followup": "Patient follow-up",
     "billing": "Patient billing"
   },
   "kpi_labels": {
