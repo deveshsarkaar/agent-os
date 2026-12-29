@@ -12,7 +12,7 @@
     var skins=['#8d5524','#a86b3c','#c68642','#b97a4a','#6f4426','#d9a066'];
     var hairs=['#17120f','#241812','#2e1b12','#3a2418','#101418'];
     var shirts=['#2563eb','#0f766e','#7c3aed','#be123c','#b45309','#0369a1','#15803d'];
-    return {female:female, skin:skins[seed%skins.length], skinDark:'rgba(40,20,10,.28)', hair:hairs[(seed>>3)%hairs.length], hairHi:'rgba(255,255,255,.10)', shirt:shirts[(seed>>5)%shirts.length], lip:female?'#9f3a4a':'#6f3b32', seed:seed};
+    return {female:female, skin:skins[seed%skins.length], skinDark:'rgba(40,20,10,.28)', hair:hairs[(seed>>>3)%hairs.length]||'#17120f', hairHi:'rgba(255,255,255,.10)', shirt:shirts[(seed>>>5)%shirts.length]||'#2563eb', lip:female?'#9f3a4a':'#6f3b32', seed:seed};
   }
   function size(st){
     var r=st.canvas.getBoundingClientRect(); var w=Math.max(72, Math.round(r.width||st.canvas.clientWidth||120)); var h=Math.max(72, Math.round(r.height||st.canvas.clientHeight||120));
@@ -82,7 +82,10 @@
     for(i=STAGES.length-1;i>=0;i--){ if(!STAGES[i].canvas.isConnected) STAGES.splice(i,1); }
     if(!document.hidden){
       for(i=0;i<STAGES.length;i++){
-        var st=STAGES[i]; if(st.frames%20===0) size(st);
+        var st=STAGES[i];
+        try{
+          if(st.frames%20===0) size(st);
+
         var isAmb=AMBIENT || !!(AMBIENT_ID && st.id===AMBIENT_ID);
         st.speaking=!!((SPEAKER && st.id===SPEAKER) || isAmb);
         var target=0;
@@ -100,10 +103,11 @@
         st.gestureLift += (lift-st.gestureLift)*0.12;
         st.gesture=st.gestureLift>0.18?'explain':'idle';
         draw(st,t); st.frames++;
+        }catch(e){}
       }
     }
   }
-  function tick(now){ LASTT=now; renderFrame(now); if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick); }
+  function tick(now){ LASTT=now; try{ renderFrame(now); }catch(e){} if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick); }
   function fallbackTick(){ if(document.hidden) return; var now=performance.now(); if(now-LASTT<450) return; LASTT=now; renderFrame(now); }
   if(typeof window.setInterval==='function') window.setInterval(fallbackTick,500);
   window.PVAvatarStage={
