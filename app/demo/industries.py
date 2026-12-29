@@ -311,14 +311,32 @@ def pending_payloads(db: Session,
 
 
 def pack_payload(db: Session, pack_key: str) -> Dict[str, Any]:
-    """Combined demo payload: company + departments + agents + kpis."""
+    """Combined demo payload: company + departments + agents + kpis.
+
+    M-PROD-11 wiring: the company block is enriched (non-empty
+    tagline/about/overview_copy), ``services[]`` and the pack-scoped
+    ``recent_activity`` feed ride along, and KPI aliases
+    (``leads_total`` / ``revenue_amount``) are added beside the pack's
+    own KPI keys -- the same helpers /api/company/overview?pack= uses,
+    so both surfaces show the same numbers. Imports are local because
+    app.company.pack_surface imports this module. Tenant None (pack
+    not seeded outside demo mode) degrades honestly: recent_activity
+    is [] and the strip aliases are None, never invented numbers.
+    """
+    from ..company.pack_surface import (enrich_company,
+                                        recent_activity_for, services_for)
+    from ..reports.pack_kpis import business_strip, with_kpi_aliases
     pack = load_known_pack(pack_key)
     tenant = ensure_pack_demo(db, pack_key)
     agents = agent_payloads(db, tenant, pack)
     return {"pack": pack_key,
-            "company": company_profile_for(pack),
+            "company": enrich_company(pack),
+            "services": services_for(pack),
             "departments": department_cards(pack, agents),
             "agents": agents,
-            "kpis": kpis_for(db, tenant, pack),
+            "kpis": with_kpi_aliases(
+                kpis_for(db, tenant, pack),
+                business_strip(db, tenant.id if tenant else None)),
+            "recent_activity": recent_activity_for(db, tenant, pack),
             "connectors": [], "templates": {},
             "pending": pending_payloads(db, tenant)}
