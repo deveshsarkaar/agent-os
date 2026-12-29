@@ -4,7 +4,9 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
+import uuid
 
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy import select
@@ -43,7 +45,10 @@ def _unb64(data: str) -> bytes:
 
 
 def issue_token(user_id: int) -> str:
-    payload = {"sub": user_id, "exp": int(time.time()) + settings.token_ttl_seconds}
+    # jti makes every login's token distinct, so revoking one session
+    # (logout) never revokes the same user's other sessions.
+    payload = {"sub": user_id, "jti": uuid.uuid4().hex,
+               "exp": int(time.time()) + settings.token_ttl_seconds}
     body = _b64(json.dumps(payload, separators=(",", ":")).encode())
     sig = _b64(hmac.new(settings.jwt_secret.encode(), body.encode(), hashlib.sha256).digest())
     return body + "." + sig
@@ -60,10 +65,52 @@ def decode_token(token: str) -> dict:
     return payload
 
 
+# ---------------------------------------------------------- revocation
+# Logout revokes the presented token. Only its SHA-256 is kept, until the
+# token's own expiry, then the entry is dropped. In-memory like the rate
+# limiter: right for the single-instance deploy; a shared store is the
+# multi-instance follow-up. Tokens issued before jti existed still revoke
+# correctly because the hash covers the whole token.
+_revoked: dict = {}
+_revoked_lock = threading.Lock()
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def revoke_token(token: str) -> None:
+    try:
+        expires = int(decode_token(token).get("exp", 0))
+    except Exception:  # noqa: BLE001 - revoking a bad token is a no-op
+        return
+    now = int(time.time())
+    with _revoked_lock:
+        for key in [k for k, exp in _revoked.items() if exp <= now]:
+            del _revoked[key]
+        if expires > now:
+            _revoked[_token_hash(token)] = expires
+
+
+def is_revoked(token: str) -> bool:
+    now = int(time.time())
+    with _revoked_lock:
+        expires = _revoked.get(_token_hash(token))
+        if expires is None:
+            return False
+        if expires <= now:
+            del _revoked[_token_hash(token)]
+            return False
+        return True
+
+
 def current_user(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="missing bearer token")
-    payload = decode_token(authorization.split(" ", 1)[1])
+    token = authorization.split(" ", 1)[1]
+    payload = decode_token(token)
+    if is_revoked(token):
+        raise HTTPException(status_code=401, detail="token revoked")
     user = db.get(User, int(payload["sub"]))
     if user is None:
         raise HTTPException(status_code=401, detail="unknown user")
