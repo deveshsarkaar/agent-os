@@ -794,7 +794,7 @@
     $('pvMeetEnd').onclick=closeMeeting;
     $('pvMeetMic').onclick=meetToggleMic;
     $('pvMeetCam').onclick=meetToggleCam;
-    var mr=$('pvMeetCamRetry'); if(mr) mr.onclick=function(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); meetStartCam(); };
+    var mr=$('pvMeetCamRetry'); if(mr) mr.onclick=function(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); MEET.camOn=true; meetStartCam(); };
     var ms=$('pvMeetSwap'); if(ms) ms.onclick=meetSwitchCam;
     $('pvMeetBack').onclick=closeMeeting;
     $('pvMeetReact').onclick=meetReact;
@@ -953,7 +953,7 @@
   function meetStartCam(){
     if(!MEET.camOn) return;
     var token=++MEET.camToken;
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ meetPaintCam(); meetHostFallback(); meetHostMsg(meetCamErr()); meetRetryShow(true); return; }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ MEET.camOn=false; meetPaintCam(); meetHostFallback(); meetHostMsg(meetCamErr()); meetRetryShow(true); return; }
     meetStopStream();
     meetHostFallback(); meetHostMsg('Camera shuru ho raha hai...'); meetRetryShow(false);
     var primary={video:{facingMode:{ideal:MEET.facing||'user'},width:{ideal:640},height:{ideal:480}},audio:false};
@@ -972,16 +972,16 @@
         var start=function(){ try{ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} };
         if(v.readyState>=1) start(); else { v.addEventListener('loadedmetadata',start,{once:true}); setTimeout(start,1200); }
       }
-      try{ st.getVideoTracks().forEach(function(track){ track.addEventListener('ended', function(){ if(MEET.stream===st){ MEET.stream=null; MEET.camOn=true; meetPaintCam(); meetHostFallback(); meetHostMsg('Camera band ho gaya - retry dabayein'); meetRetryShow(true); } }); }); }catch(e){}
+      try{ st.getVideoTracks().forEach(function(track){ track.addEventListener('ended', function(){ if(MEET.stream===st){ MEET.stream=null; MEET.camOn=false; meetPaintCam(); meetHostFallback(); meetHostMsg('Camera band ho gaya - retry dabayein'); meetRetryShow(true); } }); }); }catch(e){}
       var ph=$('pvMeetHostPh'); if(ph) ph.classList.add('hidden');
     }).catch(function(err){
       if(token!==MEET.camToken) return;
-      MEET.stream=null; MEET.camOn=true; meetPaintCam(); meetHostFallback(); meetHostMsg(meetCamErr(err)); meetRetryShow(true);
+      MEET.stream=null; MEET.camOn=false; meetPaintCam(); meetHostFallback(); meetHostMsg(meetCamErr(err)); meetRetryShow(true);
     });
   }
   function meetStopCam(){ MEET.camToken++; meetStopStream(); meetHostFallback(); meetHostMsg('Camera off'); meetRetryShow(false); }
   function meetToggleCam(){ MEET.camOn=!MEET.camOn; if(MEET.camOn){ meetStartCam(); } else { meetStopCam(); meetPaintCam(); } }
-  function meetSwitchCam(){ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ meetHostFallback(); meetHostMsg(meetCamErr()); meetRetryShow(true); return; } MEET.facing=(MEET.facing==='user'?'environment':'user'); MEET.camOn=true; meetPaintCam(); meetStopCam(); meetHostMsg('Camera switch ho raha hai...'); meetRetryShow(false); meetStartCam(); }
+  function meetSwitchCam(){ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ MEET.camOn=false; meetPaintCam(); meetHostFallback(); meetHostMsg(meetCamErr()); meetRetryShow(true); return; } MEET.facing=(MEET.facing==='user'?'environment':'user'); MEET.camOn=true; meetPaintCam(); meetStopCam(); meetHostMsg('Camera switch ho raha hai...'); meetRetryShow(false); meetStartCam(); }
   function meetToggleMic(){ PVV.hfMuted=!PVV.hfMuted; if(PVV.hfMuted){ pvvHfStop(); } else { pvvHfStart(); } var b=$('pvMeetMic'); if(b){ b.classList.toggle('off',PVV.hfMuted); b.setAttribute('aria-pressed', PVV.hfMuted?'true':'false'); } pvvHfPaintMute(); }
   function meetToggleCc(){ MEET.captions=!MEET.captions; var b=$('pvMeetCc'); if(b){ b.classList.toggle('off',!MEET.captions); b.setAttribute('aria-pressed', MEET.captions?'true':'false'); } var cap=$('pvMeetCaption'); if(cap) cap.classList.toggle('hidden',!MEET.captions); }
   function meetToggleAsk(){ var f=$('pvMeetForm'); if(!f) return; f.classList.toggle('hidden'); var i=$('pvMeetInput'); if(i && !f.classList.contains('hidden')){ try{ i.focus(); }catch(e){} } }
