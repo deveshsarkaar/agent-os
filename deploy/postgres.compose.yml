@@ -1,0 +1,36 @@
+# Postgres 16 for Agent OS (M-PROD-03). Database only, on purpose:
+# the app image does not ship the psycopg driver yet (requirements.txt /
+# Dockerfile follow-up, see docs/POSTGRES_MIGRATION.md), so this file does
+# not pretend to run the app against Postgres. Use it to stand up the
+# database, create the least-privilege app role, apply RLS as the owner,
+# and smoke-test before the driver lands.
+#
+#   POSTGRES_PASSWORD=... docker compose -f deploy/postgres.compose.yml up -d
+#
+# POSTGRES_USER below is the cluster superuser and table owner. It bypasses
+# row-level security even with FORCE, so the app must never connect as it:
+# create the NOSUPERUSER NOBYPASSRLS app role from
+# docs/POSTGRES_MIGRATION.md and point the app's DATABASE_URL at that role.
+# The owner connection is only for migrations (app.migrations.postgres_rls).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agentos}
+      POSTGRES_USER: ${POSTGRES_USER:-agentos}
+      # Required, no default: never run with a guessable password.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports:
+      # Loopback only; reach it through the host, not the public network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentos} -d ${POSTGRES_DB:-agentos}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

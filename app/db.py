@@ -22,6 +22,28 @@ mode).  From that moment, for every tenant-owned table:
 Sessions that were never bound (background worker claiming tasks across
 tenants, demo seeding, registration) are system sessions and are not filtered;
 request handling must always bind before touching tenant data.
+
+Postgres row-level security (second layer, M-PROD-03)
+-----------------------------------------------------
+On Postgres the same boundary is also enforced by the database itself
+(``app.migrations.postgres_rls``): every table in :data:`RLS_TENANT_TABLES`
+gets a ``tenant_isolation`` policy keyed on the transaction-local settings
+``app.tenant_id`` / ``app.system`` that this module maintains:
+
+* bound session -> ``app.tenant_id=<id>``, ``app.system=0``: the database
+  itself denies other tenants' rows, including raw SQL in that transaction;
+* guard enabled but no tenant bound -> both settings deny: no rows;
+* never-bound session -> ``app.system=1``: a trusted *system* session (worker
+  claiming tasks across tenants, seeding, registration, public lead intake
+  that resolves its tenant by slug, and identity resolution inside
+  ``resolve_tenant`` before it binds). This is the same trust boundary the
+  ORM guard above already had; request handling must still bind first;
+* a connection that sets neither setting (psql, another service, a leaked
+  DSN) is denied by the policy: a missing/empty/garbage ``app.tenant_id``
+  yields no rows, never an error and never all rows.
+
+SQLite has no RLS: every context hook below is a dialect-checked no-op there
+and the ORM guard remains the only layer, exactly as before.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -72,7 +94,8 @@ class TenantIsolationError(RuntimeError):
     """Raised when a query or write would cross the bound tenant boundary."""
 
 
-# Every table that carries a tenant_id and must never leak across tenants.
+# Tenant tables the ORM guard auto-filters via registered models, plus the
+# decision-layer tables it protects by requiring an explicit predicate.
 TENANT_TABLES = frozenset({
     "memberships",
     "agents",
@@ -88,6 +111,30 @@ TENANT_TABLES = frozenset({
     "decision_policies",
     "decision_metrics",
 })
+
+# Every table that carries a tenant_id, discovered from the models
+# (app.models, app.leads, app.properties, app.visits, app.followup,
+# app.budgets, app.brain.store, app.decisions.store). Postgres RLS policies
+# cover this full set; tests/test_rls_postgres.py proves it still matches the
+# metadata, so a new tenant table cannot silently miss its policy. The ORM
+# guard also write-guards and update/delete-filters this full set, and
+# injects a tenant predicate into top-level selects on the tables that have
+# no registered model (leads, properties, ...).
+RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
+    "brain_documents",
+    "tenant_budgets",
+    "lead_touches",
+    "follow_up_tasks",
+    "leads",
+    "properties",
+    "site_visits",
+})
+
+# Transaction-local Postgres settings the RLS policy reads (see module
+# docstring). Names are part of the migration contract; do not rename one
+# side without the other.
+RLS_TENANT_SETTING = "app.tenant_id"
+RLS_SYSTEM_SETTING = "app.system"
 
 # tablename -> ORM model class, populated by app.models at import time.
 _TENANT_MODELS = {}
@@ -105,6 +152,53 @@ def current_tenant_id() -> Optional[int]:
     return _current_tenant_id.get()
 
 
+def _desired_rls_context(session: Session):
+    """(app.tenant_id, app.system) values this session's state requires."""
+    tenant_id = session.info.get("tenant_id")
+    if tenant_id is not None:
+        return (str(int(tenant_id)), "0")
+    if session.info.get("tenant_guard"):
+        return ("", "0")  # guard on, nobody bound: deny, do not leak
+    return ("", "1")  # trusted system session (worker/seed/registration/...)
+
+
+def _apply_rls_context(session: Session, connection=None) -> None:
+    """Push the desired RLS context into the current transaction (Postgres).
+
+    Transaction-local (``set_config(..., true)``), so it can never leak to
+    the next borrower of a pooled connection: commit/rollback clears it and
+    the ``after_begin`` hook re-applies it for the next transaction. No-op on
+    SQLite and on sessions with no bind.
+    """
+    try:
+        bind = connection if connection is not None else session.get_bind()
+    except Exception:  # noqa: BLE001 - unbound session: nothing to push to
+        return
+    if bind is None or bind.dialect.name != "postgresql":
+        return
+    desired = _desired_rls_context(session)
+    if connection is None and session.info.get("_rls_context") == desired:
+        return
+    conn = connection if connection is not None else session.connection()
+    conn.execute(
+        text("SELECT set_config(:tenant_setting, :tenant_value, true), "
+             "set_config(:system_setting, :system_value, true)"),
+        {"tenant_setting": RLS_TENANT_SETTING, "tenant_value": desired[0],
+         "system_setting": RLS_SYSTEM_SETTING, "system_value": desired[1]})
+    session.info["_rls_context"] = desired
+
+
+@event.listens_for(Session, "after_begin")
+def _rls_context_on_begin(session, transaction, connection) -> None:
+    # Every new transaction starts with the settings cleared (they are
+    # transaction-local), so re-apply from session state each time. This is
+    # what makes commit-then-keep-querying inside one request stay bound.
+    if connection.dialect.name != "postgresql":
+        return
+    session.info.pop("_rls_context", None)
+    _apply_rls_context(session, connection=connection)
+
+
 def bind_tenant(db: Session, tenant_id: int) -> int:
     """Bind ``db`` to ``tenant_id`` for the rest of the request.
 
@@ -115,6 +209,10 @@ def bind_tenant(db: Session, tenant_id: int) -> int:
     db.info["tenant_id"] = tenant_id
     db.info["tenant_guard"] = True
     _current_tenant_id.set(tenant_id)
+    # Identity resolution may already have run queries in this transaction as
+    # a system session; flip the database context to the bound tenant now,
+    # mid-transaction, so nothing after the bind can see another tenant.
+    _apply_rls_context(db)
     db.expire_all()
     return tenant_id
 
@@ -124,6 +222,8 @@ def enable_tenant_guard(db: Session, tenant_id: Optional[int] = None) -> None:
     db.info["tenant_guard"] = True
     if tenant_id is not None:
         bind_tenant(db, tenant_id)
+    else:
+        _apply_rls_context(db)  # guard on, unbound: database denies too
 
 
 @contextmanager
@@ -142,6 +242,7 @@ def tenant_scope(db: Session, tenant_id: int) -> Iterator[int]:
             db.info["tenant_id"] = previous
         db.info["tenant_guard"] = previous_guard
         _current_tenant_id.set(previous_ctx)
+        _apply_rls_context(db)  # restore previous tenant / system / deny
         db.expire_all()
 
 
@@ -158,7 +259,7 @@ def _statement_tables(statement):
     for item in tables:
         for node in visitors.iterate(item):
             name = getattr(node, "name", None)
-            if name in TENANT_TABLES and hasattr(node, "c"):
+            if name in RLS_TENANT_TABLES and hasattr(node, "c"):
                 plain.append(node)
     return plain
 
@@ -176,6 +277,12 @@ def _has_tenant_predicate(statement, table) -> bool:
 @event.listens_for(Session, "do_orm_execute")
 def _tenant_guard(execute_state) -> None:
     session = execute_state.session
+    # Keep the database RLS context in step with session state even when it
+    # changed without bind_tenant: resolve_tenant pops the guard/tenant to
+    # read the user's memberships (system context), then binds (tenant
+    # context). Without this sync a tenant switch inside one transaction
+    # would still see only the previously bound tenant's memberships.
+    _apply_rls_context(session)
     if not session.info.get("tenant_guard"):
         return
     statement = execute_state.statement
@@ -189,17 +296,31 @@ def _tenant_guard(execute_state) -> None:
             % ", ".join(sorted({t.name for t in tenant_tables})))
     if execute_state.is_select:
         options = []
+        # Tables named directly in FROM can take an injected predicate;
+        # tables buried in a join/subquery cannot, so those still rely on
+        # the caller's predicate (and on RLS itself on Postgres).
+        get_froms = getattr(statement, "get_final_froms", None)
+        direct = list(get_froms()) if get_froms is not None else []
         for table in tenant_tables:
+            if _has_tenant_predicate(statement, table):
+                continue
             model = _TENANT_MODELS.get(table.name)
-            if model is None:
-                if not _has_tenant_predicate(statement, table):
-                    raise TenantIsolationError(
-                        "query on %s without a tenant predicate" % table.name)
-            elif not _has_tenant_predicate(statement, table):
+            if model is not None:
                 options.append(with_loader_criteria(
                     model, model.tenant_id == bound, include_aliases=True))
+            elif table.name in TENANT_TABLES:
+                # Decision-layer tables: no registered model and, by
+                # long-standing contract, a predicate-free query raises
+                # instead of being silently rewritten.
+                raise TenantIsolationError(
+                    "query on %s without a tenant predicate" % table.name)
+            elif any(table is item for item in direct):
+                # leads/properties/site_visits/...: inject the predicate
+                # so e.g. db.get(Lead, other_tenants_id) reads as missing.
+                statement = statement.where(table.c.tenant_id == bound)
         if options:
-            execute_state.statement = statement.options(*options)
+            statement = statement.options(*options)
+        execute_state.statement = statement
     elif execute_state.is_update or execute_state.is_delete:
         for table in tenant_tables:
             if not _has_tenant_predicate(statement, table):
@@ -214,7 +335,7 @@ def _tenant_write_guard(session, flush_context, instances) -> None:
         return
     for obj in list(session.new) + list(session.dirty):
         table = getattr(obj, "__tablename__", None)
-        if table not in TENANT_TABLES or not hasattr(obj, "tenant_id"):
+        if table not in RLS_TENANT_TABLES or not hasattr(obj, "tenant_id"):
             continue
         if obj.tenant_id is None:
             obj.tenant_id = bound
@@ -249,3 +370,12 @@ def init_db(bind_engine=None) -> None:
     target = bind_engine if bind_engine is not None else engine
     Base.metadata.create_all(bind=target)
     _ensure_tenant_pack_key_column(target)
+    if target.dialect.name == "postgresql":
+        # RLS policies are part of the schema on Postgres. The table owner
+        # (or a superuser) applies them idempotently here; a least-privilege
+        # app role cannot run the DDL, so it only verifies they already
+        # exist and boot fails closed with instructions if they do not.
+        # See docs/POSTGRES_MIGRATION.md (roles + rollback).
+        from .migrations.postgres_rls import ensure_rls
+
+        ensure_rls(target)
