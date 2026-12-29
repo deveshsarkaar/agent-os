@@ -19,9 +19,10 @@ loops, not normal dashboard/demo traffic.
     SECURITY_HSTS                    default auto (https / forwarded https)
     SECURITY_CSP                     override, or "off" to omit
 
-The counter store is in-memory: correct for the current single-instance
-deploy, and documented as such. A multi-instance deploy needs a shared
-store (Redis) behind the same RateLimiter interface. Raw tokens are never
+Counters are database-backed (app.auth_store, M-PROD-13): they survive
+restarts and are shared across instances on SQLite and Postgres. If the
+counter store errors the limiter fails open (request allowed, warning
+logged) so a store hiccup cannot take the API down. Raw tokens are never
 stored or logged; buckets key on a truncated SHA-256 of the token.
 """
 import hashlib
@@ -84,37 +85,39 @@ def log_request(record: dict) -> None:
 
 
 class RateLimiter:
-    """Fixed-window counter store. Thread-safe, self-cleaning.
+    """Fixed-window counter store, database-backed (app.auth_store).
 
     check() returns (allowed, retry_after_seconds). A limit of 0 or less
-    means unlimited for that bucket.
+    means unlimited for that bucket. ``session_factory`` exists so tests
+    can point two limiter instances at one database and prove the
+    counters are shared; production uses the app SessionLocal.
     """
 
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._buckets: dict = {}
+    def __init__(self, session_factory=None) -> None:
+        self._session_factory = session_factory
 
     def check(self, key: str, limit: int, window: int, now: float = None):
         if limit <= 0:
             return True, 0
         now = time.time() if now is None else now
         window_start = math.floor(now / window) * window
-        with self._lock:
-            start, count = self._buckets.get(key, (window_start, 0))
-            if start != window_start:
-                start, count = window_start, 0
-            count += 1
-            self._buckets[key] = (start, count)
-            if len(self._buckets) > 10000:  # bound memory: drop stale windows
-                self._buckets = {k: v for k, v in self._buckets.items()
-                                 if v[0] == window_start}
-            if count > limit:
-                return False, max(1, math.ceil(window_start + window - now))
+        try:
+            from .auth_store import increment_bucket
+
+            count = increment_bucket(key, window_start, window, now,
+                                     self._session_factory)
+        except Exception:  # noqa: BLE001 - fail open, see module docstring
+            logger.warning("rate-limit store failed; failing open",
+                           exc_info=True)
             return True, 0
+        if count > limit:
+            return False, max(1, math.ceil(window_start + window - now))
+        return True, 0
 
     def reset(self) -> None:
-        with self._lock:
-            self._buckets.clear()
+        from .auth_store import reset_buckets
+
+        reset_buckets(self._session_factory)
 
 
 def security_headers(scope) -> list:

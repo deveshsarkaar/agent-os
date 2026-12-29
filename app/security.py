@@ -4,7 +4,6 @@ import hashlib
 import hmac
 import json
 import os
-import threading
 import time
 import uuid
 
@@ -66,13 +65,12 @@ def decode_token(token: str) -> dict:
 
 
 # ---------------------------------------------------------- revocation
-# Logout revokes the presented token. Only its SHA-256 is kept, until the
-# token's own expiry, then the entry is dropped. In-memory like the rate
-# limiter: right for the single-instance deploy; a shared store is the
-# multi-instance follow-up. Tokens issued before jti existed still revoke
-# correctly because the hash covers the whole token.
-_revoked: dict = {}
-_revoked_lock = threading.Lock()
+# Logout revokes the presented token. Only its SHA-256 is kept, in the
+# database (app.auth_store, M-PROD-13), until the token's own expiry, so
+# revocation survives restarts and is shared across instances. Checks
+# fail closed on store errors; revoke raises rather than reporting a
+# logout that did not persist. Tokens issued before jti existed still
+# revoke correctly because the hash covers the whole token.
 
 
 def _token_hash(token: str) -> str:
@@ -84,24 +82,16 @@ def revoke_token(token: str) -> None:
         expires = int(decode_token(token).get("exp", 0))
     except Exception:  # noqa: BLE001 - revoking a bad token is a no-op
         return
-    now = int(time.time())
-    with _revoked_lock:
-        for key in [k for k, exp in _revoked.items() if exp <= now]:
-            del _revoked[key]
-        if expires > now:
-            _revoked[_token_hash(token)] = expires
+    if expires > int(time.time()):
+        from .auth_store import revoke_token_hash
+
+        revoke_token_hash(_token_hash(token), expires)
 
 
 def is_revoked(token: str) -> bool:
-    now = int(time.time())
-    with _revoked_lock:
-        expires = _revoked.get(_token_hash(token))
-        if expires is None:
-            return False
-        if expires <= now:
-            del _revoked[_token_hash(token)]
-            return False
-        return True
+    from .auth_store import is_token_revoked
+
+    return is_token_revoked(_token_hash(token))
 
 
 def current_user(authorization: str = Header(default=""), db: Session = Depends(get_db)) -> User:

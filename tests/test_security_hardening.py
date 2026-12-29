@@ -59,8 +59,15 @@ def test_logout_requires_auth(client):
 def test_revocation_store_keeps_hash_not_raw_token(client):
     _email, token = register(client)
     assert client.post("/api/auth/logout", headers=bearer(token)).status_code == 200
-    assert token not in security._revoked
-    assert hashlib.sha256(token.encode()).hexdigest() in security._revoked
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import RevokedToken
+
+    with SessionLocal() as db:
+        hashes = db.scalars(select(RevokedToken.token_hash)).all()
+    assert token not in hashes  # raw token never stored
+    assert hashlib.sha256(token.encode()).hexdigest() in hashes
     assert security.is_revoked(token)
 
 
