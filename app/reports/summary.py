@@ -1,8 +1,14 @@
 """Reports summary + top services: counted from stored rows, tenant scoped.
 
 A metric the platform does not track is ``null``, never a made-up zero:
-replies are only counted when a run payload records ``first_reply_seconds``,
-and cost_per_lead only when usage records exist for the window.
+replies come from ``lead_touches.last_reply_at`` when the tenant has
+touch tracking, else from run payloads recording
+``first_reply_seconds``; null when neither source exists.  cost_per_lead
+only when usage records exist for the window.  Revenue-loop totals
+(visits by outcome, follow-ups, inventory, rates) come from
+app.reports.metrics; ``days``/``series`` are the daily series and
+``window_days`` its length.  ``previous`` is the same-length prior
+window; its snapshot fields (followups_due) still describe now.
 """
 from __future__ import annotations
 
@@ -17,7 +23,9 @@ from ..db import Base, engine
 from ..leads import Lead
 from ..models import Approval, Meeting, Tenant, UsageRecord, WorkflowRun
 from ..packs import PackError, default_pack, load_pack
+from ..followup import FollowUpTask
 from ..visits import SiteVisit
+from .metrics import ensure_report_tables, window_metrics
 
 # Workflow keys whose work belongs to a differently-named department.
 WORKFLOW_DEPARTMENT = {"lead_response": "leads"}
@@ -43,9 +51,6 @@ def _totals(db: Session, tenant_id: int, start: datetime,
     leads = _count(db, Lead, tenant_id, Lead.created_at, start, end)
     visits = _count(db, SiteVisit, tenant_id, SiteVisit.created_at, start, end)
     meetings = _count(db, Meeting, tenant_id, Meeting.started_at, start, end)
-    approvals_pending = _count(
-        db, Approval, tenant_id, Approval.created_at, start, end,
-        Approval.status == "pending")
 
     runs = db.scalars(select(WorkflowRun).where(
         WorkflowRun.tenant_id == tenant_id,
@@ -68,9 +73,14 @@ def _totals(db: Session, tenant_id: int, start: datetime,
     if usage and leads:
         cost_per_lead = sum(u.cost_micros for u in usage) / 1_000_000 / leads
 
-    return {"leads": leads, "replies": replies, "visits": visits,
-            "meetings": meetings, "approvals_pending": approvals_pending,
-            "cost_per_lead": cost_per_lead}
+    revenue = window_metrics(db, tenant_id, start, end)
+    if revenue["replies"] is not None:
+        replies = revenue["replies"]
+    merged_totals = dict(revenue)
+    merged_totals.update({
+        "leads": leads, "replies": replies, "visits": visits,
+        "meetings": meetings, "cost_per_lead": cost_per_lead})
+    return merged_totals
 
 
 def _daily(db: Session, model: Any, tenant_id: int,
@@ -83,19 +93,35 @@ def _daily(db: Session, model: Any, tenant_id: int,
     return {str(day): int(count) for day, count in rows}
 
 
-def build_summary(db: Session, tenant_id: int, days: int = 7) -> Dict[str, Any]:
-    Base.metadata.create_all(bind=engine, tables=[Lead.__table__])
-    start, end = _window(days)
+def build_summary(db: Session, tenant_id: int, days: int = 7,
+                  now: Optional[datetime] = None) -> Dict[str, Any]:
+    ensure_report_tables(db)
+    days = max(1, int(days))
+    start, end = _window(days, today=now.date() if now else None)
     prev_start, prev_end = start - timedelta(days=days), start
     leads = _daily(db, Lead, tenant_id, start, end)
     runs = _daily(db, WorkflowRun, tenant_id, start, end)
     approvals = _daily(db, Approval, tenant_id, start, end)
+    naive_start = start.replace(tzinfo=None)
+    naive_end = end.replace(tzinfo=None)
+    visits_booked = _daily(db, SiteVisit, tenant_id, start, end)
+    followups_completed: Dict[str, int] = {}
+    for stamp in db.scalars(select(FollowUpTask.completed_at).where(
+            FollowUpTask.tenant_id == tenant_id,
+            FollowUpTask.completed_at >= naive_start,
+            FollowUpTask.completed_at < naive_end)).all():
+        if stamp is not None:
+            key = stamp.date().isoformat()
+            followups_completed[key] = followups_completed.get(key, 0) + 1
     series: List[Dict[str, Any]] = []
     for offset in range(days):
         day = (start.date() + timedelta(days=offset)).isoformat()
         series.append({"date": day, "leads": leads.get(day, 0),
                        "runs": runs.get(day, 0),
-                       "approvals": approvals.get(day, 0)})
+                       "approvals": approvals.get(day, 0),
+                       "visits_booked": visits_booked.get(day, 0),
+                       "followups_completed":
+                           followups_completed.get(day, 0)})
     return {"tenant_id": tenant_id, "window_days": days, "days": series,
             "series": series,
             "totals": _totals(db, tenant_id, start, end),

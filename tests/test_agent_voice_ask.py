@@ -63,7 +63,7 @@ def test_ask_returns_gemini_answer_and_tts_audio(client, monkeypatch):
     assert seen["ctx"]["today"].keys() == {"leads", "runs", "approvals"}
     assert seen["tts_voice"] in ("Puck", "Charon", "Fenrir", "Orus",
                                 "Kore", "Aoede", "Leda", "Zephyr")
-    assert agent_routes.TTS_MODEL == "gemini-2.5-flash-preview-tts"
+    assert agent_routes.TTS_MODEL == "gemini-3.8-flash-tts"
     assert agent_routes.TTS_VOICE == "Kore"
 
 
@@ -114,3 +114,17 @@ def test_ask_other_tenant_agent_404_and_demo_read_only(client, monkeypatch):
         resp = client.post("/api/agents/%d/ask" % agent_id,
                            json={"text": "Hello", "language": "en"})
         assert resp.status_code == 401, resp.text
+
+
+def test_speech_text_drops_repeated_lines_and_markup():
+    spoken = agent_routes._speech_text("**नमस्ते।** 😀 नमस्ते। कैसे हैं?")
+    assert spoken == "नमस्ते। कैसे हैं?"
+
+
+def test_fallback_answer_is_spoken_hindi():
+    ctx = {"agent": "Amit", "department": "leads", "role": "Senior Lead",
+           "current_task": "", "tools": [],
+           "today": {"leads": 0, "runs": 0, "approvals": 0}}
+    out = agent_routes._fallback_answer(ctx, "Aaj kitne leads aaye?")
+    assert "शून्य" in out
+    assert "Amit" in out

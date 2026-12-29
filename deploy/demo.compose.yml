@@ -12,6 +12,7 @@ services:
       DATABASE_URL: "sqlite:////data/app.db"
     volumes:
       - appdata:/data
+      - ../.env:/srv/.env
     ports:
       - "127.0.0.1:8090:8080"
     mem_limit: 512m

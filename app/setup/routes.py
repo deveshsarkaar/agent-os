@@ -36,7 +36,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = Path(os.getenv("AGENT_OS_ENV_FILE", str(_ROOT / ".env")))
 MARKER = Path(os.getenv("AGENT_OS_SETUP_MARKER", str(_ROOT / ".setup_gemini_done")))
 _MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-_KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{20,200}$")
+_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]{20,200}$")
 _FAILS: Dict[str, List[float]] = {}
 _WINDOW = 600.0
 _MAX_FAILS = 5
@@ -50,7 +50,9 @@ class SetupKeyIn(BaseModel):
 def verify_gemini_key(key: str) -> bool:
     """True when Google accepts the key; never raises."""
     try:
-        response = httpx.get(_MODELS_URL, params={"key": key}, timeout=15.0)
+        response = httpx.get(
+            _MODELS_URL, headers={"x-goog-api-key": key}, timeout=15.0
+        )
         return response.status_code == 200
     except Exception:  # noqa: BLE001 - a network hiccup is just a bad try
         return False

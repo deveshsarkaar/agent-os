@@ -16,6 +16,7 @@ import base64
 import io
 import json
 import os
+import re
 import wave
 from datetime import datetime, timezone
 from typing import Any, Dict, Literal, Optional, Tuple
@@ -35,11 +36,44 @@ from ..voice.profiles import VOICE_OPTIONS, public_profile, resolve_voice_profil
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
-TTS_MODEL = "gemini-2.5-flash-preview-tts"
+TTS_MODEL = "gemini-3.8-flash-tts"
+TTS_FALLBACK_MODELS: Tuple[str, ...] = ("gemini-2.5-flash-preview-tts",)
 TTS_VOICE = "Kore"
-ANSWER_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+ANSWER_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+ANSWER_FALLBACK_MODELS: Tuple[str, ...] = ("gemini-3.5-flash-lite",
+                                           "gemini-3.7-flash",
+                                           "gemini-flash-lite-latest")
 _API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 
+
+def _model_chain(primary: str, fallbacks: Tuple[str, ...]) -> Tuple[str, ...]:
+    ordered = []
+    for name in (primary,) + fallbacks:
+        if name and name not in ordered:
+            ordered.append(name)
+    return tuple(ordered)
+
+
+def _gemini_post(api_key: str, models: Tuple[str, ...],
+                 body: Dict[str, Any], timeout: int) -> Dict[str, Any]:
+    """POST to Gemini, moving on when a model is retired, busy or rate limited."""
+    import httpx
+
+    headers = {"x-goog-api-key": api_key}
+    last_error = "no model tried"
+    for model in models:
+        try:
+            response = httpx.post(_API % model, headers=headers, json=body,
+                                  timeout=timeout)
+        except Exception as exc:  # network hiccup: try the next model
+            last_error = "%s: %s" % (model, exc)
+            continue
+        if response.status_code in (404, 429, 500, 503):
+            last_error = "%s -> HTTP %s" % (model, response.status_code)
+            continue
+        response.raise_for_status()
+        return response.json()
+    raise RuntimeError("Gemini unavailable: %s" % last_error)
 
 class AskRequest(BaseModel):
     text: str
@@ -97,47 +131,54 @@ def _context(db: Session, tenant_id: int, agent: Agent) -> Dict[str, Any]:
 
 
 def _fallback_answer(ctx: Dict[str, Any], text: str) -> str:
+    """Hindi spoken answer, used only when Gemini cannot be reached."""
     today = ctx["today"]
-    parts = ["Main %s hoon, %s department me %s. Abhi main %s."
-             % (ctx["agent"], ctx["department"], ctx["role"],
-                ctx["current_task"] or "kaam ke liye taiyaar hoon")]
+    task = ctx["current_task"] or "काम के लिए तैयार"
+    parts = ["मैं %s हूँ, %s विभाग में %s हूँ। अभी मैं %s।"
+             % (ctx["agent"], ctx["department"], ctx["role"], task)]
     if not today["leads"] and not today["runs"] and not today["approvals"]:
-        parts.append("Sach ye hai ki aaj ka koi data nahi hai — aaj 0 leads, "
-                     "0 runs aur 0 approvals aaye hain.")
+        parts.append("सच ये है कि आज का कोई डेटा नहीं है — आज शून्य लीड, "
+                     "शून्य रन और शून्य अप्रूवल आए हैं।")
     else:
-        parts.append("Aaj ke asli numbers: %d leads, %d runs, %d approvals."
+        parts.append("आज के असली आंकड़े: %d लीड, %d रन और %d अप्रूवल।"
                      % (today["leads"], today["runs"], today["approvals"]))
     if ctx["tools"]:
-        parts.append("Mere tools: %s." % ", ".join(ctx["tools"][:5]))
+        parts.append("मेरे टूल्स: %s।" % ", ".join(ctx["tools"][:5]))
     return " ".join(parts)
 
 
 def gemini_answer(api_key: str, ctx: Dict[str, Any], text: str,
                   language: str) -> str:
     """One short spoken answer from Gemini, grounded in ctx only."""
-    import httpx
-
+    wanted = (language or "").strip().lower()
+    if wanted.startswith("en"):
+        language_line = "Answer in simple spoken English."
+    else:
+        # Default is Hindi in Devanagari: the speech engine reads this text
+        # aloud and pronounces Devanagari Hindi naturally.
+        language_line = ("Always answer in Hindi written in Devanagari script, "
+                         "simple everyday Hindi. Keep names, numbers and tool "
+                         "names as they are.")
     prompt = (
-        "You are %s, a %s in the %s department, answering your boss out loud. "
-        "Answer the question in the same language as the question "
-        "(Hinglish question -> Hinglish answer in Roman script; requested "
-        "language: %s). Keep it short, 2-4 spoken sentences. Use ONLY the "
-        "facts in the JSON context; never invent numbers. If today's counts "
-        "are all zero, say clearly that there is no data today."
-        % (ctx["agent"], ctx["role"], ctx["department"], language or "auto"))
+        "You are %s, a %s in the %s department, answering your boss out loud "
+        "on a call. %s Keep it short: two or three spoken sentences, plain "
+        "text only, no lists, no markdown, no emoji. Use ONLY the facts in "
+        "the JSON context; never invent numbers. If today's counts are all "
+        "zero, say clearly that there is no data today."
+        % (ctx["agent"], ctx["role"], ctx["department"], language_line))
     body = {
         "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [{"text": json.dumps(
             {"question": text, "context": ctx}, ensure_ascii=False)}]}],
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 400},
     }
-    response = httpx.post(_API % ANSWER_MODEL, params={"key": api_key},
-                          json=body, timeout=45)
-    response.raise_for_status()
-    data = response.json()
+    data = _gemini_post(api_key, _model_chain(ANSWER_MODEL,
+                                               ANSWER_FALLBACK_MODELS),
+                        body, 45)
     candidates = data.get("candidates") or []
     parts = ((candidates[0] if candidates else {}).get("content") or {}).get("parts") or []
-    answer = "".join(p.get("text", "") for p in parts).strip()
+    answer = "".join(p.get("text", "") for p in parts
+                     if not p.get("thought")).strip()
     if not answer:
         raise ValueError("empty Gemini answer")
     return answer
@@ -153,23 +194,43 @@ def _pcm_to_wav(pcm: bytes, rate: int = 24000) -> bytes:
     return buf.getvalue()
 
 
+def _speech_text(text: str) -> str:
+    """Clean an answer for speaking: no markdown/emoji, no repeated lines, short."""
+    clean = re.sub(r"[*_`#]+", "", text or "")
+    clean = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", clean)
+    clean = re.sub(r"\s+", " ", clean).strip()
+    sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", clean)
+                 if s.strip()]
+    unique: list = []
+    for sentence in sentences:
+        if not unique or sentence != unique[-1]:
+            unique.append(sentence)
+    kept: list = []
+    size = 0
+    for sentence in unique:
+        if kept and size + len(sentence) > 600:
+            break
+        kept.append(sentence)
+        size += len(sentence) + 1
+    return " ".join(kept)
+
+
 def gemini_tts(api_key: str, text: str,
                voice: str = TTS_VOICE) -> Tuple[str, str]:
     """Gemini TTS clip as (base64, mime) in the agent's own voice."""
-    import httpx
-
+    speech = _speech_text(text)
+    if not speech:
+        raise ValueError("nothing to speak")
     body = {
-        "contents": [{"parts": [{"text": text}]}],
+        "contents": [{"parts": [{"text": speech}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {
                 "voiceName": voice or TTS_VOICE}}},
         },
     }
-    response = httpx.post(_API % TTS_MODEL, params={"key": api_key},
-                          json=body, timeout=60)
-    response.raise_for_status()
-    data = response.json()
+    data = _gemini_post(api_key, _model_chain(TTS_MODEL, TTS_FALLBACK_MODELS),
+                        body, 60)
     candidates = data.get("candidates") or []
     parts = ((candidates[0] if candidates else {}).get("content") or {}).get("parts") or []
     for part in parts:

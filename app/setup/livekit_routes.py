@@ -29,10 +29,10 @@ from pydantic import BaseModel
 
 router = APIRouter(tags=["setup"])
 
-TOKEN_SHA256 = "1b2f7065b151f1fd9f5386aedbce8e6bb99963a8c0d3595257c41d5b1d4e78ae"
+TOKEN_SHA256 = "4c437d4d55f294c95532eefe85d74e610a1fab0b131da4a815f92c555a19220e"
 _ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = Path(os.getenv("AGENT_OS_ENV_FILE", str(_ROOT / ".env")))
-MARKER = Path(os.getenv("AGENT_OS_SETUP_LIVEKIT_MARKER", str(_ROOT / ".setup_livekit_done")))
+MARKER = Path(os.getenv("AGENT_OS_SETUP_LIVEKIT_MARKER", "/data/.setup_livekit_done"))
 _NAMES = ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")
 _URL_RE = re.compile(r"^wss://[a-z0-9](?:[a-z0-9-]{0,60}[a-z0-9])?\.livekit\.cloud$")
 _KEY_RE = re.compile(r"^API[A-Za-z0-9]{8,60}$")
