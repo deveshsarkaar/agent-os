@@ -102,7 +102,6 @@
         draw(st,t); st.frames++;
       }
     }
-    if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick);
   }
   function tick(now){ LASTT=now; renderFrame(now); if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick); }
   function fallbackTick(){ if(document.hidden) return; var now=performance.now(); if(now-LASTT<450) return; LASTT=now; renderFrame(now); }
