@@ -58,6 +58,10 @@ function initPhotoHero(opts) {
     if (window.matchMedia) { try { return window.matchMedia("(max-width: 760px)").matches; } catch (e) {} }
     return (window.innerWidth || 1200) <= 760;
   }
+  /* FE-PROD-15: pack pages get their own agents only — no real-estate seat labels or chatter. */
+  function packSlugNow() { try { return window.PV_PACK_SLUG || "real_estate"; } catch (e) { return "real_estate"; } }
+  function isRealPackNow() { return packSlugNow() === "real_estate"; }
+  function packDisplayName() { try { var i = window.PV_PACK_INFO; if (i && i.name) return String(i.name); } catch (e) {} return "your team"; }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   /* ------------------------------------------------------------ styles */
@@ -204,6 +208,9 @@ function initPhotoHero(opts) {
     var name = a ? String(a.name || a.full_name || "AI teammate").trim() : "";
     var first = name ? name.split(/\s+/)[0] : "";
     var role = a ? String(a.role || a.designation || "AI specialist").trim() : "";
+    var hideEmpty = !isRealPackNow() && !a;
+    if (s.btn) s.btn.style.display = hideEmpty ? "none" : "";
+    if (s.tile) s.tile.style.display = hideEmpty ? "none" : "";
 
     if (s.nameEl) s.nameEl.textContent = a ? first : s.label;
     if (s.roleEl) s.roleEl.textContent = a ? role : "Connecting…";
@@ -410,13 +417,22 @@ function initPhotoHero(opts) {
     var s = greetSlot(); var a = s.agent;
     var online = (liveSummary && (liveSummary.online != null ? liveSummary.online : liveSummary.total)) || employees.length;
     var lines = [];
-    if (a) lines.push({ title: "Hello Namaste!", body: "I am " + a.name + ", " + (a.role || "front desk specialist") + ". How can I help you today?" });
-    else lines.push({ title: "Hello Namaste!", body: "Welcome to Ghar Leads. How can I help you today?" });
-    lines.push({ title: "Live office", body: "Click any teammate to open their live profile." });
-    if (online) lines.push({ title: "Meet the team", body: online + " AI specialists are online right now." });
-    lines.push({ title: "Talk to your team", body: "Ask about leads, property matches, site visits or follow-ups." });
+    if (isRealPackNow()) {
+      if (a) lines.push({ title: "Hello Namaste!", body: "I am " + a.name + ", " + (a.role || "front desk specialist") + ". How can I help you today?" });
+      else lines.push({ title: "Hello Namaste!", body: "Welcome to Ghar Leads. How can I help you today?" });
+      lines.push({ title: "Live office", body: "Click any teammate to open their live profile." });
+      if (online) lines.push({ title: "Meet the team", body: online + " AI specialists are online right now." });
+      lines.push({ title: "Talk to your team", body: "Ask about leads, property matches, site visits or follow-ups." });
+    } else {
+      if (a) lines.push({ title: "Hello Namaste!", body: "I am " + a.name + ", " + (a.role || "AI specialist") + ". How can I help you today?" });
+      else lines.push({ title: "Hello Namaste!", body: "Welcome to " + packDisplayName() + ". How can I help you today?" });
+      lines.push({ title: "Live office", body: "Click any teammate to open their live profile." });
+      if (online) lines.push({ title: "Meet the team", body: online + " AI specialists are online right now." });
+      lines.push({ title: "Talk to your team", body: "Ask about your team's work, tasks or updates." });
+    }
     return lines[greetIdx++ % lines.length];
   }
+
   function runGreeting(force) {
     if (destroyed) return;
     var l = greetingLine();
@@ -434,6 +450,12 @@ function initPhotoHero(opts) {
     ["Follow-up batch ready?", "Final review is done."],
     ["Outreach draft ready?", "Sending it for approval."]
   ];
+  var GENERIC_CHATTER = [
+    ["Task list ready?", "Checking the details now."],
+    ["Update confirmed?", "Sharing the summary now."],
+    ["Follow-up ready?", "Final review is done."],
+    ["Draft ready?", "Sending it for approval."]
+  ];
   function chatterTick() {
     if (destroyed || mtgOn || document.hidden) return;
     var now = nowMs();
@@ -441,7 +463,8 @@ function initPhotoHero(opts) {
     var mobile = isMobile();
     var vis = SLOTS.filter(function (s) { return s.agent && (mobile || !s.covered); });
     if (vis.length < 2) return;
-    var pair = CHATTER[chatIdx % CHATTER.length]; chatIdx++;
+    var pool = isRealPackNow() ? CHATTER : GENERIC_CHATTER;
+    var pair = pool[chatIdx % pool.length]; chatIdx++;
     var a = vis[chatIdx % vis.length];
     var b = vis[(chatIdx + 1) % vis.length];
     if (a === b) return;

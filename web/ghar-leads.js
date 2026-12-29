@@ -44,16 +44,48 @@
     if(raw[name]) return '<svg viewBox="0 0 24 24">'+raw[name]+'</svg>';
     return '<svg viewBox="0 0 24 24"><path d="'+(p[name]||p.users)+'"/></svg>';
   }
-  var PACK_SLUG='real_estate', PACK_INFO=null;
-  try{ var _pk=new URLSearchParams(location.search).get('pack'); if(_pk && /^[a-z0-9_]{1,48}$/.test(_pk)) PACK_SLUG=_pk; }catch(e){}
+  var PACK_SLUG='real_estate', PACK_INFO=null, PACK_DEMO=null;
+  try{ var _pk=new URLSearchParams(location.search).get('pack'); if(_pk && /^[a-z0-9_-]{1,48}$/.test(_pk)) PACK_SLUG=_pk; }catch(e){}
+  function isRealPack(){ return PACK_SLUG==='real_estate'; }
+  try{ window.PV_PACK_SLUG=PACK_SLUG; }catch(e){}
   function packUrl(u){
     if(PACK_SLUG==='real_estate') return u;
     var pre=['/api/bootstrap','/api/kpis','/api/agents','/api/company/workforce','/api/industry-demo','/api/reports','/api/overview','/api/events','/api/runs'];
     for(var i=0;i<pre.length;i++){ if(u.indexOf(pre[i])===0) return u + (u.indexOf('?')>=0?'&':'?') + 'pack=' + encodeURIComponent(PACK_SLUG); }
     return u;
   }
-  function packName(){ if(PACK_INFO && PACK_INFO.name) return String(PACK_INFO.name); return PACK_SLUG.replace(/_/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
+  function packName(){ if(PACK_INFO && PACK_INFO.name) return String(PACK_INFO.name); return PACK_SLUG.replace(/[_-]/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
   function packSummary(){ return (PACK_INFO && PACK_INFO.summary) ? String(PACK_INFO.summary) : ''; }
+  /* FE-PROD-15: non-real-estate packs are rendered from the pack demo API (departments + agents), never from the hard-coded real-estate lists. */
+  function packDeptSource(){
+    if(PACK_DEMO && Array.isArray(PACK_DEMO.departments) && PACK_DEMO.departments.length) return PACK_DEMO.departments;
+    return S.departments||[];
+  }
+  function deptSpecs(){
+    if(isRealPack()) return DEPT_SPECS;
+    var src=packDeptSource(), seen={}, out=[];
+    src.forEach(function(d,i){
+      var key=String((d&&(d.key||d.id||d.name))||('dept'+i));
+      if(seen[key]) return; seen[key]=1;
+      var nm=String((d&&(d.name||d.title||d.key))||key);
+      out.push({key:key, name:nm, short:nm, cls:['indigo','blue','orange','sky','red'][i%5], icon:['users','phone','send','chart','db','video'][i%6], defaultTask:'Pick up the next task for this department.'});
+    });
+    return out;
+  }
+  function teamItems(){
+    if(isRealPack()) return OUR_TEAMS;
+    return deptRecords().map(function(d){ return {name:d.name, icon:d.icon, dept:d.key}; });
+  }
+  function applyPackDemo(d){
+    if(!d || typeof d!=='object') return;
+    PACK_DEMO=d;
+    if(d.company) S.company=mergeCompany(d.company);
+    if(Array.isArray(d.departments)) S.departments=d.departments;
+    if(Array.isArray(d.agents)) S.agents=d.agents;
+    if(d.kpis) S.kpis=d.kpis;
+    /* /api/company/workforce is not pack-aware yet; build the workforce view from the pack demo so real-estate staff never leak in. */
+    S.workforce={employees:(d.agents||[]).slice(), departments:(d.departments||[]).slice(), summary:{total:(d.agents||[]).length, online:(d.agents||[]).length, working:0}};
+  }
   function applyPackBranding(){
     if(PACK_SLUG==='real_estate') return;
     var name=packName(), sum=packSummary();
@@ -69,7 +101,9 @@
   }
   async function getJSON(url){ var r=await fetch(packUrl(url),{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
   function mergeCompany(c){
-    c=c||{}; var out=Object.assign({},FALLBACK_COMPANY);
+    c=c||{};
+    /* real-estate fallback company must never fill the gaps of a pack profile */
+    var out=isRealPack()?Object.assign({},FALLBACK_COMPANY):{name:'',brand_name:'',tagline:'',owner_name:'',initials:'',pack_key:PACK_SLUG,industry_label:'',location:'',logo_url:''};
     Object.keys(c).forEach(function(k){ if(c[k]!==null && c[k]!==undefined && c[k]!=='') out[k]=c[k]; });
     return out;
   }
@@ -83,7 +117,7 @@
     return S.agents||[];
   }
   function roleText(r){ var s=String(r==null?'':r).replace(/\s+/g,' ').trim(); s=s.replace(/\bCopyWriter\b/g,'Copywriter').replace(/\bCopy Writer\b/g,'Copywriter'); return s||'AI specialist'; }
-  function deptLabel(v){ var k=String(v==null?'':v).trim(); if(!k) return ''; for(var i=0;i<DEPT_SPECS.length;i++){ if(DEPT_SPECS[i].key===k) return DEPT_SPECS[i].short; } return k.replace(/_/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
+  function deptLabel(v){ var k=String(v==null?'':v).trim(); if(!k) return ''; var _dl=deptSpecs(); for(var i=0;i<_dl.length;i++){ if(_dl[i].key===k) return _dl[i].short; } return k.replace(/_/g,' ').replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); }
   function allEmployees(){
     var base=(S.agents||[]).slice();
     var live=workforceEmployees(); var byId={};
@@ -97,7 +131,7 @@
   function deptRecords(){
     var byKey={}; (S.departments||[]).forEach(function(d){ byKey[d.key||d.id]=d; });
     var wfBy={}; if(S.workforce && Array.isArray(S.workforce.departments)) S.workforce.departments.forEach(function(d){ wfBy[d.key]=d; });
-    return DEPT_SPECS.map(function(spec){
+    return deptSpecs().map(function(spec){
       var d=byKey[spec.key]||{}, w=wfBy[spec.key]||{};
       var list=agentsFor(spec.key);
       var count=num(w.count); if(count===null) count=num(d.count); if(count===null) count=list.length;
@@ -112,6 +146,12 @@
 
   function renderTeams(){
     var el=$('pvTeamList'); if(!el) return;
+    if(!isRealPack()){
+      el.innerHTML=teamItems().map(function(t){
+        return '<button class="pv-team-item" type="button" data-dept="'+esc(t.dept)+'"><span class="pv-team-ico">'+icon(t.icon)+'</span><span><b>'+esc(t.name)+'</b></span></button>';
+      }).join('');
+      return;
+    }
     el.innerHTML=OUR_TEAMS.map(function(t){
       return '<button class="pv-team-item" type="button" data-service="'+esc(t.service)+'"><span class="pv-team-ico">'+icon(t.icon)+'</span><span><b>'+esc(t.name)+'</b></span></button>';
     }).join('');
@@ -120,7 +160,7 @@
     var recs=deptRecords();
     var heroEl=$('pvHeroPeople');
     if(heroEl){
-      heroEl.innerHTML=OUR_TEAMS.map(function(t,i){
+      heroEl.innerHTML=teamItems().map(function(t,i){
         return '<span class="pv-seat-tag s'+(i+1)+'">'+esc(t.name)+'</span>';
       }).join('');
     }
@@ -199,7 +239,11 @@
   }
   function renderActivity(){
     var list=(S.overview && S.overview.recent_activity) || []; var el=$('pcActivityList'); if(!el) return;
-    if(!list.length){ el.innerHTML='<li class="pv-empty">No activity yet. New leads and agent work will show here.</li>'; return; }
+    if(!isRealPack()){
+      var _keys={}; deptSpecs().forEach(function(d){ _keys[d.key]=1; });
+      list=list.filter(function(a){ return a && _keys[String(a.department||'')]; });
+    }
+    if(!list.length){ el.innerHTML='<li class="pv-empty">'+(isRealPack()?'No activity yet. New leads and agent work will show here.':'No activity yet. New work from your team will show here.')+'</li>'; return; }
     el.innerHTML=list.slice(0,6).map(function(a){ var m=moduleFor(a.kind,a.title,a.department); var tag=deptLabel(a.department||m[2]); return '<li><span class="pv-act-ico '+m[0]+'">'+m[1]+'</span><span class="pv-act-text"><b>'+esc(a.title||'Activity')+'</b></span><span class="pv-act-ago">'+esc(ago(a.ago_minutes,a.created_at))+'</span><span class="pv-act-tag '+m[0]+'">'+esc(tag)+'</span></li>'; }).join('');
   }
   function setLive(status, ok){
@@ -207,10 +251,59 @@
     pill.classList.toggle('err', ok===false); if(txt) txt.textContent=status;
   }
   function heroSync(){ try { window.dispatchEvent(new CustomEvent("pv-hero-sync",{detail:{employees:allEmployees(),summary:(S.workforce&&S.workforce.summary)||{}}})); }catch(e){} }
-  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
+  function renderPackShell(){
+    if(isRealPack()) return;
+    var name=packName(), sum=packSummary(), recs=deptRecords();
+    /* Our Services dock: the static buttons are real-estate services; for a pack show its own departments from the API instead. */
+    var dock=$('services');
+    if(dock){
+      var lbl=dock.querySelector('.pv-dock-label');
+      if(lbl) lbl.innerHTML='<b>Our Departments</b><span>Explore your team \u2192</span>';
+      var old=dock.querySelectorAll('.pv-service'); for(var i=0;i<old.length;i++){ if(old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
+      recs.forEach(function(d){
+        var b=document.createElement('button'); b.className='pv-service'; b.type='button'; b.setAttribute('data-dept', d.key);
+        b.innerHTML='<span class="pv-sico">'+icon(d.icon)+'</span><b>'+esc(d.name)+'</b>';
+        dock.appendChild(b);
+      });
+    }
+    var cta=document.querySelector('.pv-hero-cta [data-scroll="services"]');
+    if(cta) cta.innerHTML='Explore Our Departments <span>\u2192</span>';
+    /* About / overview copy: real-estate BHK paragraph -> pack summary + its departments and agents from the API. */
+    var about=$('about');
+    if(about){
+      var copy=about.querySelector('.pv-about-copy');
+      if(copy){
+        var pts=recs.slice(0,3).map(function(d){
+          var list=agentsFor(d.key);
+          var who=list.length ? list.map(function(a){ return String(a.name||'')+(a.role?' \u2014 '+a.role:''); }).join(', ') : 'Team ready';
+          return '<div><b>'+esc(d.name)+'</b><span>'+esc(who)+'</span></div>';
+        }).join('');
+        copy.innerHTML='<span class="pv-kicker">About '+esc(name)+'</span><h2>'+esc(name)+'</h2><p>'+esc(sum||('Live AI team for '+name+'.'))+'</p>'
+          +'<div class="pv-about-points">'+pts+'</div>'
+          +'<div class="pv-about-actions"><button class="pv-cta orange" type="button" data-action="outreach">Book a Meeting <span>\u2192</span></button><button class="pv-cta dark" type="button" data-action="tools">Explore connectors</button></div>';
+      }
+      var card=about.querySelector('.pv-about-card');
+      if(card){
+        var bb=card.querySelector('.pv-about-brand b'); if(bb) bb.textContent=name;
+        var bs=card.querySelector('.pv-about-brand div span'); if(bs) bs.textContent='AI Team';
+        var ul=card.querySelector('ul');
+        if(ul){
+          var rows=recs.map(function(d,n){
+            var list=agentsFor(d.key);
+            var txt=list.length ? list.map(function(a){ return String(a.name||'')+(a.role?' \u2014 '+a.role:''); }).join(', ') : 'Team ready';
+            return '<li><i>'+('0'+(n+1)).slice(-2)+'</i><div><b>'+esc(d.name)+'</b><span>'+esc(txt)+'</span></div></li>';
+          });
+          ul.innerHTML=rows.length ? rows.join('') : '<li><i>01</i><div><b>'+esc(name)+'</b><span>Team ready</span></div></li>';
+        }
+      }
+    }
+  }
+  function renderAll(){ applyCompany(); renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); renderPackShell(); heroSync(); }
 
   async function loadOverview(days){
     S.days=days||S.days;
+    /* /api/company/overview is not pack-aware yet; a non-real-estate pack must never show real-estate business or activity rows. */
+    if(!isRealPack()){ S.overview=null; renderAll(); return; }
     try{ S.overview=await getJSON('/api/company/overview?days='+S.days); }catch(e){ S.overview=S.overview||null; }
     if(S.overview){
       S.company=mergeCompany(S.overview.company||S.company);
@@ -219,17 +312,23 @@
     renderAll();
   }
   async function refreshLive(silent){
+    if(!isRealPack()){
+      try{ var _pd=await getJSON('/api/industry-demo'); applyPackDemo(_pd); }catch(e){}
+      renderAll();
+      return;
+    }
     var results=await Promise.allSettled([getJSON('/api/company/workforce?limit=200'), getJSON('/api/company/overview?days='+S.days)]);
     if(results[0].status==='fulfilled'){ S.workforce=results[0].value; S.departments=(S.workforce.departments||S.departments); }
     if(results[1].status==='fulfilled'){ S.overview=results[1].value; if(S.overview.company) S.company=mergeCompany(S.overview.company); }
     if(results[0].status==='rejected' && !silent){ setLive('Live workforce API deploying',false); } else if(results[1].status==='fulfilled'){ setLive('Live · connected',true); }
-    if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); heroSync(); }
+    if(!silent) renderAll(); else { renderTeams(); renderPeople(); renderSpotlight(); renderDepartments(); renderBusiness(); renderCampaigns(); renderActivity(); renderPackShell(); heroSync(); }
   }
   async function boot(){
     var packDemo=null;
-    if(PACK_SLUG!=='real_estate'){
+    if(!isRealPack()){
       try{ var _dr=await fetch(packUrl('/api/industry-demo'),{headers:{'Accept':'application/json'}}); if(_dr.ok){ packDemo=await _dr.json(); } }catch(e){}
       try{ var _ind=await getJSON('/api/industries'); var _arr=Array.isArray(_ind)?_ind:((_ind&&_ind.industries)||[]); _arr.forEach(function(x){ if(x.slug===PACK_SLUG) PACK_INFO=x; }); }catch(e){}
+      try{ window.PV_PACK_INFO={slug:PACK_SLUG, name:packName(), summary:packSummary()}; }catch(e){}
     }
     var results=await Promise.allSettled([getJSON('/api/bootstrap'),getJSON('/api/kpis'),getJSON('/api/health'),getJSON('/api/company/workforce?limit=200')]);
     if(results[0].status==='fulfilled'){ var b=results[0].value; S.agents=b.agents||[]; S.pending=b.pending||[]; if(b.company) S.company=mergeCompany(b.company); if(Array.isArray(b.departments)) S.departments=b.departments; }
@@ -237,11 +336,15 @@
     if(results[3].status==='fulfilled') S.workforce=results[3].value;
     if(results[2].status==='fulfilled' && results[3].status==='fulfilled') setLive('Live · connected',true);
     else setLive('Live · overview mode',true);
-    if(packDemo){ if(packDemo.company) S.company=mergeCompany(packDemo.company); if(Array.isArray(packDemo.departments)) S.departments=packDemo.departments; if(Array.isArray(packDemo.agents)) S.agents=packDemo.agents; if(packDemo.kpis) S.kpis=packDemo.kpis; if(packDemo.workforce) S.workforce=packDemo.workforce; }
-    if(PACK_SLUG!=='real_estate'){ if(!S.company || !S.company.brand_name || S.company.brand_name==='Ghar Leads'){ S.company=Object.assign({},S.company,{brand_name:packName(),name:packName(),industry_label:packName(),tagline:packSummary()}); } }
+    if(packDemo){ applyPackDemo(packDemo); }
+    if(!isRealPack()){
+      if(!S.company || !S.company.brand_name || S.company.brand_name==='Ghar Leads'){ S.company=Object.assign({},S.company,{brand_name:packName(),name:packName(),industry_label:packName(),tagline:packSummary()}); }
+      /* workforce/overview responses fetched above are not pack-aware, so only the pack demo workforce is kept */
+      if(!packDemo) S.workforce=null;
+    }
     applyPackBranding();
     await loadOverview(30);
-    if(!S.overview) renderAll();
+    if(!S.overview && isRealPack()) renderAll();
     if(S.polling) clearInterval(S.polling);
     S.polling=setInterval(function(){ if(!document.hidden) refreshLive(true); }, 8000);
   }
@@ -711,7 +814,7 @@
   }
   async function loadIntegrations(){ if(S.integrations) return S.integrations; try{ var data=await getJSON('/api/integrations'); S.integrations=data; return data; }catch(e){ return null; } }
   async function openDept(key){
-    var spec=DEPT_SPECS.filter(function(d){ return d.key===key; })[0] || {name:key,short:key}; var list=agentsFor(key);
+    var spec=deptSpecs().filter(function(d){ return d.key===key; })[0] || {name:key,short:key}; var list=agentsFor(key);
     var html='<div class="pv-tagrow" style="margin-bottom:12px"><span class="pv-tag">'+list.length+' specialists</span><span class="pv-tag grey">Live roster</span></div>';
     html+= list.length ? '<div class="pv-agent-grid">'+list.map(function(a){ return '<button class="pv-agent-mini" type="button" data-agent="'+esc(a.id)+'"><span class="pv-sr-avatar" style="background:'+colorFor(a.department+a.name)+'">'+esc(initials(a.name))+'</span><span><b>'+esc(a.name)+'</b><span>'+esc(a.role||'AI specialist')+'</span></span></button>'; }).join('')+'</div>' : '<p class="pv-form-note">No agents seeded in this department yet.</p>';
     html+='<h4>Connectors &amp; tools</h4><div id="pcDeptInt"><p class="pv-form-note">Loading catalogue…</p></div>';
@@ -761,15 +864,18 @@
     var body=$('pcToolsBody'); var data=await loadIntegrations(); if(!body) return;
     var all=[]; if(data){ if(Array.isArray(data)) all=data; else if(Array.isArray(data.integrations)) all=data.integrations; else if(data.departments){ Object.keys(data.departments).forEach(function(k){ (data.departments[k]||[]).forEach(function(x){ if(!x.department) x.department=k; all.push(x); }); }); } }
     if(!all.length){ body.innerHTML='<div class="pv-result err">Integrations catalogue API is not live yet. Supported tools will appear here after backend deploy.</div>'; return; }
-    var html=''; DEPT_SPECS.forEach(function(spec){ var arr=all.filter(function(x){ return x.department===spec.key; }); if(!arr.length) return; html+='<h4>'+esc(spec.short)+' · '+arr.length+'</h4>'+arr.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon('send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+'</span></span><em class="'+(it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join(''); });
+    var html=''; deptSpecs().forEach(function(spec){ var arr=all.filter(function(x){ return x.department===spec.key; }); if(!arr.length) return; html+='<h4>'+esc(spec.short)+' · '+arr.length+'</h4>'+arr.map(function(it){ return '<div class="pv-int-item"><span class="pv-act-ico">'+icon('send')+'</span><span><b>'+esc(it.name||it.key)+'</b><span>'+esc(it.kind||'connector')+'</span></span><em class="'+(it.connected?'on':'')+'">'+(it.connected?'Connected':it.implemented?'Adapter ready':'Needs API key')+'</em></div>'; }).join(''); });
     body.innerHTML=html||'<p class="pv-form-note">Catalogue empty.</p>';
   }
   function openSettings(){
-    var c=S.company; openDrawer('<div><h3>Settings</h3><p>Company profile &amp; workspace</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#2563eb">'+esc((c.initials||'GL').slice(0,3))+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.industry_label||'Real Estate')+'</p></div></div><dl class="pv-kv"><dt>Brand</dt><dd>'+esc(c.brand_name)+'</dd><dt>Tagline</dt><dd>'+esc(c.tagline)+'</dd><dt>Owner</dt><dd>'+esc(c.owner_name||'')+'</dd><dt>Location</dt><dd>'+esc(c.location||'—')+'</dd><dt>Industry pack</dt><dd>'+esc(c.pack_key||'—')+'</dd></dl><p class="pv-form-note">Brand and owner profile come from the backend tenant. API keys are stored only in secure server-side storage, never in chat.</p>');
+    var c=S.company; openDrawer('<div><h3>Settings</h3><p>Company profile &amp; workspace</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#2563eb">'+esc((c.initials||initials(c.name||packName())).slice(0,3))+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.industry_label||packName())+'</p></div></div><dl class="pv-kv"><dt>Brand</dt><dd>'+esc(c.brand_name)+'</dd><dt>Tagline</dt><dd>'+esc(c.tagline)+'</dd><dt>Owner</dt><dd>'+esc(c.owner_name||'')+'</dd><dt>Location</dt><dd>'+esc(c.location||'—')+'</dd><dt>Industry pack</dt><dd>'+esc(c.pack_key||'—')+'</dd></dl><p class="pv-form-note">Brand and owner profile come from the backend tenant. API keys are stored only in secure server-side storage, never in chat.</p>');
   }
   function openContact(){
     var c=S.company;
-    openDrawer('<div><h3>Contact Ghar Leads</h3><p>Har property, sahi grahak tak</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#f97316">GL</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.tagline||'Har property, sahi grahak tak')+'</p></div></div><p>Site visit book karna ho ya property ke baare me poochhna ho — hamari AI team outreach run queue karegi aur approval ke baad hi message send hoga.</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvContactBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvContactTeam">Meet the team</button></div>');
+    var nm=isRealPack()?'Ghar Leads':packName();
+    var tag=isRealPack()?'Har property, sahi grahak tak':(packSummary()||('Live AI team for '+nm));
+    var intro=isRealPack()?'Site visit book karna ho ya property ke baare me poochhna ho — hamari AI team outreach run queue karegi aur approval ke baad hi message send hoga.':'Koi bhi sawaal ho — hamari AI team outreach run queue karegi aur approval ke baad hi message send hoga.';
+    openDrawer('<div><h3>Contact '+esc(nm)+'</h3><p>'+esc(tag)+'</p></div>','<div class="pv-detail-top"><div class="pv-detail-avatar" style="background:#f97316">'+esc((c.initials||initials(nm)).slice(0,3))+'</div><div><h3>'+esc(c.name||nm)+'</h3><p>'+esc(c.tagline||tag)+'</p></div></div><p>'+esc(intro)+'</p><div class="pv-row-actions"><button class="pv-btn" type="button" id="pvContactBook">Book a Meeting</button><button class="pv-btn ghost" type="button" id="pvContactTeam">Meet the team</button></div>');
     var b=$('pvContactBook'), t=$('pvContactTeam'); if(b) b.onclick=openOutreach; if(t) t.onclick=openTeam;
   }
   function openApprovals(){
@@ -785,8 +891,9 @@
     btn.disabled=true; var old=btn.textContent; btn.textContent='Starting…';
     if(out){ out.classList.remove('hidden'); out.className='pv-result'; out.textContent='Dispatching one real task per department...'; }
     var queued=[], errors=[];
-    for(var i=0;i<DEPT_SPECS.length;i++){
-      var d=DEPT_SPECS[i];
+    var _workSpecs=deptSpecs();
+    for(var i=0;i<_workSpecs.length;i++){
+      var d=_workSpecs[i];
       try{ var r=await fetch('/api/company/workforce/dispatch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department:d.key,instruction:d.defaultTask})}); var data=await r.json(); if(!r.ok) throw new Error(data.detail||('HTTP '+r.status)); queued.push(d.short+' #'+data.run_id); }catch(e){ errors.push(d.short+': '+e.message); }
     }
     btn.disabled=false; btn.textContent=old;
