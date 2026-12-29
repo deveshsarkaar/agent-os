@@ -24,7 +24,7 @@
     if(!canvas||!canvas.getContext) return null;
     var old=canvas.__pvAvatar; if(old){ var ix=STAGES.indexOf(old); if(ix>=0) STAGES.splice(ix,1); }
     var st={canvas:canvas,ctx:canvas.getContext('2d'),agent:agent||{},id:String((agent&&agent.id)||''),phase:Math.random()*6.28,seed:hash(String(agent&&agent.name)+'|'+(opts&&opts.index)),p:pal(agent,opts||{}),nextBlink:performance.now()/1000+1+Math.random()*3,mouth:0,gestureLift:0,gesture:'idle',speaking:false,frames:0};
-    size(st); canvas.__pvAvatar=st; STAGES.push(st); return st;
+    size(st); canvas.__pvAvatar=st; STAGES.push(st); try{ draw(st, performance.now()/1000); st.frames=1; }catch(e){} return st;
   }
   function measure(){
     ENERGY=0; ZCR=0;
@@ -75,7 +75,8 @@
     c.strokeStyle=p.lip; c.lineWidth=Math.max(1.2,w*0.012); c.beginPath(); c.moveTo(-mw,my); c.quadraticCurveTo(0,my+Math.min(h*0.012,open*0.4),mw,my); c.stroke();
     c.restore();
   }
-  function tick(now){
+  var LASTT=0;
+  function renderFrame(now){
     FRAMES++; var t=now/1000; measure();
     var i=0;
     for(i=STAGES.length-1;i>=0;i--){ if(!STAGES[i].canvas.isConnected) STAGES.splice(i,1); }
@@ -103,6 +104,9 @@
     }
     if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick);
   }
+  function tick(now){ LASTT=now; renderFrame(now); if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(tick); }
+  function fallbackTick(){ if(document.hidden) return; var now=performance.now(); if(now-LASTT<450) return; LASTT=now; renderFrame(now); }
+  if(typeof window.setInterval==='function') window.setInterval(fallbackTick,500);
   window.PVAvatarStage={
     mount:mount,
     setSpeaker:function(id){ SPEAKER=id==null?null:String(id); AMBIENT_ID=null; },
