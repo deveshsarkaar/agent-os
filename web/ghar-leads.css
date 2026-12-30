@@ -1281,3 +1281,14 @@ body.pvm-open{overflow:hidden}
 @keyframes pvmint{0%{transform:scale(1.03)}100%{transform:none}}
 @keyframes pvmbolt{0%{transform:scale(.5) rotate(-18deg);opacity:0}60%{transform:scale(1.25) rotate(6deg);opacity:1}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.pvm-caption.banter .pvm-text,.pvm-tile.interrupting,.pvm-tile.interrupting::after{animation:none}}
+
+/* FE-PROD-26: fuzzy-name readback confirmation */
+.pvv-confirm{margin:0 0 10px;padding:10px 12px;border:1px solid rgba(249,115,22,.55);border-radius:12px;background:rgba(249,115,22,.12);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pvv-confirm.hidden,.pvm-confirm.hidden{display:none}
+.pvv-confirm b{font:600 13px/1.35 system-ui,sans-serif;color:#f8fafc}
+.pvv-confirm-btns,.pvm-confirm{display:flex;align-items:center;gap:8px}
+.pvv-confirm button,.pvm-confirm button{border:0;border-radius:999px;padding:8px 14px;font:700 12px/1.2 system-ui,sans-serif;cursor:pointer}
+#pvConfirmYes,#pvMeetYes{background:#f97316;color:#111827}
+#pvConfirmNo,#pvMeetNo{background:rgba(148,163,184,.22);color:#e2e8f0}
+.pvm-confirm{margin-left:auto;flex:0 0 auto}
+@media (max-width:640px){.pvm-confirm{margin-left:0}}
