@@ -484,7 +484,7 @@
       PVV.speaking=true;
       if(window.PVAvatarStage){
         if(window.PVAvatarStage.setAnalyser) window.PVAvatarStage.setAnalyser(ctx?PVV.analyser:null);
-        if(PVV.activeAgentId && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(PVV.activeAgentId);
+        var spk=pvvActiveAgent(); if(spk && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(spk.id);
       }
       au.onended=pvvHfAfterSpeech; au.onerror=pvvHfAfterSpeech;
       var p=au.play(); if(p&&p.catch) p.catch(function(){ pvvHfAfterSpeech(); });
@@ -556,7 +556,7 @@
       if(!PVV.pcmNext||PVV.pcmNext<now+0.04) PVV.pcmNext=now+0.07;
       PVV.pcmCount=(PVV.pcmCount||0)+1; PVV.audioStarted=true; PVV.speaking=true;
       if(!PVV.pcmNodes) PVV.pcmNodes=[]; PVV.pcmNodes.push(src);
-      if(window.PVAvatarStage){ if(window.PVAvatarStage.setAnalyser) window.PVAvatarStage.setAnalyser(PVV.analyser); if(PVV.activeAgentId && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(PVV.activeAgentId); }
+      if(window.PVAvatarStage){ if(window.PVAvatarStage.setAnalyser) window.PVAvatarStage.setAnalyser(PVV.analyser); var spk=pvvActiveAgent(); if(spk && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(spk.id); }
       src.onended=function(){ PVV.pcmCount=Math.max(0,(PVV.pcmCount||0)-1); var ix=PVV.pcmNodes.indexOf(src); if(ix>=0) PVV.pcmNodes.splice(ix,1); if(PVV.pcmCount===0 && PVV.streamDone && (PVV.audioGen||0)===gen){ PVV.pcmNext=0; pvvHfAfterSpeech(); } };
       src.start(PVV.pcmNext); PVV.pcmNext+=buf.duration; return true;
     }catch(e){ return false; }
@@ -582,7 +582,7 @@
       var decoder=new TextDecoder(); var buf=''; var liveTxt=''; var doneTxt=''; var streamErr=''; var sawAudio=false; var doneSeen=false;
       function applyText(t){ ans.innerHTML='<span class="pvv-who">'+esc(heardName)+'</span><span class="pvv-text">'+esc(t)+'</span>'; }
       function handle(ev){
-        if(!ev||!ev.type) return;
+        if(!ev||!ev.type||mine!==PVV.seq) return;
         if(ev.type==='text'){ if(ev.text){ liveTxt+=ev.text; applyText(liveTxt); meetAnswer(agent,liveTxt); } }
         else if(ev.type==='audio'){
           if(ev.format==='pcm16'||String(ev.audio_mime||ev.mime||'').indexOf('pcm')>=0){ if(pvvPcmChunk(ev.audio_base64)) sawAudio=true; }
@@ -988,6 +988,7 @@
   function meetOpen(){
     PVV.activeAgentId=null; PVV.historyByAgent={}; pvvPaintActive();
     var m=meetEnsure(); meetFillTiles();
+    MEET.camOn=true; meetPaintCam();
     var av=$('pvMeetHostAv'); if(av){ var on=(S.company&&S.company.owner_name)||''; av.textContent=(on.trim().charAt(0)||'A').toUpperCase(); }
     m.classList.remove('hidden'); document.body.classList.add('pvm-open');
     MEET.t0=Date.now(); if(MEET.timer) clearInterval(MEET.timer); MEET.timer=setInterval(meetClock,500); meetClock();
@@ -997,7 +998,7 @@
     meetStartCam();
     meetBanterStart();
   }
-  function closeMeeting(){ var m=MEET.el; if(!m) return; m.classList.add('hidden'); document.body.classList.remove('pvm-open'); if(MEET.timer){ clearInterval(MEET.timer); MEET.timer=null; } meetBanterStop(); meetStopCam(); meetSetSpeak(null); if(PVV.handsfree){ pvvHfStop(); } }
+  function closeMeeting(){ var m=MEET.el; if(!m) return; m.classList.add('hidden'); document.body.classList.remove('pvm-open'); if(MEET.timer){ clearInterval(MEET.timer); MEET.timer=null; } meetBanterStop(); pvvClose(); meetStopCam(); meetSetSpeak(null); if(window.PVAvatarStage && window.PVAvatarStage.setAnalyser) window.PVAvatarStage.setAnalyser(null); }
   function pvvEnsure(){
     if(PVV.panel) return PVV.panel;
     var wrap=document.createElement('div'); wrap.id='pvVoiceRoot';
