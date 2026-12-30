@@ -1292,3 +1292,18 @@ body.pvm-open{overflow:hidden}
 #pvConfirmNo,#pvMeetNo{background:rgba(148,163,184,.22);color:#e2e8f0}
 .pvm-confirm{margin-left:auto;flex:0 0 auto}
 @media (max-width:640px){.pvm-confirm{margin-left:0}}
+
+/* FE-PROD-27: meeting controls + banter voice/reactions + 5th/6th tile grid */
+.pvm-headbtns button.off{background:rgba(255,90,90,.22);color:#ff9d9d}
+#pvMeetSpk .pvm-spkx{display:none}
+#pvMeetSpk[aria-pressed="true"] .pvm-spkx{display:block}
+.pvm-controls button.pvm-cc{font:800 12px/1 Inter,sans-serif;letter-spacing:.3px}
+.pvm-controls button.pvm-cc.off{background:rgba(255,90,90,.22);color:#ff9d9d}
+.pvm-grid[data-count="5"],.pvm-grid[data-count="6"]{grid-template-columns:repeat(3,1fr);gap:6px}
+.pvm-grid[data-count="5"] .pvm-tile,.pvm-grid[data-count="6"] .pvm-tile{padding:9px 4px 10px;min-height:100px;gap:3px}
+.pvm-grid[data-count="5"] .pvm-ring,.pvm-grid[data-count="6"] .pvm-ring{width:46px;height:46px;margin-bottom:2px}
+.pvm-grid[data-count="5"] .pvm-tile b,.pvm-grid[data-count="6"] .pvm-tile b{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvm-grid[data-count="5"] .pvm-role,.pvm-grid[data-count="6"] .pvm-role{font-size:9px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pvm-rx{position:absolute;right:6px;top:26px;z-index:3;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:rgba(8,15,28,.92);border:1px solid rgba(255,255,255,.18);font-size:14px;line-height:1;pointer-events:none;animation:pvmrx 2.8s ease-out forwards}
+@keyframes pvmrx{0%{opacity:0;transform:translateY(6px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1.08)}22%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-10px) scale(.95)}}
+@media (max-width:380px){.pvm-controls{gap:6px}.pvm-controls button{width:40px;height:40px}.pvm-controls .pvm-end{width:40px;height:40px}}
