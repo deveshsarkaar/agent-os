@@ -144,6 +144,11 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "re_scheduled_replies",
     "re_portal_leads",
     "re_portal_intake_events",
+    # P1 presales speed-to-lead (app.presales)
+    "presales_call_attempts",
+    "presales_outbound_queue",
+    "presales_brochures",
+    "presales_whatsapp_sessions",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
@@ -381,7 +386,14 @@ def _ensure_tenant_pack_key_column(bind_engine) -> None:
 
 
 def init_db(bind_engine=None) -> None:
-    from . import models  # noqa: F401  (register mappers)
+    # Register every model-bearing module before create_all, not just
+    # app.models: otherwise tables whose module nobody imported yet
+    # (brain_documents, presales_*, mcp_*, ...) are silently missing from a
+    # fresh database and only appear if import order happened to load
+    # them first. Single registry lives in migrations.postgres_rls.
+    from .migrations.postgres_rls import _register_all_models
+
+    _register_all_models()
 
     target = bind_engine if bind_engine is not None else engine
     Base.metadata.create_all(bind=target)
