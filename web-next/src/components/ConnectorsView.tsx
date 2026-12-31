@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, postJson } from "@/lib/api";
 import type { Industry, IntegrationItem } from "@/lib/types";
+import { SkeletonRows } from "@/components/Skeleton";
 
 type ConnectorStatus = "Connected" | "Key needed" | "Not configured";
 

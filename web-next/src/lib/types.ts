@@ -241,6 +241,7 @@ export interface OnboardingPreview {
 
 /** Payload built by the onboarding wizard (POST /api/tenants/me/onboarding/activate). */
 export interface ActivationPayload {
+  pack_key?: string;
   industry: string;
   custom_industry_name?: string;
   organization_name: string;
@@ -397,4 +398,45 @@ export interface IntegrationsResponse {
   integrations: IntegrationItem[];
   departments?: Record<string, IntegrationItem[]>;
   count?: number;
+}
+
+/** GET /api/properties row (status: active | sold | archived). */
+export interface Property {
+  id: number;
+  tenant_id?: number;
+  title?: string;
+  description?: string;
+  property_type?: string;
+  status?: string | null;
+  price?: number | null;
+  area?: string | null;
+  locality?: string | null;
+  city?: string | null;
+  bhk?: string | number | null;
+  area_sqft?: number | null;
+  created_at?: string | null;
+}
+
+export interface PropertiesResponse {
+  properties: Property[];
+}
+
+/** GET/POST /api/visits row. */
+export interface Visit {
+  id: number;
+  lead_id: number;
+  property_id: number;
+  slot_at: string;
+  status?: string | null;
+  created_at?: string | null;
+}
+
+export interface VisitsResponse {
+  visits: Visit[];
+}
+
+export interface CreateVisitPayload {
+  lead_id: number;
+  property_id: number;
+  slot_at: string;
 }
