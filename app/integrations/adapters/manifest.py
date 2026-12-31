@@ -418,6 +418,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leegality_get_document_status": "read",
         },
     },
+    "cashfree": {
+        "name": "Cashfree",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "cashfree_create_payment_link": "paid",
+        },
+    },
+    "payu": {
+        "name": "PayU",
+        "auth_kind": "oauth2_token",
+        "scopes": ["create_payment_links"],
+        "tools": {
+            "payu_create_payment_link": "paid",
+        },
+    },
 }
 
 
