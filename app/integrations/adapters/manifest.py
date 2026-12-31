@@ -418,6 +418,14 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leegality_get_document_status": "read",
         },
     },
+    "digio": {
+        "name": "Digio",
+        "auth_kind": "basic_auth",
+        "scopes": [],
+        "tools": {
+            "digio_create_esign_request": "paid",
+        },
+    },
 }
 
 
