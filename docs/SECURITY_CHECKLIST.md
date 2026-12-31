@@ -7,7 +7,7 @@ Legend: [x] implemented in code, [ ] pending, [~] partially.
 - [x] Signed session tokens (HS256), expiry enforced server-side
 - [x] Tenant membership verified on every protected request, never trusted from payload
 - [ ] MFA / SSO
-- [ ] Session revocation list
+- [x] Session revocation list (DB-backed, M-PROD-13)
 
 ## Data isolation
 - [x] `tenant_id` on every business table, indexed
@@ -25,17 +25,18 @@ Legend: [x] implemented in code, [ ] pending, [~] partially.
 ## Secrets
 - [x] No secrets in source, prompts or logs
 - [x] Credentials referenced by id, resolved at call time
-- [ ] Vault/KMS integration for self-hosted deployments
+- [x] Vault/KMS integration interface: env/file/Vault-HTTP resolver, redacted values, rotation TTL (M7, docs/DATA_PROTECTION.md); call sites migrate incrementally
 
 ## Application
 - [x] Input validation via Pydantic models
 - [x] SQL access only through parameterised ORM queries
-- [ ] Rate limiting per tenant and per token
+- [x] Rate limiting per tenant and per token (DB-backed M-PROD-13; plan-aware per-tenant limits M7)
 - [~] Security headers (set in app middleware; verify in staging)
 - [ ] CSRF protection for cookie-based sessions (token auth today)
 
 ## Operations
-- [ ] Encrypted backups with restore drill
+- [~] Backups with restore drill (M7: checksum manifest, temp-restore drill, dry-run restore); encryption at rest = encrypted volume/object store, operator-owned
+- [x] PII retention policy engine: per-category windows, dry-run default, tenant-scoped audited purge (M7); scheduler wiring pending operator decision
 - [ ] Dependency scanning in CI
 - [ ] Log redaction review
 - [ ] Incident runbook
