@@ -75,6 +75,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 
 | Connector | Key | Department | Approval | Credentials | Tools |
 |---|---|---|---|---|---|
+| Cashfree | `cashfree` | sales | paid | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | 1 |
 | Exotel | `exotel` | calling | paid | `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_REGION` | 3 |
 | Knowlarity | `knowlarity` | calling | paid | `KNOWLARITY_SR_API_KEY`, `KNOWLARITY_APPLICATION_ACCESS_KEY` | 1 |
 | Plivo | `plivo` | calling | paid | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN` | 1 |
@@ -107,6 +108,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
 | Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
+| PayU | `payu` | sales | paid | `PAYU_CLIENT_ID`, `PAYU_CLIENT_SECRET`, `PAYU_MERCHANT_ID` | 1 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
 | Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
 | Salesforce | `salesforce` | sales | write | `SALESFORCE_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL` | 3 |
@@ -901,6 +903,50 @@ CRM records, visit scheduling and payment links.
 
 **Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
 
+### `cashfree` - Cashfree
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.cashfree.com` |
+| Approval class | paid |
+| Credentials | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` |
+| Auth kind | api_key |
+
+**Where to get it.** Cashfree dashboard -> Developers -> API keys, which shows the Client ID and Client secret this adapter reads. The sandbox keys work against `https://sandbox.cashfree.com`; the adapter is pinned to the production host, so a sandbox check needs the base URL overridden by the caller.
+
+**Verify.** `python scripts/check_cashfree.py` when present (prints `SKIP` without credentials), otherwise call `cashfree_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `cashfree_create_payment_link` | paid | Create a Cashfree payment link for a fixed amount without sending it to the customer. |
+
+**Notes.** `x-api-version` is pinned in the module (2026-01-01, the current Payment Gateway version) because Cashfree rejects a call without it. `link_notify` is always off, so creating a link never messages the payer; sending the link is a separate step. When `reference_id` is given it becomes Cashfree's `link_id`, which Cashfree refuses to repeat, so a retried create cannot produce a second link.
+
+### `payu` - PayU
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://oneapi.payu.in` |
+| Approval class | paid |
+| Credentials | `PAYU_CLIENT_ID`, `PAYU_CLIENT_SECRET`, `PAYU_MERCHANT_ID` |
+| Auth kind | oauth2_token |
+
+**Where to get it.** PayU dashboard -> Developers -> Client ID & Client secret, on the same page as the merchant id. Payment Links use OAuth 2.0, not the hash-based auth of the older PayU APIs.
+
+**Verify.** `python scripts/check_payu.py` when present (prints `SKIP` without credentials), otherwise call `payu_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `payu_create_payment_link` | paid | Create a PayU payment link for a fixed amount. Delivery over email, SMS or WhatsApp happens only when the caller asks for it. |
+
+**Notes.** The adapter exchanges the client credentials for a token on `accounts.payu.in` and caches it until a minute before it expires, so a run of links costs one token call. The token is a credential: it is redacted from logs like the secret it came from. `description` is required by PayU and `invoice_number` is what identifies the link afterwards, so the tool reports it as the reference. Delivery over email, SMS or WhatsApp is off unless the caller sets it in `notify`.
+
 ## Content
 
 Publishing and rendering: social posts, video renders, uploads.
@@ -1096,5 +1142,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 
