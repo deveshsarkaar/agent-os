@@ -96,7 +96,11 @@ def test_copy_all_tables_with_counts_and_checksums(tmp_path):
     report = cutover.copy(source, dest)
     assert report.ok
     by_table = {t.table: t for t in report.tables}
-    assert len(report.tables) == len(Base.metadata.tables) == 31
+    # Count recomputed from the live schema, never hard-coded: a new
+    # model table must be copied (and counted) automatically.
+    cutover._register_all_models()
+    assert len(report.tables) == len(Base.metadata.tables)
+    assert {t.table for t in report.tables} == set(Base.metadata.tables)
     assert by_table["tenants"].copied_rows == 2
     assert by_table["leads"].copied_rows == 2
     assert by_table["rate_limit_buckets"].copied_rows == 1  # non-tenant too
@@ -266,7 +270,9 @@ def test_rls_covers_every_tenant_table_and_only_those():
     tenant_tables = {name for name, table in Base.metadata.tables.items()
                      if "tenant_id" in table.c}
     assert tenant_tables == set(RLS_TENANT_TABLES)
-    assert len(RLS_TENANT_TABLES) == 20
+    # Live-schema count, not a hard-coded number.
+    assert len(RLS_TENANT_TABLES) == len(tenant_tables)
+    assert {"mcp_servers", "mcp_tool_permissions"} <= tenant_tables
     # Global tables deliberately carry no tenant policy.
     for global_table in ("tenants", "users", "rate_limit_buckets",
                          "revoked_tokens", "industries", "tools"):
