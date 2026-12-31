@@ -35,6 +35,7 @@ _PAID_TOOLS = {
     "razorpay_create_payment_link",
     "stripe_create_payment_link",
     "heygen_create_avatar_video",
+    "digio_create_esign_request",
 }
 
 
