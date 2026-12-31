@@ -101,4 +101,4 @@ def test_the_smoke_check_exits_zero_and_skips_without_credentials(monkeypatch):
     result = subprocess.run([sys.executable, str(root / "scripts" / "check_digio.py")],
                             cwd=root, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "SKIP:" in result.stdout, result.stdout
+    assert "SKIP digio:" in result.stdout, result.stdout

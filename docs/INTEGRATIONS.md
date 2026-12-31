@@ -441,8 +441,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
+| `brevo_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
+**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected. `brevo_send_visit_email` sends one lead one visit message: a display name, a comma-separated list or an angle-bracket address is refused rather than guessed at.
 
 ### `msg91` - MSG91
 
@@ -509,8 +510,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
+| `sendgrid_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
+**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves. `sendgrid_send_visit_email` sends both parts (plain text and HTML) so the visit reads the same in either client, and refuses an address list rather than picking one recipient.
 
 ### `sendgrid_inbound` - SendGrid Inbound Parse
 
@@ -648,8 +650,11 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
 | `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+| `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
+
+**Delivery receipts.** Subscribe the app's `messages` webhook field, then pass each delivery's raw body and its `X-Hub-Signature-256` header to `whatsapp_cloud_parse_delivery_receipts`. It verifies the signature with `WHATSAPP_APP_SECRET`, refuses a stale or replayed delivery, and returns one receipt per status with the message id, the state (`sent`, `delivered`, `read`, `failed`), the trigger time and, for a failure, the provider's error code. Give `whatsapp_cloud_send_visit_message` a `tracking_id` (the visit id) and the provider echoes it back as `biz_opaque_callback_data`, so a receipt names the visit it is about. A status of `played` is documented for voice messages only and is ignored here.
 
 ### `interakt` - Interakt
 
@@ -889,12 +894,17 @@ CRM records, visit scheduling and payment links.
 
 | Tool | Approval | What it does |
 |---|---|---|
+| `google_calendar_list_visit_events` | read | List the visits already on the calendar in a window, with their event IDs, so one can be rescheduled or cancelled. |
 | `google_calendar_find_visit_slots` | read | List free visit slots in a window, from the calendar's busy blocks. |
-| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. |
-| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. |
+| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. Pass an event ID of your own to make the create safe to retry. |
+| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. With only the new start (or only the new end) the visit keeps its length. |
 | `google_calendar_cancel_visit_event` | write | Cancel a visit event and notify its attendees. |
 
 **Notes.** The adapter never stores or refreshes the token; the connector layer does. Push notifications carry no signature - the channel token is the only secret (`GOOGLE_CALENDAR_CHANNEL_TOKEN`).
+
+The reschedule path is the documented one: `events.patch` replaces only the fields it is sent, so a caller that moves just the start would otherwise keep the old end and either shorten the visit or send an event that ends before it starts. When the caller supplies one boundary the adapter reads the event first (`fields=start,end`) and writes both, keeping the visit's length; an all-day event is refused because it has no time of day to move.
+
+`google_calendar_create_visit_event` accepts an `event_id` of the caller's own choosing (Google's base32hex rule: lowercase `a`-`v` and digits, 5 to 1024 characters). Google answers a repeat of the same ID with a conflict instead of creating a second visit, which makes a retry after a timeout safe.
 
 ### `hubspot` - HubSpot
 
@@ -921,6 +931,7 @@ CRM records, visit scheduling and payment links.
 | `hubspot_update_deal_stage` | write | Move an existing deal to a pipeline stage, by stage ID or by stage label. |
 | `hubspot_find_deal` | read | Search deals by name text and return their IDs, stages and pipelines. |
 | `hubspot_create_deal` | write | Create a deal, optionally in a given pipeline and stage. |
+| `hubspot_update_lead_stage` | write | Write one canonical pipeline stage back to a HubSpot deal, using the stage IDs in `HUBSPOT_STAGE_MAP`. |
 
 **Notes.** Private-app tokens are per-portal. The exact scopes each tool needs are listed in the manifest.
 
@@ -945,9 +956,9 @@ CRM records, visit scheduling and payment links.
 | `leadsquared_create_lead` | write | Create a LeadSquared lead with an email or phone and optional contact fields. |
 | `leadsquared_update_lead` | write | Update supplied fields on an existing LeadSquared lead by lead ID. |
 | `leadsquared_get_lead` | read | Read one LeadSquared lead by lead ID. |
+| `leadsquared_update_lead_stage` | write | Write one canonical pipeline stage back to a LeadSquared lead's Status, using the mapping in `LEADSQUARED_STAGE_MAP`. |
 
 **Notes.** Lead IDs are LeadSquared's UUIDs: updates and lookups need the full UUID, not the display number.
-
 
 ### `leegality` - Leegality
 
@@ -1040,9 +1051,10 @@ CRM records, visit scheduling and payment links.
 | `salesforce_create_lead` | write | Create a Salesforce lead with last name, company and optional contact fields. |
 | `salesforce_update_lead` | write | Update supplied fields on an existing Salesforce lead by its record ID. |
 | `salesforce_find_leads` | read | Find leads by exact email or phone and return their IDs and statuses. |
+| `salesforce_update_lead_stage` | write | Write one canonical pipeline stage back to a Salesforce lead's Status, using the mapping in `SALESFORCE_STAGE_MAP`. |
+| `salesforce_list_lead_stages` | read | List the lead Status values this org accepts, so the stage mapping can be configured from real values. |
 
 **Notes.** The instance URL is validated against `*.my.salesforce.com`, `*.salesforce.com` and `*.force.com`, so a caller cannot point the token at another host. `SALESFORCE_API_VERSION` defaults to 62.0.
-
 
 ### `stripe` - Stripe
 
@@ -1116,6 +1128,7 @@ CRM records, visit scheduling and payment links.
 | `zoho_crm_find_deal` | read | Find deals by name, phone, email or account name; returns IDs and stages. |
 | `zoho_crm_create_deal` | write | Create a deal with an optional stage, amount, closing date and pipeline. |
 | `zoho_crm_list_deal_stages` | read | List the deal stage picklist values configured in this Zoho CRM org. |
+| `zoho_crm_update_lead_stage` | write | Write one canonical pipeline stage back to a Zoho CRM deal, using the picklist values in `ZOHO_CRM_STAGE_MAP`. |
 
 **Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
 
@@ -1163,6 +1176,28 @@ CRM records, visit scheduling and payment links.
 
 **Notes.** The adapter exchanges the client credentials for a token on `accounts.payu.in` and caches it until a minute before it expires, so a run of links costs one token call. The token is a credential: it is redacted from logs like the secret it came from. `description` is required by PayU and `invoice_number` is what identifies the link afterwards, so the tool reports it as the reference. Delivery over email, SMS or WhatsApp is off unless the caller sets it in `notify`.
 
+### `digio` - Digio
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.digio.in` |
+| Approval class | paid |
+| Credentials | `DIGIO_CLIENT_ID`, `DIGIO_CLIENT_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Digio's developer console issues a client id and client secret, which the API takes as HTTP Basic credentials. The sandbox and production environments are separate, with their own keys and their own document ids.
+
+**Verify.** `python scripts/check_digio.py` when present (prints `SKIP` without credentials), otherwise call `digio_create_esign_request` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `digio_create_esign_request` | paid | Send a PDF out for Digio eSign and return the Digio document id. Signing is metered per document by Digio. |
+
+**Notes.** `file_data` is the PDF itself, base64-encoded, and the adapter rejects anything that does not decode to a PDF (`%PDF-`) before a request is made; the decoded size is capped at 5 MB. The document id the response carries (`DID...`) is what every later status, download and cancel call takes. Digio meters eSign per document, so creating a request is a `paid` action, and `notify_signers`/`send_sign_link` are on by default because a request nobody hears about cannot be signed.
+
 ## Content
 
 Publishing and rendering: social posts, video renders, uploads.
@@ -1185,9 +1220,11 @@ Publishing and rendering: social posts, video renders, uploads.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
+| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. Use mode customScheduled with due_at for an exact publish time. |
+| `buffer_list_organizations` | read | List the Buffer organizations this API key can post for, with their IDs. |
+| `buffer_list_channels` | read | List one organization's connected channels: id, network, name and whether the channel is connected, locked, paused, or able to publish automatically. |
 
-**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
+**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter. Buffer takes every call as one GraphQL POST to `https://api.buffer.com`. Scheduling mode decides who owns the time: `addToQueue`, `shareNext` and `shareNow` leave it to Buffer, while `customScheduled` is the only mode that takes `due_at`, so the adapter requires a time for it and refuses one for the others instead of silently posting at Buffer's next slot. A refused post reports Buffer's own typed reason (`MutationError` and its subtypes, such as `LimitReachedError`); the top-level `errors` array is never echoed. A post needs a channel ID: read the organization with `buffer_list_organizations`, then its channels with `buffer_list_channels`. For a channel that only accepts reminders, check `hasActiveMemberDevice` and pass `schedulingType: notification`.
 
 ### `google_business` - Google Business Profile
 
@@ -1258,8 +1295,9 @@ Publishing and rendering: social posts, video renders, uploads.
 | `instagram_graph_create_carousel` | write | Create an unpublished carousel container from two to twenty hosted HTTPS image URLs. Item containers are created first; publish the carousel container only once it is FINISHED. |
 | `instagram_graph_get_media_status` | read | Read an Instagram container's status. Publish only when FINISHED. |
 | `instagram_graph_publish_media` | write | Publish an existing Instagram container once its status is FINISHED. |
+| `instagram_graph_get_publishing_limit` | read | Read how much of this account's 24-hour publishing quota is used. Publishing stops at the quota, so check it before a batch of listing posts. |
 
-**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish.
+**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish. An image post may carry `alt_text` (up to 1,000 characters); Meta does not accept it for Reels, so the adapter refuses it there. `instagram_graph_get_publishing_limit` returns `quota_usage` with the account's `quota_total` and `quota_duration` when Meta reports them - read the cap from there rather than hardcoding one, because Meta's own documents give more than one figure.
 
 ### `linkedin` - LinkedIn
 

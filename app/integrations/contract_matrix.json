@@ -1,5 +1,5 @@
 {
-  "adapter_count": 43,
+  "adapter_count": 51,
   "adapters": [
     {
       "auth": [
@@ -40,6 +40,12 @@
           "name": "brevo_send_email",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "brevo_send_visit_email",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -56,6 +62,56 @@
         {
           "invalid_input": "covered",
           "name": "buffer_create_update",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "buffer_list_organizations",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "buffer_list_channels",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "CASHFREE_CLIENT_ID",
+        "CASHFREE_CLIENT_SECRET"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "cashfree",
+      "provider_error": "covered",
+      "success_tool": "cashfree_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "cashfree_create_payment_link",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "DIGIO_CLIENT_ID",
+        "DIGIO_CLIENT_SECRET"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "digio",
+      "provider_error": "covered",
+      "success_tool": "digio_create_esign_request",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "digio_create_esign_request",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -109,6 +165,12 @@
           "name": "exotel_list_calls",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "exotel_call_event",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -138,6 +200,43 @@
     },
     {
       "auth": [
+        "FRESHSALES_API_KEY",
+        "FRESHSALES_HOST"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "freshsales",
+      "provider_error": "covered",
+      "success_tool": "freshsales_create_contact",
+      "tools": [
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "freshsales_create_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "freshsales_find_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "freshsales_create_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "freshsales_list_deal_stages",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "GOOGLE_ADS_ACCESS_TOKEN"
       ],
       "department": "lead_research",
@@ -146,6 +245,12 @@
       "provider_error": "covered",
       "success_tool": "google_ads_ingest_lead_conversion",
       "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "google_ads_ingest_lead_form",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
         {
           "invalid_input": "covered",
           "name": "google_ads_ingest_lead_conversion",
@@ -190,6 +295,12 @@
       "tools": [
         {
           "invalid_input": "covered",
+          "name": "google_calendar_list_visit_events",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
           "name": "google_calendar_find_visit_slots",
           "not_configured": "covered",
           "schema": "covered"
@@ -209,6 +320,26 @@
         {
           "invalid_input": "covered",
           "name": "google_calendar_cancel_visit_event",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "GUPSHUP_API_KEY",
+        "GUPSHUP_APP_NAME",
+        "GUPSHUP_SOURCE_NUMBER"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "gupshup",
+      "provider_error": "covered",
+      "success_tool": "gupshup_send_template",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "gupshup_send_template",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -292,6 +423,12 @@
         },
         {
           "invalid_input": "covered",
+          "name": "hubspot_update_lead_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
           "name": "hubspot_create_deal",
           "not_configured": "covered",
           "schema": "covered"
@@ -355,6 +492,30 @@
           "name": "instagram_graph_publish_media",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_get_publishing_limit",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "INTERAKT_API_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "interakt",
+      "provider_error": "covered",
+      "success_tool": "interakt_send_template",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "interakt_send_template",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -403,6 +564,12 @@
         {
           "invalid_input": "covered",
           "name": "leadsquared_get_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "leadsquared_update_lead_stage",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -516,6 +683,12 @@
         },
         {
           "invalid_input": "covered",
+          "name": "meta_lead_ads_ingest_delivery",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
           "name": "meta_lead_ads_get_lead",
           "not_configured": "covered",
           "schema": "covered"
@@ -553,6 +726,44 @@
         {
           "invalid_input": "covered",
           "name": "ninety_nine_acres_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "NOBROKER_WEBHOOK_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "nobroker",
+      "provider_error": "not_applicable_webhook_only",
+      "success_tool": "nobroker_ingest_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "nobroker_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "PAYU_CLIENT_ID",
+        "PAYU_CLIENT_SECRET",
+        "PAYU_MERCHANT_ID"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "payu",
+      "provider_error": "covered",
+      "success_tool": "payu_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "payu_create_payment_link",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -690,6 +901,18 @@
           "name": "salesforce_find_leads",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "salesforce_update_lead_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "salesforce_list_lead_stages",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -706,6 +929,12 @@
         {
           "invalid_input": "covered",
           "name": "sendgrid_send_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "sendgrid_send_visit_email",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -922,6 +1151,12 @@
           "name": "vapi_delete_call",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "vapi_call_event",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -980,6 +1215,12 @@
           "name": "whatsapp_cloud_send_visit_message",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_parse_delivery_receipts",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -996,6 +1237,43 @@
         {
           "invalid_input": "covered",
           "name": "youtube_data_init_upload",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "ZOHO_BIGIN_ACCESS_TOKEN",
+        "ZOHO_BIGIN_API_DOMAIN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "zoho_bigin",
+      "provider_error": "covered",
+      "success_tool": "zoho_bigin_create_contact",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_create_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_find_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_create_pipeline_record",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "zoho_bigin_list_pipeline_stages",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -1021,6 +1299,12 @@
         {
           "invalid_input": "covered",
           "name": "zoho_crm_update_deal_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_crm_update_lead_stage",
           "not_configured": "covered",
           "schema": "covered"
         },
@@ -1053,5 +1337,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 85
+  "tool_count": 115
 }

@@ -379,6 +379,11 @@ _SIGNATURE = {
         "X-MagicBricks-Signature",
         "X-MagicBricks-Timestamp",
     ),
+    "nobroker": (
+        "NOBROKER_WEBHOOK_SECRET",
+        "X-NoBroker-Signature",
+        "X-NoBroker-Timestamp",
+    ),
     "housing_com": (
         "HOUSING_COM_WEBHOOK_SECRET",
         "X-Housing-Signature",
@@ -628,6 +633,20 @@ _PORTAL_FIELDS = {
         "budget": "1.2 Cr",
         "notes": "Call after 6 pm",
         "timestamp": "2026-12-30T09:15:00+05:30",
+    },
+    "nobroker": {
+        "buyer_name": "Kavita Nair",
+        "mobile": "9876500001",
+        "email": "Kavita.Nair@Example.com",
+        "property_type": "Apartment",
+        "bhk": "3BHK",
+        "project_name": "Prestige Lakeside",
+        "area": "Whitefield",
+        "city": "Bangalore",
+        "min_price": "8000000",
+        "max_price": "9500000",
+        "message": "Wants a site visit this week",
+        "submitted_at": "2026-12-30T09:15:00+05:30",
     },
 }
 

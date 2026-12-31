@@ -161,4 +161,5 @@ def test_the_smoke_checks_exit_zero_and_skip_without_credentials(monkeypatch):
         result = subprocess.run([sys.executable, str(root / "scripts" / script)],
                                 cwd=root, capture_output=True, text=True, check=False)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "SKIP:" in result.stdout, result.stdout
+        key = script.removeprefix("check_").removesuffix(".py")
+        assert f"SKIP {key}:" in result.stdout, result.stdout

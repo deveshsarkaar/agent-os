@@ -19,6 +19,9 @@ class NoBrokerAdapter(PortalLeadAdapter):
     auth = (_TOKEN,)
     token_env = _TOKEN
     base_url = "https://www.nobroker.in"
+    signature_env = "NOBROKER_WEBHOOK_SECRET"
+    signature_header = "X-NoBroker-Signature"
+    timestamp_header = "X-NoBroker-Timestamp"
     aliases = {
         "name": ("name", "buyer_name", "customer_name", "client_name", "full_name"),
         "phone": (
