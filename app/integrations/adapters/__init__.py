@@ -7,6 +7,7 @@ from .base import Adapter
 from .apollo import ADAPTER as APOLLO
 from .brevo import ADAPTER as BREVO
 from .buffer import ADAPTER as BUFFER
+from .cashfree import ADAPTER as CASHFREE
 from .exa import ADAPTER as EXA
 from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
@@ -23,6 +24,7 @@ from .magicbricks import ADAPTER as MAGICBRICKS
 from .meta_graph import ADAPTER as META_GRAPH
 from .meta_lead_ads import ADAPTER as META_LEAD_ADS
 from .ninety_nine_acres import ADAPTER as NINETY_NINE_ACRES
+from .payu import ADAPTER as PAYU
 from .pipedrive import ADAPTER as PIPEDRIVE
 from .plivo import ADAPTER as PLIVO
 from .razorpay import ADAPTER as RAZORPAY
@@ -45,7 +47,7 @@ __all__ = ["ALL_ADAPTERS", "get_adapter"]
 ALL_ADAPTERS: list[Adapter] = [
     TWILIO_VOICE, EXOTEL, VAPI, RETELL, PLIVO, KNOWLARITY,
     RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE,
-    HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR,
+    HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR, CASHFREE, PAYU,
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
     NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
