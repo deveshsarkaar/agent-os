@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/industries", label: "Industries" },
-  { href: "/onboarding", label: "Onboarding" },
-  { href: "/leads", label: "Leads" },
-  { href: "/reports", label: "Reports" },
-  { href: "/approvals", label: "Approvals" },
+  { href: "/", label: "Home", short: "Home" },
+  { href: "/industries", label: "Industries", short: "Sectors" },
+  { href: "/onboarding", label: "Onboarding", short: "Setup" },
+  { href: "/leads", label: "Leads", short: "Leads" },
+  { href: "/presales", label: "Presales", short: "Presales" },
+  { href: "/reports", label: "Reports", short: "Reports" },
+  { href: "/approvals", label: "Approvals", short: "Approvals" },
 ];
+
+/** Presales sub-screens keep the Presales tab highlighted. */
+const PRESALES_PATHS = ["/presales", "/campaigns", "/sales-dashboard", "/speed-to-lead"];
 
 function Mark() {
   return (
@@ -27,7 +31,11 @@ function Mark() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/presales") return PRESALES_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+    return pathname.startsWith(href);
+  };
 
   return (
     <div className="app">
@@ -55,7 +63,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label="Sections">
         {NAV.map((item) => (
           <Link key={item.href} href={item.href} className={isActive(item.href) ? "on" : undefined}>
-            {item.label}
+            {item.short}
           </Link>
         ))}
       </nav>
