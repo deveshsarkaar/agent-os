@@ -27,6 +27,7 @@ import time
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -35,6 +36,7 @@ from . import records
 from .livekit import TTL_SECONDS, issue_token, load_config
 from .named import (AgentResolutionError, agent_payload, demo_tenant_id,
                     resolve_agent_detailed, room_metadata)
+from .worker.health import worker_health
 
 __all__ = ["TTL_SECONDS", "issue_token", "router"]
 
@@ -158,3 +160,26 @@ def handover(req: HandoverRecord,
             extra=_extra(req))
     except records.DemoTenantMissing as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
+
+
+@router.get("/worker/health")
+def voice_worker_health(probe: str = "full") -> JSONResponse:
+    """Worker liveness/readiness (M2); presence booleans only, no secrets.
+
+    ``?probe=live`` always answers 200 while the process is up;
+    ``?probe=ready`` answers 503 until LiveKit config is present and
+    the voice SDK is importable *in this process* (the API container
+    normally has no SDK -- the worker container is the ready one);
+    the default full snapshot always answers 200 for dashboards.
+    """
+    health = worker_health()
+    if probe == "live":
+        return JSONResponse(status_code=200, content=health["liveness"])
+    if probe == "ready":
+        ready = health["readiness"]["status"] == "ready"
+        return JSONResponse(status_code=200 if ready else 503,
+                            content=health["readiness"])
+    if probe != "full":
+        raise HTTPException(status_code=422,
+                            detail="probe must be live, ready or full")
+    return JSONResponse(status_code=200, content=health)
