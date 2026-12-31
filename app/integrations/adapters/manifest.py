@@ -210,6 +210,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "hubspot_create_deal_note": "write",
             "hubspot_update_deal_stage": "write",
             "hubspot_find_deal": "read",
+            "hubspot_update_lead_stage": "write",
             "hubspot_create_deal": "write",
         },
     },
@@ -226,6 +227,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "zoho_crm_create_lead": "write",
             "zoho_crm_update_deal_stage": "write",
+            "zoho_crm_update_lead_stage": "write",
             "zoho_crm_find_deal": "read",
             "zoho_crm_create_deal": "write",
             "zoho_crm_list_deal_stages": "read",
@@ -443,6 +445,8 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "salesforce_create_lead": "write",
             "salesforce_update_lead": "write",
             "salesforce_find_leads": "read",
+            "salesforce_update_lead_stage": "write",
+            "salesforce_list_lead_stages": "read",
         },
     },
     "leadsquared": {
@@ -453,6 +457,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leadsquared_create_lead": "write",
             "leadsquared_update_lead": "write",
             "leadsquared_get_lead": "read",
+            "leadsquared_update_lead_stage": "write",
         },
     },
     "msg91": {

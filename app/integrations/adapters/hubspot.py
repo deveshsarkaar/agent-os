@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from ._crm_writeback import StageValue, resolve_stage, stage_map, writeback_result
 from .base import Adapter, AdapterResult, IntegrationError
 
 _RECORD_ID = r"^[1-9][0-9]{0,29}$"
@@ -78,6 +79,13 @@ class _DealCreate(BaseModel):
     description: Annotated[str, Field(max_length=2000)] | None = None
 
 
+class _StageWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    deal_id: Annotated[str, Field(pattern=_RECORD_ID, max_length=30)]
+    stage: StageValue
+
+
 _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
     "hubspot_create_contact": (
         _CreateContact,
@@ -103,6 +111,11 @@ _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
         _DealSearch,
         "Search deals by name text and return their IDs, stages and pipelines.",
         "_find_deal",
+    ),
+    "hubspot_update_lead_stage": (
+        _StageWrite,
+        "Write one canonical pipeline stage back to a HubSpot deal.",
+        "_update_lead_stage",
     ),
     "hubspot_create_deal": (
         _DealCreate,
@@ -190,6 +203,16 @@ class HubSpotAdapter(Adapter):
             json={"properties": {"dealstage": stage}},
         ))
         return self.result(action, self._record_id(raw), raw)
+
+    def _update_lead_stage(self, action: str, args: _StageWrite) -> AdapterResult:
+        value = resolve_stage(self.key, stage_map(self.key), args.stage)
+        raw = self.json(self.call(
+            "PATCH",
+            f"/crm/v3/objects/deals/{args.deal_id}",
+            headers=self._headers(),
+            json={"properties": {"dealstage": value}},
+        ))
+        return writeback_result(self.key, action, args.deal_id, args.stage, value, raw)
 
     def _find_deal(self, action: str, args: _DealSearch) -> AdapterResult:
         body: dict = {
