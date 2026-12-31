@@ -37,7 +37,9 @@ def mock_http(monkeypatch, handler):
 def test_every_adapter_has_exactly_one_check_script():
     adapters = {adapter.key for adapter in ALL_ADAPTERS}
     scripts = {path.stem.removeprefix("check_") for path in SCRIPTS.glob("check_*.py")}
-    scripts -= {"common", "all"}
+    # check_common and check_all are shared entry points, and check_adapters is the
+    # repo-wide static check added after this test: none of them belongs to one adapter.
+    scripts -= {"common", "all", "adapters"}
     assert scripts == adapters
     assert set(check_common.SPECS) == adapters
 
