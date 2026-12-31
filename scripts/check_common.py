@@ -239,6 +239,45 @@ SPECS: dict[str, Spec] = {
          "recipients": [{"mobile": "$CHECK_MSG91_MOBILE"}]},
         WRITE, "sends a real, billed SMS from a DLT-approved template",
     ),
+    # sales: the real-estate CRM and payment adapters added with the merged branches
+    "freshsales": Spec("freshsales_list_deal_stages", {}),
+    "zoho_bigin": Spec("zoho_bigin_list_pipeline_stages", {}),
+    "cashfree": Spec(
+        "cashfree_create_payment_link",
+        {"amount": 100, "currency": "INR", "purpose": "Instinct smoke check"},
+        WRITE, "creates a real, payable payment link",
+    ),
+    "payu": Spec(
+        "payu_create_payment_link",
+        {"amount": 100, "description": "Instinct smoke check",
+         "invoice_number": "$CHECK_PAYU_INVOICE_NUMBER", "currency": "INR"},
+        WRITE, "creates a real, payable payment link",
+    ),
+    "digio": Spec(
+        "digio_create_esign_request",
+        {"file_name": "$CHECK_DIGIO_FILE_NAME", "file_data": "$CHECK_DIGIO_FILE_DATA",
+         "signers": [{"identifier": "$CHECK_DIGIO_SIGNER"}]},
+        WRITE, "sends a real document for signature",
+    ),
+    # lead research: the fourth portal
+    "nobroker": Spec(
+        "nobroker_ingest_lead",
+        {"token": {"auth": 0}, "payload": _PORTAL_PAYLOAD},
+        LOCAL, "verifies the delivery token and maps a sample lead",
+    ),
+    # outreach: the WhatsApp BSP adapters
+    "interakt": Spec(
+        "interakt_send_template",
+        {"country_code": "+91", "phone_number": "$CHECK_TO_NUMBER_DIGITS",
+         "template_name": "$CHECK_INTERAKT_TEMPLATE", "language_code": "en"},
+        WRITE, "sends a real WhatsApp template message and is billed",
+    ),
+    "gupshup": Spec(
+        "gupshup_send_template",
+        {"destination": "$CHECK_TO_NUMBER_DIGITS",
+         "template_id": "$CHECK_GUPSHUP_TEMPLATE_ID"},
+        WRITE, "sends a real WhatsApp template message and is billed",
+    ),
     # content
     "google_business": Spec(
         "google_business_list_reviews",

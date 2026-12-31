@@ -5,6 +5,7 @@ from typing import Annotated, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError
 
+from ._crm_writeback import StageValue, resolve_stage, stage_map, writeback_result
 from .base import Adapter, AdapterResult, IntegrationError
 
 
@@ -34,6 +35,13 @@ class _DealStage(BaseModel):
 
     deal_id: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,29}$")]
     stage: Annotated[str, Field(min_length=1, max_length=120)]
+
+
+class _StageWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    deal_id: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,29}$")]
+    stage: StageValue
 
 
 class _DealSearch(BaseModel):
@@ -78,6 +86,11 @@ _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
         _DealStage,
         "Move an existing deal to another pipeline stage by its exact Zoho picklist value.",
         "_update_deal_stage",
+    ),
+    "zoho_crm_update_lead_stage": (
+        _StageWrite,
+        "Write one canonical pipeline stage back to a Zoho CRM deal.",
+        "_update_lead_stage",
     ),
     "zoho_crm_find_deal": (
         _DealSearch,
@@ -188,6 +201,13 @@ class ZohoCRMAdapter(Adapter):
         confirmed = {"data": [{"code": "SUCCESS", "status": "success",
                                "details": {"id": first}}]}
         return self.result(action, self._record_id(confirmed, "the deal"), raw)
+
+    def _update_lead_stage(self, action: str, args: _StageWrite) -> AdapterResult:
+        value = resolve_stage(self.key, stage_map(self.key), args.stage)
+        written = self._write(action, "Deals", {"id": args.deal_id, "Stage": value},
+                              "the deal stage change", method="PUT")
+        return writeback_result(self.key, action, args.deal_id, args.stage, value,
+                                {"record": written.reference})
 
     def _list_deal_stages(self, action: str, _args: _NoInput) -> AdapterResult:
         raw = self.json(

@@ -38,8 +38,11 @@ EXTRA_ENV: dict[str, dict[str, str]] = {
     "telegram": {"TELEGRAM_BOT_TOKEN": "123456:fake-token"},
     "whatsapp_cloud": {"WHATSAPP_PHONE_ID": "1234567890"},
     "zoho_crm": {"ZOHO_CRM_API_DOMAIN": "https://www.zohoapis.in"},
+    "zoho_bigin": {"ZOHO_BIGIN_API_DOMAIN": "https://www.zohoapis.in"},
+    "freshsales": {"FRESHSALES_HOST": "acme.myfreshworks.com"},
     "wabridge": {"WABRIDGE_TEMPLATE_ID": "visit_confirmation"},
     "salesforce": {"SALESFORCE_INSTANCE_URL": "https://example.my.salesforce.com"},
+    "gupshup": {"GUPSHUP_SOURCE_NUMBER": "917834811114"},
 }
 
 #: One mocked provider success per adapter: the tool, valid input, the reply the
@@ -155,6 +158,17 @@ SUCCESS_CASES: dict[str, dict] = {
         "params": {"name": "Jain"},
         "status": 201, "body": {"success": True, "data": {"id": 1}}, "reference": "1",
     },
+    "freshsales": {
+        "tool": "freshsales_create_contact",
+        "params": {"email": "a@example.com"},
+        "status": 201, "body": {"contact": {"id": 1}}, "reference": "1",
+    },
+    "zoho_bigin": {
+        "tool": "zoho_bigin_create_contact",
+        "params": {"last_name": "Jain"},
+        "body": {"data": [{"code": "SUCCESS", "status": "success", "details": {"id": "1"}}]},
+        "reference": "1",
+    },
     "razorpay": {
         "tool": "razorpay_create_payment_link",
         "params": {"amount": 100, "currency": "INR"},
@@ -216,6 +230,11 @@ SUCCESS_CASES: dict[str, dict] = {
     },
     "housing_com": {
         "tool": "housing_com_ingest_lead",
+        "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
+        "transport": False, "reference": None,
+    },
+    "nobroker": {
+        "tool": "nobroker_ingest_lead",
         "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
         "transport": False, "reference": None,
     },
@@ -288,6 +307,102 @@ SUCCESS_CASES: dict[str, dict] = {
                    "event_timestamp": "2026-01-01T00:00:00Z", "gclid": "abc123"},
         "body": {"requestId": "req-1"}, "reference": "req-1",
     },
+    "cashfree": {
+        "tool": "cashfree_create_payment_link",
+        "params": {
+            "amount": 1499.5,
+            "purpose": "Booking token",
+            "reference_id": "booking-token-1"
+        },
+        "body": {
+            "cf_link_id": "1996567",
+            "link_id": "booking-token-1",
+            "link_status": "ACTIVE",
+            "link_url": "https://payments.cashfree.com/links/abc123"
+        },
+        "reference": "1996567"
+    },
+    "payu": {
+        "tool": "payu_create_payment_link",
+        "params": {
+            "amount": 1499,
+            "description": "Order 42",
+            "invoice_number": "INV-1"
+        },
+        "replies": [
+            {
+                "body": {
+                    "access_token": "payu-access-token",
+                    "expires_in": 7200,
+                    "token_type": "bearer"
+                }
+            },
+            {
+                "body": {
+                    "status": 0,
+                    "message": "paymentLink generated",
+                    "result": {
+                        "invoiceNumber": "INV-1",
+                        "paymentLink": "https://pp72.pmny.in/WxYzAbCdEfGh"
+                    }
+                }
+            }
+        ],
+        "requests": 2,
+        "reference": "INV-1"
+    },
+    "interakt": {
+        "tool": "interakt_send_template",
+        "params": {
+            "country_code": "+91",
+            "phone_number": "9876543210",
+            "template_name": "visit_confirmation",
+            "language_code": "en",
+            "body_values": [
+                "Asha",
+                "3BHK Whitefield"
+            ]
+        },
+        "body": {
+            "result": True,
+            "message": "Message created successfully",
+            "id": "6c2d7175-fddd-4fbf-b0eb-084f170dbe08"
+        },
+        "reference": "6c2d7175-fddd-4fbf-b0eb-084f170dbe08"
+    },
+    "gupshup": {
+        "tool": "gupshup_send_template",
+        "params": {
+            "destination": "919876543210",
+            "template_id": "c6aecef6-bcb0-4fb1-8100-28c094e3bc6b",
+            "params": [
+                "Asha"
+            ]
+        },
+        "body": {
+            "status": "submitted",
+            "messageId": "ee4a68a0-1203-4c85-8dc3-49d0b3226a35"
+        },
+        "reference": "ee4a68a0-1203-4c85-8dc3-49d0b3226a35"
+    },
+    "digio": {
+        "tool": "digio_create_esign_request",
+        "params": {
+            "file_name": "vendor-agreement.pdf",
+            "file_data": "JVBERi0xLjcKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK",
+            "signers": [
+                {
+                    "identifier": "vendor@example.com",
+                    "name": "Vendor"
+                }
+            ]
+        },
+        "body": {
+            "id": "DID-1234567890",
+            "agreement_status": "requested"
+        },
+        "reference": "DID-1234567890"
+    },
 }
 
 
@@ -311,6 +426,11 @@ def configure(monkeypatch, adapter) -> None:
         monkeypatch.setenv(env, "fake-value")
     for env, value in EXTRA_ENV.get(adapter.key, {}).items():
         monkeypatch.setenv(env, value)
+    # An adapter may cache a token it derived from its credentials. Each test
+    # starts without one, so the replies it queued line up with the calls made.
+    forget = getattr(adapter, "forget_cached_token", None)
+    if forget is not None:
+        forget()
 
 
 def reply(case: dict, status: int | None = None) -> httpx.Response:
@@ -319,6 +439,17 @@ def reply(case: dict, status: int | None = None) -> httpx.Response:
     if case.get("body") is not None:
         kwargs["json"] = case["body"]
     return httpx.Response(**kwargs)
+
+
+def replies_for(case: dict, status: int | None = None) -> list[httpx.Response]:
+    """The provider replies one case expects, in order.
+
+    A case lists ``replies`` when the adapter has to call the provider more than
+    once for a single tool, such as an OAuth token exchange before the action.
+    """
+    if "replies" in case:
+        return [reply({**case, **item}, status=status) for item in case["replies"]]
+    return [reply(case, status=status)]
 
 
 def adapter_case(adapter):
@@ -378,7 +509,7 @@ def test_provider_error_is_an_integration_error(monkeypatch, http, adapter):
     if case.get("transport") is False:
         pytest.skip("adapter verifies a webhook locally and sends no provider request")
     configure(monkeypatch, adapter)
-    http.replies = [reply(case, status=400)]
+    http.replies = replies_for(case, status=400)
     with pytest.raises(IntegrationError, match=rf"^{adapter.key}: HTTP 400$") as raised:
         adapter.execute(case["tool"], dict(case["params"]))
     assert raised.value.__cause__ is None
@@ -389,7 +520,7 @@ def test_provider_error_is_an_integration_error(monkeypatch, http, adapter):
 def test_mocked_http_success(monkeypatch, http, adapter):
     case = adapter_case(adapter)
     configure(monkeypatch, adapter)
-    http.replies = [reply(case)]
+    http.replies = replies_for(case)
     result = adapter.execute(case["tool"], dict(case["params"]))
     assert result.ok is True
     assert (result.provider, result.action) == (adapter.key, case["tool"])
@@ -397,7 +528,7 @@ def test_mocked_http_success(monkeypatch, http, adapter):
         assert result.reference
     else:
         assert result.reference == case["reference"]
-    assert len(http.requests) == (0 if case.get("transport") is False else 1)
+    assert len(http.requests) == (0 if case.get("transport") is False else case.get("requests", 1))
 
 
 def build_report() -> dict:

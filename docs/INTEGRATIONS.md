@@ -80,6 +80,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 
 | Connector | Key | Department | Approval | Credentials | Tools |
 |---|---|---|---|---|---|
+| Cashfree | `cashfree` | sales | paid | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` | 1 |
 | Exotel | `exotel` | calling | paid | `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_REGION` | 3 |
 | Knowlarity | `knowlarity` | calling | paid | `KNOWLARITY_SR_API_KEY`, `KNOWLARITY_APPLICATION_ACCESS_KEY` | 1 |
 | Plivo | `plivo` | calling | paid | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN` | 1 |
@@ -101,10 +102,13 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Hunter.io | `hunter` | lead_research | read | `HUNTER_API_KEY` | 2 |
 | MagicBricks lead webhook | `magicbricks` | lead_research | write | `MAGICBRICKS_WEBHOOK_TOKEN` | 1 |
 | Meta lead ads | `meta_lead_ads` | lead_research | read | `META_LEAD_ACCESS_TOKEN` | 3 |
+| NoBroker lead webhook | `nobroker` | lead_research | write | `NOBROKER_WEBHOOK_TOKEN` | 1 |
 | 99acres lead webhook | `ninety_nine_acres` | lead_research | write | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` | 1 |
 | Serper | `serper` | lead_research | read | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
 | Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
+| Gupshup | `gupshup` | outreach | paid | `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME`, `GUPSHUP_SOURCE_NUMBER` | 1 |
+| Interakt | `interakt` | outreach | paid | `INTERAKT_API_KEY` | 1 |
 | MSG91 | `msg91` | outreach | paid | `MSG91_AUTH_KEY` | 1 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
 | SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 1 |
@@ -114,12 +118,15 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Twilio Programmable Messaging | `twilio_sms` | outreach | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 2 |
 | Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
 | WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
+| Freshsales | `freshsales` | sales | write | `FRESHSALES_API_KEY`, `FRESHSALES_HOST` | 4 |
 | Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
+| PayU | `payu` | sales | paid | `PAYU_CLIENT_ID`, `PAYU_CLIENT_SECRET`, `PAYU_MERCHANT_ID` | 1 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
 | Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
 | Salesforce | `salesforce` | sales | write | `SALESFORCE_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL` | 3 |
 | Stripe | `stripe` | sales | paid | `STRIPE_SECRET_KEY` | 1 |
+| Zoho Bigin | `zoho_bigin` | sales | write | `ZOHO_BIGIN_ACCESS_TOKEN`, `ZOHO_BIGIN_API_DOMAIN` | 4 |
 | Zoho CRM | `zoho_crm` | sales | write | `ZOHO_CRM_ACCESS_TOKEN`, `ZOHO_CRM_API_DOMAIN` | 5 |
 
 ## Lead research
@@ -205,7 +212,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Auth kind | oauth2_token |
 | Provider scopes | `https://www.googleapis.com/auth/datamanager` |
 
-**Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into.
+**Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into. For lead forms, the webhook URL you give Google Ads carries a `google_key` you choose per form; put the same value in `GOOGLE_ADS_LEAD_FORM_KEY`.
 
 **Verify.** `python scripts/check_google_ads.py` when present (prints `SKIP` without credentials), otherwise call `google_ads_ingest_lead_conversion` with a narrow input and check a provider reference comes back.
 
@@ -213,9 +220,12 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
+| `google_ads_ingest_lead_form` | write | Verify and map one lead-form webhook delivery from Google Ads: checks google_key against GOOGLE_ADS_LEAD_FORM_KEY, reads user_column_data by column_id and flags a lead_id already delivered. Unknown fields are ignored, as Google asks. Sends no request. |
 | `google_ads_ingest_lead_conversion` | write | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
 
-**Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`.
+**Lead forms.** Google Ads posts a lead as JSON with `lead_id`, `google_key` and a `user_column_data` list of `column_id` / `string_value` pairs. `google_ads_ingest_lead_form` refuses a delivery whose `google_key` is not the configured one, maps the column ids it knows (name, email, phone, city, region, postal code, property type, price range, bedrooms and more) onto the canonical lead, keeps any other column in `extra_columns`, and flags a `lead_id` it has already delivered as `duplicate: true`. `is_test` is carried through so a test lead is never followed up as real, and `gcl_id` is kept so the same lead can be uploaded as a conversion afterwards.
+
+**Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`. Google asks handlers to answer 200 for a lead they accepted, 4XX for a request that can never succeed and 5XX for a retryable failure; the route that calls this tool owns that status code.
 
 ### `housing_com` - Housing.com lead webhook
 
@@ -227,7 +237,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `HOUSING_COM_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and hand to your Housing.com account manager. Housing signs each delivery with it.
+**Where to get it.** A token you generate and hand to your Housing.com account manager, plus a signature secret you agree with them (`HOUSING_COM_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_housing_com.py` when present (prints `SKIP` without credentials), otherwise call `housing_com_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -235,9 +245,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only: this connector receives enquiries, it never calls Housing.
+**Signed deliveries.** Set `HOUSING_COM_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-Housing-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-Housing-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls Housing. A lead whose buyer and property already arrived is flagged `duplicate: true` instead of being counted twice.
 
 ### `hunter` - Hunter.io
 
@@ -272,7 +284,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `MAGICBRICKS_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and register with your MagicBricks relationship manager.
+**Where to get it.** A token you generate and register with your MagicBricks relationship manager, plus a signature secret you agree with them (`MAGICBRICKS_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_magicbricks.py` when present (prints `SKIP` without credentials), otherwise call `magicbricks_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -280,9 +292,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted.
+**Signed deliveries.** Set `MAGICBRICKS_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-MagicBricks-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-MagicBricks-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted, and the signature covers whichever body the portal sends. A lead whose buyer and property already arrived is flagged `duplicate: true` instead of being counted twice.
 
 ### `meta_lead_ads` - Meta lead ads
 
@@ -290,12 +304,12 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|
 | Department | lead_research |
 | Base URL | `https://graph.facebook.com` |
-| Approval class | read |
+| Approval class | write |
 | Credentials | `META_LEAD_ACCESS_TOKEN` |
 | Auth kind | oauth2_token |
 | Provider scopes | `leads_retrieval` |
 
-**Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`).
+**Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`) and the app secret from App settings → Basic (`META_APP_SECRET`) that signs every delivery.
 
 **Verify.** `python scripts/check_meta_lead_ads.py` when present (prints `SKIP` without credentials), otherwise call `meta_lead_ads_verify_webhook` with a narrow input and check a provider reference comes back.
 
@@ -305,9 +319,34 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|---|
 | `meta_lead_ads_verify_webhook` | read | Check a leadgen webhook subscription handshake and return the challenge to echo. Compares the request's verify token with META_LEAD_VERIFY_TOKEN; sends no request. |
 | `meta_lead_ads_parse_webhook` | read | Normalize a leadgen webhook payload into leads with a stable dedupe key. Parses locally and sends no request. |
+| `meta_lead_ads_ingest_delivery` | write | Verify one leadgen webhook delivery against the app secret (X-Hub-Signature-256), then normalize its leads and flag any leadgen ID already seen. Refuses a stale or replayed delivery. Sends no request; use meta_lead_ads_get_lead to read the submitted fields. |
 | `meta_lead_ads_get_lead` | read | Read one lead's submitted field data from Facebook by its leadgen ID. |
 
+**Signed deliveries.** `meta_lead_ads_ingest_delivery` is the production path: pass the request `headers` and the exact `raw_body`, and it checks `X-Hub-Signature-256: sha256=<hex>` against `META_APP_SECRET` over those bytes before anything is read. A wrong signature, a stale delivery and a resent body are refused; a lead whose `leadgen_id` already arrived comes back with `duplicate: true` so a Meta retry never creates a second lead. Use `meta_lead_ads_parse_webhook` only for a payload a caller has already authenticated.
+
 **Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
+
+### `nobroker` - NoBroker lead webhook
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://www.nobroker.in` |
+| Approval class | write |
+| Credentials | `NOBROKER_WEBHOOK_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** A token you generate and hand to your NoBroker account manager, who points the account's lead push at your webhook URL with it. NoBroker has no public lead API: enquiries reach you as a delivery the portal makes, not as a call you make.
+
+**Verify.** `python scripts/check_nobroker.py` when present (prints `SKIP` without credentials), otherwise call `nobroker_ingest_lead` with a narrow payload and check a lead with a dedupe key comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `nobroker_ingest_lead` | write | Verify and map one NoBroker lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+
+**Notes.** Inbound only. Both delivery shapes are read: the partner form that nests the contact under `buyer` and the requirement under `requirement`, and a flat body with `name`, `mobile`, `property` and `budget`. The token in the delivery is the only proof the enquiry came from NoBroker, so treat it like a password.
 
 ### `ninety_nine_acres` - 99acres lead webhook
 
@@ -319,7 +358,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and hand to your 99acres account manager.
+**Where to get it.** A token you generate and hand to your 99acres account manager, plus a signature secret you agree with them (`NINETY_NINE_ACRES_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_ninety_nine_acres.py` when present (prints `SKIP` without credentials), otherwise call `ninety_nine_acres_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -327,9 +366,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only: this connector receives enquiries, it never calls 99acres.
+**Signed deliveries.** Set `NINETY_NINE_ACRES_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-99acres-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-99acres-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls 99acres. Each mapped lead carries `duplicate: true` when the same buyer and property have already arrived in this process, so a portal retry does not create a second enquiry.
 
 ### `serper` - Serper
 
@@ -400,8 +441,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
+| `brevo_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
+**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected. `brevo_send_visit_email` sends one lead one visit message: a display name, a comma-separated list or an angle-bracket address is refused rather than guessed at.
 
 ### `msg91` - MSG91
 
@@ -468,8 +510,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
+| `sendgrid_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
+**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves. `sendgrid_send_visit_email` sends both parts (plain text and HTML) so the visit reads the same in either client, and refuses an address list rather than picking one recipient.
 
 ### `sendgrid_inbound` - SendGrid Inbound Parse
 
@@ -607,12 +650,61 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
 | `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+| `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
+
+**Delivery receipts.** Subscribe the app's `messages` webhook field, then pass each delivery's raw body and its `X-Hub-Signature-256` header to `whatsapp_cloud_parse_delivery_receipts`. It verifies the signature with `WHATSAPP_APP_SECRET`, refuses a stale or replayed delivery, and returns one receipt per status with the message id, the state (`sent`, `delivered`, `read`, `failed`), the trigger time and, for a failure, the provider's error code. Give `whatsapp_cloud_send_visit_message` a `tracking_id` (the visit id) and the provider echoes it back as `biz_opaque_callback_data`, so a receipt names the visit it is about. A status of `played` is documented for voice messages only and is ignored here.
+
+### `interakt` - Interakt
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.interakt.ai` |
+| Approval class | paid |
+| Credentials | `INTERAKT_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Interakt dashboard -> Settings -> Developer Settings -> Secret Key. Public API access is not available on the Starter plan, and each plan caps requests per minute (300 on Growth, 600 on Advanced).
+
+**Verify.** `python scripts/check_interakt.py` when present (prints `SKIP` without credentials), otherwise call `interakt_send_template` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `interakt_send_template` | paid | Send an approved Interakt WhatsApp template to one number. A template message is billed per message by WhatsApp. |
+
+**Notes.** The API key is the whole credential and travels in an `Authorization: Basic` header, which is why the manifest calls it an `api_key`. The template must already be approved in the Interakt account. The response carries a message id and no delivery status: sent, delivered, read and failed arrive on Interakt's message webhooks. A `campaign_id` makes the send visible in the dashboard campaign analytics.
+
+### `gupshup` - Gupshup
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.gupshup.io` |
+| Approval class | paid |
+| Credentials | `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME`, `GUPSHUP_SOURCE_NUMBER` |
+| Auth kind | api_key |
+
+**Where to get it.** Gupshup dashboard -> your WhatsApp app -> API key, plus the app name and the registered WhatsApp source number the app sends from.
+
+**Verify.** `python scripts/check_gupshup.py` when present (prints `SKIP` without credentials), otherwise call `gupshup_send_template` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `gupshup_send_template` | paid | Send an approved Gupshup WhatsApp template to one number. A template message is billed per message by WhatsApp. |
+
+**Notes.** Gupshup takes the key in its own `apikey` header and the whole message as one urlencoded form field holding JSON, so the adapter encodes it rather than sending JSON. A successful call only means the message was accepted: the response is `submitted` with a message id, and delivery arrives on the callback URL. The app name (`src.name`) and the source number are configuration, not secrets.
 
 ## Calling
 
 Outbound voice: click-to-call, programmable calls and AI voice agents.
+
+**Call events.** The providers that push call status callbacks (Vapi, Exotel) expose one more tool that verifies a delivery and maps it onto a canonical call event: the call with its status, disposition (`connected`, `no_answer`, `busy`, `voicemail`, `failed`, `in_progress` or `unknown`), direction, both numbers, times, duration and recording, the lead it belongs to, and the CRM activity a sync should record (`activity`, `outcome`, `suggested_lead_status`). `suggested_lead_status` is a canonical hint - `contacted`, `attempted`, `unreachable` - that a CRM adapter maps onto its own stages; it is never a provider picklist value. The tool takes the exact raw request body, so a signature over those bytes verifies, and `event_key` is stable per call and event, so a provider retry lands on the same event. A delivery the replay guard has already accepted is answered with `duplicate: true` instead of an error.
 
 ### `exotel` - Exotel
 
@@ -635,8 +727,9 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `exotel_connect_call` | paid | Call an agent's number first, then dial and connect the customer's number. |
 | `exotel_get_call` | read | Read one Exotel call: status, duration, price, recording and, with details, per-leg information. |
 | `exotel_list_calls` | read | List Exotel call records for one DateCreated window, optionally filtered by status, page size or cursor. |
+| `exotel_call_event` | read | Verify one Exotel voice status callback and map it onto the canonical call event: status, disposition, lead and CRM activity. |
 
-**Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet.
+**Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet. Pass `status_callback` to receive the status callback, `status_callback_json` for a JSON body instead of Exotel's default form encoding (both are accepted), `status_callback_events` to add the answered event, `custom_field` (128 characters) to carry a lead reference through, and `time_limit` for a maximum call duration. Exotel retries a callback up to twice, so a repeated delivery is acknowledged with `duplicate: true`. Callback times are account-local wall-clock time with no zone, and the canonical event keeps them as Exotel states them rather than guessing a zone.
 
 ### `knowlarity` - Knowlarity
 
@@ -749,12 +842,38 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `vapi_list_calls` | read | List this organization's Vapi calls, newest first, optionally filtered by assistant, phone number, call ID or a created/updated time window. |
 | `vapi_update_call` | write | Set the reference name Vapi stores on a call, for example a lead or contact reference. |
 | `vapi_delete_call` | write | Delete a Vapi call record by ID. |
+| `vapi_call_event` | read | Verify one Vapi server-message delivery and map it onto the canonical call event: status, disposition, lead and CRM activity. |
 
-**Notes.** `vapi_delete_call` deletes the call record, not just a tag. Calls are metered per minute.
+**Notes.** `vapi_delete_call` deletes the call record, not just a tag. Calls are metered per minute. `vapi_create_call` can tag the call with a reference `name` and a `metadata` object such as `lead_id` and `crm_deal_id`; the adapter reads both back in `vapi_call_event`. Vapi sends an `end-of-call-report` for calls that never connect too, with empty conversation fields, and can deliver the same report twice: the second delivery is acknowledged with `duplicate: true`. `VAPI_WEBHOOK_SECRET` is the shared secret Vapi sends as `X-Vapi-Secret`, or the key of a custom HMAC credential whose signature arrives on `x-signature` with `x-timestamp`.
 
 ## Sales / CRM
 
 CRM records, visit scheduling and payment links.
+
+### `freshsales` - Freshsales
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://myfreshworks.com` |
+| Approval class | write |
+| Credentials | `FRESHSALES_API_KEY`, `FRESHSALES_HOST` |
+| Auth kind | api_key |
+
+**Where to get it.** Freshsales → profile picture → Profile Settings → API Settings: copy **Your API key**, and the **Bundle alias** shown below it. `FRESHSALES_HOST` takes the host part of that alias only, for example `acme.myfreshworks.com`.
+
+**Verify.** `python scripts/check_freshsales.py` when present (prints `SKIP` without credentials), otherwise call `freshsales_find_contact` with an address you know and check a contact ID comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `freshsales_create_contact` | write | Create a Freshsales contact from an email address or a mobile number. |
+| `freshsales_find_contact` | read | Find contacts by exact email, mobile number or name; returns their IDs. |
+| `freshsales_create_deal` | write | Create a deal with an amount and, optionally, a stage, close date and contact. |
+| `freshsales_list_deal_stages` | read | List the deal stages configured in this Freshsales account, with pipeline IDs. |
+
+**Notes.** Calls go to `https://<bundle alias>/crm/sales/api`, and the host must be a Freshworks domain, so a key cannot be pointed at another destination. Freshsales refuses a contact with no email and no mobile number, and the adapter rejects it before the request. The key acts as the user who created it, with that user's permissions; a find is an exact match, so a partial address returns nothing.
 
 ### `google_calendar` - Google Calendar
 
@@ -775,12 +894,17 @@ CRM records, visit scheduling and payment links.
 
 | Tool | Approval | What it does |
 |---|---|---|
+| `google_calendar_list_visit_events` | read | List the visits already on the calendar in a window, with their event IDs, so one can be rescheduled or cancelled. |
 | `google_calendar_find_visit_slots` | read | List free visit slots in a window, from the calendar's busy blocks. |
-| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. |
-| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. |
+| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. Pass an event ID of your own to make the create safe to retry. |
+| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. With only the new start (or only the new end) the visit keeps its length. |
 | `google_calendar_cancel_visit_event` | write | Cancel a visit event and notify its attendees. |
 
 **Notes.** The adapter never stores or refreshes the token; the connector layer does. Push notifications carry no signature - the channel token is the only secret (`GOOGLE_CALENDAR_CHANNEL_TOKEN`).
+
+The reschedule path is the documented one: `events.patch` replaces only the fields it is sent, so a caller that moves just the start would otherwise keep the old end and either shorten the visit or send an event that ends before it starts. When the caller supplies one boundary the adapter reads the event first (`fields=start,end`) and writes both, keeping the visit's length; an all-day event is refused because it has no time of day to move.
+
+`google_calendar_create_visit_event` accepts an `event_id` of the caller's own choosing (Google's base32hex rule: lowercase `a`-`v` and digits, 5 to 1024 characters). Google answers a repeat of the same ID with a conflict instead of creating a second visit, which makes a retry after a timeout safe.
 
 ### `hubspot` - HubSpot
 
@@ -807,6 +931,7 @@ CRM records, visit scheduling and payment links.
 | `hubspot_update_deal_stage` | write | Move an existing deal to a pipeline stage, by stage ID or by stage label. |
 | `hubspot_find_deal` | read | Search deals by name text and return their IDs, stages and pipelines. |
 | `hubspot_create_deal` | write | Create a deal, optionally in a given pipeline and stage. |
+| `hubspot_update_lead_stage` | write | Write one canonical pipeline stage back to a HubSpot deal, using the stage IDs in `HUBSPOT_STAGE_MAP`. |
 
 **Notes.** Private-app tokens are per-portal. The exact scopes each tool needs are listed in the manifest.
 
@@ -831,9 +956,9 @@ CRM records, visit scheduling and payment links.
 | `leadsquared_create_lead` | write | Create a LeadSquared lead with an email or phone and optional contact fields. |
 | `leadsquared_update_lead` | write | Update supplied fields on an existing LeadSquared lead by lead ID. |
 | `leadsquared_get_lead` | read | Read one LeadSquared lead by lead ID. |
+| `leadsquared_update_lead_stage` | write | Write one canonical pipeline stage back to a LeadSquared lead's Status, using the mapping in `LEADSQUARED_STAGE_MAP`. |
 
 **Notes.** Lead IDs are LeadSquared's UUIDs: updates and lookups need the full UUID, not the display number.
-
 
 ### `leegality` - Leegality
 
@@ -926,9 +1051,10 @@ CRM records, visit scheduling and payment links.
 | `salesforce_create_lead` | write | Create a Salesforce lead with last name, company and optional contact fields. |
 | `salesforce_update_lead` | write | Update supplied fields on an existing Salesforce lead by its record ID. |
 | `salesforce_find_leads` | read | Find leads by exact email or phone and return their IDs and statuses. |
+| `salesforce_update_lead_stage` | write | Write one canonical pipeline stage back to a Salesforce lead's Status, using the mapping in `SALESFORCE_STAGE_MAP`. |
+| `salesforce_list_lead_stages` | read | List the lead Status values this org accepts, so the stage mapping can be configured from real values. |
 
 **Notes.** The instance URL is validated against `*.my.salesforce.com`, `*.salesforce.com` and `*.force.com`, so a caller cannot point the token at another host. `SALESFORCE_API_VERSION` defaults to 62.0.
-
 
 ### `stripe` - Stripe
 
@@ -951,6 +1077,32 @@ CRM records, visit scheduling and payment links.
 | `stripe_create_payment_link` | paid | Create a Stripe Payment Link from existing Prices without sending it to a customer. |
 
 **Notes.** Only pre-existing Stripe Prices can be linked; creating prices is out of scope for this adapter.
+
+### `zoho_bigin` - Zoho Bigin
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://www.zohoapis.com` |
+| Approval class | write |
+| Credentials | `ZOHO_BIGIN_ACCESS_TOKEN`, `ZOHO_BIGIN_API_DOMAIN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `ZohoBigin.modules.contacts.CREATE`, `ZohoBigin.modules.contacts.READ`, `ZohoBigin.modules.pipelines.CREATE`, `ZohoBigin.settings.fields.READ` |
+
+**Where to get it.** Zoho API console → Self Client → generate a token with the Bigin scopes above. `ZOHO_BIGIN_API_DOMAIN` is the data-centre domain, e.g. `https://www.zohoapis.in` for India.
+
+**Verify.** `python scripts/check_zoho_bigin.py` when present (prints `SKIP` without credentials), otherwise call `zoho_bigin_create_contact` with a narrow input and check a record ID comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `zoho_bigin_create_contact` | write | Create a contact in Zoho Bigin with last name and optional contact information. |
+| `zoho_bigin_find_contact` | read | Find contacts by exact email or phone, or by last name prefix; returns IDs. |
+| `zoho_bigin_create_pipeline_record` | write | Create a Bigin pipeline record (a deal) in an existing sub-pipeline and stage. |
+| `zoho_bigin_list_pipeline_stages` | read | List the sub-pipelines and stage values configured in this Bigin account. |
+
+**Notes.** Bigin renamed its Deals module to Pipelines in v2, and a pipeline record needs `Deal_Name`, `Sub_Pipeline` and `Stage`; read the valid values from `zoho_bigin_list_pipeline_stages` first. Automations are not triggered by these writes. Pre-issued access token only; Zoho tokens expire and the connector layer regenerates them.
 
 ### `zoho_crm` - Zoho CRM
 
@@ -976,8 +1128,75 @@ CRM records, visit scheduling and payment links.
 | `zoho_crm_find_deal` | read | Find deals by name, phone, email or account name; returns IDs and stages. |
 | `zoho_crm_create_deal` | write | Create a deal with an optional stage, amount, closing date and pipeline. |
 | `zoho_crm_list_deal_stages` | read | List the deal stage picklist values configured in this Zoho CRM org. |
+| `zoho_crm_update_lead_stage` | write | Write one canonical pipeline stage back to a Zoho CRM deal, using the picklist values in `ZOHO_CRM_STAGE_MAP`. |
 
 **Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
+
+### `cashfree` - Cashfree
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.cashfree.com` |
+| Approval class | paid |
+| Credentials | `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` |
+| Auth kind | api_key |
+
+**Where to get it.** Cashfree dashboard -> Developers -> API keys, which shows the Client ID and Client secret this adapter reads. The sandbox keys work against `https://sandbox.cashfree.com`; the adapter is pinned to the production host, so a sandbox check needs the base URL overridden by the caller.
+
+**Verify.** `python scripts/check_cashfree.py` when present (prints `SKIP` without credentials), otherwise call `cashfree_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `cashfree_create_payment_link` | paid | Create a Cashfree payment link for a fixed amount without sending it to the customer. |
+
+**Notes.** `x-api-version` is pinned in the module (2026-01-01, the current Payment Gateway version) because Cashfree rejects a call without it. `link_notify` is always off, so creating a link never messages the payer; sending the link is a separate step. When `reference_id` is given it becomes Cashfree's `link_id`, which Cashfree refuses to repeat, so a retried create cannot produce a second link.
+
+### `payu` - PayU
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://oneapi.payu.in` |
+| Approval class | paid |
+| Credentials | `PAYU_CLIENT_ID`, `PAYU_CLIENT_SECRET`, `PAYU_MERCHANT_ID` |
+| Auth kind | oauth2_token |
+
+**Where to get it.** PayU dashboard -> Developers -> Client ID & Client secret, on the same page as the merchant id. Payment Links use OAuth 2.0, not the hash-based auth of the older PayU APIs.
+
+**Verify.** `python scripts/check_payu.py` when present (prints `SKIP` without credentials), otherwise call `payu_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `payu_create_payment_link` | paid | Create a PayU payment link for a fixed amount. Delivery over email, SMS or WhatsApp happens only when the caller asks for it. |
+
+**Notes.** The adapter exchanges the client credentials for a token on `accounts.payu.in` and caches it until a minute before it expires, so a run of links costs one token call. The token is a credential: it is redacted from logs like the secret it came from. `description` is required by PayU and `invoice_number` is what identifies the link afterwards, so the tool reports it as the reference. Delivery over email, SMS or WhatsApp is off unless the caller sets it in `notify`.
+
+### `digio` - Digio
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.digio.in` |
+| Approval class | paid |
+| Credentials | `DIGIO_CLIENT_ID`, `DIGIO_CLIENT_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Digio's developer console issues a client id and client secret, which the API takes as HTTP Basic credentials. The sandbox and production environments are separate, with their own keys and their own document ids.
+
+**Verify.** `python scripts/check_digio.py` when present (prints `SKIP` without credentials), otherwise call `digio_create_esign_request` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `digio_create_esign_request` | paid | Send a PDF out for Digio eSign and return the Digio document id. Signing is metered per document by Digio. |
+
+**Notes.** `file_data` is the PDF itself, base64-encoded, and the adapter rejects anything that does not decode to a PDF (`%PDF-`) before a request is made; the decoded size is capped at 5 MB. The document id the response carries (`DID...`) is what every later status, download and cancel call takes. Digio meters eSign per document, so creating a request is a `paid` action, and `notify_signers`/`send_sign_link` are on by default because a request nobody hears about cannot be signed.
 
 ## Content
 
@@ -1001,9 +1220,11 @@ Publishing and rendering: social posts, video renders, uploads.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
+| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. Use mode customScheduled with due_at for an exact publish time. |
+| `buffer_list_organizations` | read | List the Buffer organizations this API key can post for, with their IDs. |
+| `buffer_list_channels` | read | List one organization's connected channels: id, network, name and whether the channel is connected, locked, paused, or able to publish automatically. |
 
-**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
+**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter. Buffer takes every call as one GraphQL POST to `https://api.buffer.com`. Scheduling mode decides who owns the time: `addToQueue`, `shareNext` and `shareNow` leave it to Buffer, while `customScheduled` is the only mode that takes `due_at`, so the adapter requires a time for it and refuses one for the others instead of silently posting at Buffer's next slot. A refused post reports Buffer's own typed reason (`MutationError` and its subtypes, such as `LimitReachedError`); the top-level `errors` array is never echoed. A post needs a channel ID: read the organization with `buffer_list_organizations`, then its channels with `buffer_list_channels`. For a channel that only accepts reminders, check `hasActiveMemberDevice` and pass `schedulingType: notification`.
 
 ### `google_business` - Google Business Profile
 
@@ -1074,8 +1295,9 @@ Publishing and rendering: social posts, video renders, uploads.
 | `instagram_graph_create_carousel` | write | Create an unpublished carousel container from two to twenty hosted HTTPS image URLs. Item containers are created first; publish the carousel container only once it is FINISHED. |
 | `instagram_graph_get_media_status` | read | Read an Instagram container's status. Publish only when FINISHED. |
 | `instagram_graph_publish_media` | write | Publish an existing Instagram container once its status is FINISHED. |
+| `instagram_graph_get_publishing_limit` | read | Read how much of this account's 24-hour publishing quota is used. Publishing stops at the quota, so check it before a batch of listing posts. |
 
-**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish.
+**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish. An image post may carry `alt_text` (up to 1,000 characters); Meta does not accept it for Reels, so the adapter refuses it there. `instagram_graph_get_publishing_limit` returns `quota_usage` with the account's `quota_total` and `quota_duration` when Meta reports them - read the cap from there rather than hardcoding one, because Meta's own documents give more than one figure.
 
 ### `linkedin` - LinkedIn
 
@@ -1198,5 +1420,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 

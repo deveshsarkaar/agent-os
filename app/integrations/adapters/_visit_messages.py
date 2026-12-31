@@ -14,6 +14,7 @@ written against it once:
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -38,6 +39,11 @@ _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
 
 class VisitInputError(ValueError):
     """Visit details are missing, malformed or unsafe to put in a message."""
+
+
+#: One plain address. A display name, a comma-separated list or an angle-bracket
+#: form is refused: a visit message goes to exactly one lead.
+_EMAIL = re.compile(r"[^@\s,;<>]{1,64}@[^@\s,;<>]{1,190}\.[A-Za-z]{2,}")
 
 
 @dataclass(frozen=True)
@@ -107,6 +113,14 @@ def parse_visit(params: dict) -> VisitMessage:
         agent_name=_text(params, "agent_name", 120),
         reschedule_url=_reschedule_url(params.get("reschedule_url")),
     )
+
+
+def parse_email(params: dict, field: str) -> str:
+    """One plain address from the visit fields, trimmed."""
+    value = params.get(field)
+    if not isinstance(value, str) or not _EMAIL.fullmatch(value.strip()):
+        raise VisitInputError(f"{field} must be a single email address")
+    return value.strip()
 
 
 def format_visit_time(moment: datetime) -> str:

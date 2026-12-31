@@ -176,15 +176,137 @@ def test_linkedin_article_rejects_invalid_card_without_sending(respond, override
     assert not seen
 
 
-def test_buffer_schedules_a_queued_post_at_a_due_time(respond):
+def test_buffer_custom_schedule_sends_the_exact_publish_time(respond):
     seen = respond(BUFFER, {"status_code": 200, "json": {
         "data": {"createPost": {"__typename": "PostActionSuccess", "post": {"id": "post-id"}}},
     }})
-    result = BUFFER.execute("buffer_create_update", {**_BUFFER, "due_at": "2026-12-31T18:30:00+05:30"})
+    result = BUFFER.execute("buffer_create_update", {
+        **_BUFFER, "mode": "customScheduled", "due_at": "2027-01-05T09:30:00+05:30",
+    })
     body = json.loads(seen[0].content)
-    assert body["variables"]["input"]["dueAt"] == "2026-12-31T18:30:00+05:30"
-    assert body["variables"]["input"]["mode"] == "addToQueue"
+    assert body["variables"]["input"]["dueAt"] == "2027-01-05T09:30:00+05:30"
+    assert body["variables"]["input"]["mode"] == "customScheduled"
     assert result.ok and result.reference == "post-id"
+
+
+def test_buffer_queue_mode_leaves_the_time_to_buffer(respond):
+    seen = respond(BUFFER, {"status_code": 200, "json": {
+        "data": {"createPost": {"__typename": "PostActionSuccess", "post": {"id": "post-id"}}},
+    }})
+    BUFFER.execute("buffer_create_update", _BUFFER)
+    body = json.loads(seen[0].content)
+    assert "dueAt" not in body["variables"]["input"]
+    assert body["variables"]["input"]["mode"] == "addToQueue"
+
+
+def test_buffer_refuses_a_custom_schedule_without_a_time(respond):
+    seen = respond(BUFFER)
+    with pytest.raises(IntegrationError, match="buffer: invalid due_at"):
+        BUFFER.execute("buffer_create_update", {**_BUFFER, "mode": "customScheduled"})
+    assert not seen
+
+
+def test_buffer_reports_the_provider_refusal(respond):
+    seen = respond(BUFFER, {"status_code": 200, "json": {"data": {"createPost": {
+        "__typename": "LimitReachedError", "message": "Queue limit reached for this channel",
+    }}}})
+    with pytest.raises(IntegrationError) as error:
+        BUFFER.execute("buffer_create_update", _BUFFER)
+    assert "LimitReachedError" in str(error.value)
+    assert "Queue limit reached" in str(error.value)
+    assert len(seen) == 1
+
+
+def test_buffer_lists_organizations(respond):
+    seen = respond(BUFFER, {"status_code": 200, "json": {"data": {"account": {"organizations": [
+        {"id": "org-1", "name": "Devesh Realty"},
+        {"id": "org-2", "name": "Palm Grove"},
+    ]}}}})
+    result = BUFFER.execute("buffer_list_organizations", {})
+    assert "organizations" in json.loads(seen[0].content)["query"]
+    assert result.ok and result.reference == ""
+    assert result.raw["organizations"] == [
+        {"organization_id": "org-1", "name": "Devesh Realty"},
+        {"organization_id": "org-2", "name": "Palm Grove"},
+    ]
+
+
+def test_buffer_lists_channels_for_one_organization(respond):
+    seen = respond(BUFFER, {"status_code": 200, "json": {"data": {"channels": [{
+        "id": "channel-123", "name": "deveshrealty", "descriptor": "Instagram Business",
+        "displayName": "Devesh Realty", "service": "instagram", "type": "business",
+        "hasActiveMemberDevice": True, "isDisconnected": False, "isLocked": False,
+        "isQueuePaused": False,
+    }]}}})
+    result = BUFFER.execute("buffer_list_channels", {"organization_id": "org-1"})
+    body = json.loads(seen[0].content)
+    assert body["variables"] == {"organizationId": "org-1"}
+    assert result.raw["channels"] == [{
+        "channel_id": "channel-123", "name": "deveshrealty", "descriptor": "Instagram Business",
+        "displayName": "Devesh Realty", "service": "instagram", "type": "business",
+        "hasActiveMemberDevice": True, "isDisconnected": False, "isLocked": False,
+        "isQueuePaused": False,
+    }]
+
+
+def test_buffer_refuses_a_channel_list_without_an_organization(respond):
+    seen = respond(BUFFER)
+    with pytest.raises(IntegrationError, match="buffer: organization_id is required"):
+        BUFFER.execute("buffer_list_channels", {"organization_id": "  "})
+    assert not seen
+
+
+def test_instagram_image_post_carries_alt_text(respond):
+    seen = respond(INSTAGRAM, {"status_code": 200, "json": {"id": "container-1"}})
+    result = INSTAGRAM.execute("instagram_graph_create_media", {
+        "ig_user_id": "456", "media_type": "IMAGE",
+        "media_url": "https://media.example/one.jpg",
+        "caption": "New listing",
+        "alt_text": "East-facing 3 BHK living room with balcony",
+    })
+    payload = json.loads(seen[0].content)
+    assert payload["image_url"] == "https://media.example/one.jpg"
+    assert payload["alt_text"] == "East-facing 3 BHK living room with balcony"
+    assert result.reference == "container-1"
+
+
+@pytest.mark.parametrize("params", [
+    {"media_type": "REELS", "alt_text": "A walkthrough"},
+    {"media_type": "IMAGE", "alt_text": ""},
+    {"media_type": "IMAGE", "alt_text": "x" * 1001},
+])
+def test_instagram_refuses_alt_text_it_cannot_send(respond, params):
+    seen = respond(INSTAGRAM)
+    with pytest.raises(IntegrationError, match="instagram_graph"):
+        INSTAGRAM.execute("instagram_graph_create_media", {
+            "ig_user_id": "456", "media_url": "https://media.example/one.jpg", **params,
+        })
+    assert not seen
+
+
+def test_instagram_reports_the_publishing_quota(respond):
+    seen = respond(INSTAGRAM, {"status_code": 200, "json": {"data": [{
+        "quota_usage": 12, "config": {"quota_total": 100, "quota_duration": 86400},
+    }]}})
+    result = INSTAGRAM.execute("instagram_graph_get_publishing_limit", {"ig_user_id": "456"})
+    request = seen[0]
+    request_matches(request, "GET", "graph.facebook.com", "/v26.0/456/content_publishing_limit")
+    assert request.url.params["fields"] == "quota_usage,config"
+    assert result.ok and result.reference == ""
+    assert result.raw == {
+        "ig_user_id": "456", "quota_usage": 12, "quota_total": 100, "quota_duration": 86400,
+    }
+
+
+@pytest.mark.parametrize("body", [
+    {"data": []},
+    {"data": [{"config": {"quota_total": 100}}]},
+    {"error": {"message": "quota unavailable"}},
+])
+def test_instagram_refuses_an_unusable_quota_answer(respond, body):
+    respond(INSTAGRAM, {"status_code": 200, "json": body})
+    with pytest.raises(IntegrationError, match="instagram_graph: provider did not report a publishing quota"):
+        INSTAGRAM.execute("instagram_graph_get_publishing_limit", {"ig_user_id": "456"})
 
 
 @pytest.mark.parametrize("params", [

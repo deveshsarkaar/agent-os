@@ -109,6 +109,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "exotel_connect_call": "paid",
             "exotel_get_call": "read",
             "exotel_list_calls": "read",
+            "exotel_call_event": "read",
         },
     },
     "vapi": {
@@ -121,6 +122,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "vapi_list_calls": "read",
             "vapi_update_call": "write",
             "vapi_delete_call": "write",
+            "vapi_call_event": "read",
         },
     },
     "retell": {
@@ -154,13 +156,19 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "SendGrid",
         "auth_kind": "bearer_token",
         "scopes": [],
-        "tools": {"sendgrid_send_email": "write"},
+        "tools": {
+            "sendgrid_send_email": "write",
+            "sendgrid_send_visit_email": "write",
+        },
     },
     "brevo": {
         "name": "Brevo",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"brevo_send_email": "write"},
+        "tools": {
+            "brevo_send_email": "write",
+            "brevo_send_visit_email": "write",
+        },
     },
     "telegram": {
         "name": "Telegram Bot API",
@@ -176,6 +184,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "whatsapp_cloud_send_text": "write",
             "whatsapp_cloud_send_template": "paid",
             "whatsapp_cloud_send_visit_message": "paid",
+            "whatsapp_cloud_parse_delivery_receipts": "read",
         },
     },
     "wabridge": {
@@ -201,6 +210,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "hubspot_create_deal_note": "write",
             "hubspot_update_deal_stage": "write",
             "hubspot_find_deal": "read",
+            "hubspot_update_lead_stage": "write",
             "hubspot_create_deal": "write",
         },
     },
@@ -217,9 +227,37 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "zoho_crm_create_lead": "write",
             "zoho_crm_update_deal_stage": "write",
+            "zoho_crm_update_lead_stage": "write",
             "zoho_crm_find_deal": "read",
             "zoho_crm_create_deal": "write",
             "zoho_crm_list_deal_stages": "read",
+        },
+    },
+    "freshsales": {
+        "name": "Freshsales",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "freshsales_create_contact": "write",
+            "freshsales_find_contact": "read",
+            "freshsales_create_deal": "write",
+            "freshsales_list_deal_stages": "read",
+        },
+    },
+    "zoho_bigin": {
+        "name": "Zoho Bigin",
+        "auth_kind": "oauth2_token",
+        "scopes": [
+            "ZohoBigin.modules.contacts.CREATE",
+            "ZohoBigin.modules.contacts.READ",
+            "ZohoBigin.modules.pipelines.CREATE",
+            "ZohoBigin.settings.fields.READ",
+        ],
+        "tools": {
+            "zoho_bigin_create_contact": "write",
+            "zoho_bigin_find_contact": "read",
+            "zoho_bigin_create_pipeline_record": "write",
+            "zoho_bigin_list_pipeline_stages": "read",
         },
     },
     "pipedrive": {
@@ -248,6 +286,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "auth_kind": "oauth2_token",
         "scopes": ["https://www.googleapis.com/auth/calendar"],
         "tools": {
+            "google_calendar_list_visit_events": "read",
             "google_calendar_find_visit_slots": "read",
             "google_calendar_create_visit_event": "write",
             "google_calendar_update_visit_event": "write",
@@ -318,6 +357,12 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": [],
         "tools": {"housing_com_ingest_lead": "write"},
     },
+    "nobroker": {
+        "name": "NoBroker lead webhook",
+        "auth_kind": "webhook_token",
+        "scopes": [],
+        "tools": {"nobroker_ingest_lead": "write"},
+    },
     "meta_graph": {
         "name": "Meta Graph",
         "auth_kind": "oauth2_token",
@@ -338,6 +383,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "instagram_graph_create_carousel": "write",
             "instagram_graph_get_media_status": "read",
             "instagram_graph_publish_media": "write",
+            "instagram_graph_get_publishing_limit": "read",
         },
     },
     "linkedin": {
@@ -359,7 +405,11 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "Buffer",
         "auth_kind": "oauth2_token",
         "scopes": [],
-        "tools": {"buffer_create_update": "write"},
+        "tools": {
+            "buffer_create_update": "write",
+            "buffer_list_organizations": "read",
+            "buffer_list_channels": "read",
+        },
     },
     "heygen": {
         "name": "HeyGen",
@@ -374,6 +424,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "meta_lead_ads_verify_webhook": "read",
             "meta_lead_ads_parse_webhook": "read",
+            "meta_lead_ads_ingest_delivery": "write",
             "meta_lead_ads_get_lead": "read",
         },
     },
@@ -381,7 +432,10 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "Google Ads",
         "auth_kind": "oauth2_token",
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
-        "tools": {"google_ads_ingest_lead_conversion": "write"},
+        "tools": {
+            "google_ads_ingest_lead_form": "write",
+            "google_ads_ingest_lead_conversion": "write",
+        },
     },
     "salesforce": {
         "name": "Salesforce",
@@ -391,6 +445,8 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "salesforce_create_lead": "write",
             "salesforce_update_lead": "write",
             "salesforce_find_leads": "read",
+            "salesforce_update_lead_stage": "write",
+            "salesforce_list_lead_stages": "read",
         },
     },
     "leadsquared": {
@@ -401,6 +457,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leadsquared_create_lead": "write",
             "leadsquared_update_lead": "write",
             "leadsquared_get_lead": "read",
+            "leadsquared_update_lead_stage": "write",
         },
     },
     "msg91": {
@@ -449,6 +506,46 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "google_business_list_reviews": "read",
             "google_business_reply_to_review": "write",
+        },
+    },
+    "cashfree": {
+        "name": "Cashfree",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "cashfree_create_payment_link": "paid",
+        },
+    },
+    "payu": {
+        "name": "PayU",
+        "auth_kind": "oauth2_token",
+        "scopes": ["create_payment_links"],
+        "tools": {
+            "payu_create_payment_link": "paid",
+        },
+    },
+    "interakt": {
+        "name": "Interakt",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "interakt_send_template": "paid",
+        },
+    },
+    "gupshup": {
+        "name": "Gupshup",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "gupshup_send_template": "paid",
+        },
+    },
+    "digio": {
+        "name": "Digio",
+        "auth_kind": "basic_auth",
+        "scopes": [],
+        "tools": {
+            "digio_create_esign_request": "paid",
         },
     },
 }

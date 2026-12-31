@@ -8,6 +8,7 @@ from .base import Adapter, AdapterResult, IntegrationError
 _ID = {"type": "string", "pattern": "^[0-9]+$"}
 _MAX_CAPTION = 2200
 _MAX_CAROUSEL_ITEMS = 20
+_MAX_ALT_TEXT = 1000
 
 
 def _hosted_url(value: object, field: str) -> str:
@@ -38,6 +39,14 @@ class InstagramGraphAdapter(Adapter):
                         "media_type": {"type": "string", "enum": ["IMAGE", "REELS"]},
                         "media_url": {"type": "string", "format": "uri"},
                         "caption": {"type": "string", "maxLength": _MAX_CAPTION},
+                        "alt_text": {
+                            "type": "string",
+                            "maxLength": _MAX_ALT_TEXT,
+                            "description": (
+                                "Alt text for an image post, up to 1000 characters. "
+                                "Image posts only: Meta does not accept it for Reels."
+                            ),
+                        },
                     },
                     "required": ["ig_user_id", "media_type", "media_url"],
                     "additionalProperties": False,
@@ -81,6 +90,17 @@ class InstagramGraphAdapter(Adapter):
                     "required": ["ig_user_id", "creation_id"], "additionalProperties": False,
                 },
             },
+            {
+                "name": "instagram_graph_get_publishing_limit",
+                "description": (
+                    "Read how much of this account's 24-hour publishing quota is used. Publishing "
+                    "stops at the quota, so check it before a batch of listing posts."
+                ),
+                "input_schema": {
+                    "type": "object", "properties": {"ig_user_id": dict(_ID)},
+                    "required": ["ig_user_id"], "additionalProperties": False,
+                },
+            },
         ]
 
     def _id(self, params: dict, name: str) -> str:
@@ -109,7 +129,16 @@ class InstagramGraphAdapter(Adapter):
         caption = self._caption(params)
         if caption is not None:
             payload["caption"] = caption
+        if "alt_text" in params:
+            payload["alt_text"] = self._alt_text(params["alt_text"], media_type)
         return payload
+
+    def _alt_text(self, value: object, media_type: object) -> str:
+        if media_type != "IMAGE":
+            raise IntegrationError(f"{self.key}: alt_text is only for image posts")
+        if not isinstance(value, str) or not value.strip() or len(value) > _MAX_ALT_TEXT:
+            raise IntegrationError(f"{self.key}: alt_text must be 1 to {_MAX_ALT_TEXT} characters")
+        return value
 
     def _carousel_children(self, account: str, headers: dict, params: dict) -> list[str]:
         urls = params.get("image_urls")
@@ -128,6 +157,8 @@ class InstagramGraphAdapter(Adapter):
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
         headers = {"Authorization": f"Bearer {self.secret(self.auth[0])}"}
+        if action == "instagram_graph_get_publishing_limit":
+            return self._publishing_limit(action, params, headers)
         if action == "instagram_graph_get_media_status":
             creation_id = self._id(params, "creation_id")
             response = self.call("GET", f"/v26.0/{creation_id}", headers=headers, params={"fields": "status_code"})
@@ -166,6 +197,26 @@ class InstagramGraphAdapter(Adapter):
         if raw.get("error") or not isinstance(raw.get("id"), str) or not raw["id"].strip():
             raise IntegrationError(f"{self.key}: provider did not confirm an ID for {endpoint}")
         return self.result(action, raw["id"], raw)
+
+    def _publishing_limit(self, action: str, params: dict, headers: dict) -> AdapterResult:
+        account = self._id(params, "ig_user_id")
+        raw = self.json(
+            self.call("GET", f"/v26.0/{account}/content_publishing_limit", headers=headers,
+                      params={"fields": "quota_usage,config"})
+        )
+        data = raw.get("data")
+        entry = data[0] if isinstance(data, list) and data else None
+        usage = entry.get("quota_usage") if isinstance(entry, dict) else None
+        if raw.get("error") or type(usage) is not int or usage < 0:
+            raise IntegrationError(f"{self.key}: provider did not report a publishing quota")
+        limit = {"ig_user_id": account, "quota_usage": usage}
+        config = entry.get("config")
+        if isinstance(config, dict):
+            for field in ("quota_total", "quota_duration"):
+                value = config.get(field)
+                if type(value) is int and value > 0:
+                    limit[field] = value
+        return self.result(action, None, limit)
 
 
 ADAPTER = InstagramGraphAdapter()

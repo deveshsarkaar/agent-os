@@ -1,11 +1,13 @@
 """Resend's transactional email API."""
 
-import re
-
-from ._visit_messages import VISIT_KINDS, VisitInputError, email_content, parse_visit
+from ._visit_messages import (
+    VISIT_KINDS,
+    VisitInputError,
+    email_content,
+    parse_email,
+    parse_visit,
+)
 from .base import Adapter, AdapterResult, IntegrationError
-
-_EMAIL = re.compile(r"^[^@\s,;<>]{1,64}@[^@\s,;<>]{1,190}\.[A-Za-z]{2,}$")
 
 
 class ResendAdapter(Adapter):
@@ -76,14 +78,12 @@ class ResendAdapter(Adapter):
     def _send_visit(self, action: str, params: dict) -> AdapterResult:
         try:
             visit = parse_visit(params)
+            sender = parse_email(params, "from_email")
+            recipient = parse_email(params, "to_email")
         except VisitInputError as error:
             raise IntegrationError(f"resend: {error}") from None
-        sender, recipient = params.get("from_email"), params.get("to_email")
-        for field, value in (("from_email", sender), ("to_email", recipient)):
-            if not isinstance(value, str) or not _EMAIL.fullmatch(value.strip()):
-                raise IntegrationError(f"resend: {field} must be a single email address")
         subject, text, html = email_content(str(params["kind"]), visit)
-        return self._send(action, {"from": sender.strip(), "to": [recipient.strip()],
+        return self._send(action, {"from": sender, "to": [recipient],
                                    "subject": subject, "text": text, "html": html})
 
     def _send(self, action: str, payload: dict) -> AdapterResult:

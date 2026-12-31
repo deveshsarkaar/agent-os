@@ -91,7 +91,7 @@ def test_metadata_and_missing_credentials(key, offline):
         assert set(schema["required"]) <= schema["properties"].keys()
         assert schema["additionalProperties"] is False
         assert all(
-            field["type"] in {"string", "integer", "boolean"}
+            field["type"] in {"string", "integer", "boolean", "object"}
             for field in schema["properties"].values()
         )
         with pytest.raises(NotConfigured, match=key):
@@ -508,3 +508,147 @@ def test_exotel_missing_call_and_records_do_not_report_success(monkeypatch, offl
             "exotel_list_calls",
             {"created_from": "2026-12-01 00:00:00", "created_to": "2026-12-02 00:00:00"},
         )
+
+
+def test_vapi_create_call_tags_the_lead(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.reply = {"id": "vapi-123"}
+    result = adapter.execute(
+        "vapi_create_call",
+        {
+            "assistant_id": "assistant",
+            "phone_number_id": "phone",
+            "to_number": _TO,
+            "name": "lead-4821",
+            "metadata": {"lead_id": "lead-4821", "crm_deal_id": "deal-77"},
+        },
+    )
+    body = json.loads(offline.requests[0].content)
+    assert body == {
+        "assistantId": "assistant",
+        "phoneNumberId": "phone",
+        "customer": {"number": _TO},
+        "name": "lead-4821",
+        "metadata": {"lead_id": "lead-4821", "crm_deal_id": "deal-77"},
+    }
+    assert result.reference == "vapi-123"
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        ["lead_id"],
+        {"lead_id": {"nested": "no"}},
+        {"lead_id": True},
+        {f"k{index}": "v" for index in range(21)},
+        {"k" * 65: "v"},
+        {"lead_id": "x" * 257},
+    ],
+)
+def test_vapi_create_call_rejects_unusable_metadata(monkeypatch, offline, metadata):
+    adapter = _configured(monkeypatch, "vapi")
+    with pytest.raises(IntegrationError, match="metadata"):
+        adapter.execute(
+            "vapi_create_call",
+            {
+                "assistant_id": "assistant",
+                "phone_number_id": "phone",
+                "to_number": _TO,
+                "metadata": metadata,
+            },
+        )
+    assert not offline.requests
+
+
+def test_exotel_connect_wires_the_status_callback(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    offline.reply = {"Call": {"Sid": "ex-123"}}
+    adapter.execute(
+        "exotel_connect_call",
+        {
+            **_NUMBER_ARGS,
+            "caller_id": _CALLER,
+            "status_callback": "https://hooks.example.test/exotel",
+            "status_callback_json": True,
+            "status_callback_events": "both",
+            "custom_field": "lead-4821",
+            "time_limit": 900,
+        },
+    )
+    form = parse_qs(offline.requests[0].content.decode())
+    assert form["StatusCallback"] == ["https://hooks.example.test/exotel"]
+    assert form["StatusCallbackContentType"] == ["application/json"]
+    assert form["StatusCallbackEvents"] == ["terminal", "answered"]
+    assert form["CustomField"] == ["lead-4821"]
+    assert form["TimeLimit"] == ["900"]
+
+
+def test_exotel_connect_rejects_callback_options_without_a_callback(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    with pytest.raises(IntegrationError, match="status_callback is required"):
+        adapter.execute(
+            "exotel_connect_call",
+            {**_NUMBER_ARGS, "caller_id": _CALLER, "status_callback_json": True},
+        )
+    with pytest.raises(IntegrationError, match="must be an HTTPS URL"):
+        adapter.execute(
+            "exotel_connect_call",
+            {
+                **_NUMBER_ARGS,
+                "caller_id": _CALLER,
+                "status_callback": "http://hooks.example.test/exotel",
+            },
+        )
+    with pytest.raises(IntegrationError, match="status_callback_events"):
+        adapter.execute(
+            "exotel_connect_call",
+            {
+                **_NUMBER_ARGS,
+                "caller_id": _CALLER,
+                "status_callback": "https://hooks.example.test/exotel",
+                "status_callback_events": "terminal,answered",
+            },
+        )
+    with pytest.raises(IntegrationError, match="invalid time_limit"):
+        adapter.execute(
+            "exotel_connect_call",
+            {**_NUMBER_ARGS, "caller_id": _CALLER, "time_limit": 14401},
+        )
+    assert not offline.requests
+
+
+def _sequence(monkeypatch, statuses, reply):
+    """Answer successive requests with the given statuses, counting attempts."""
+    calls = []
+
+    def handle(_transport, request):
+        calls.append(request)
+        status = statuses[min(len(calls) - 1, len(statuses) - 1)]
+        return httpx.Response(status, json=reply)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr(
+        "app.integrations.adapters._resilience.sleep", lambda _seconds: None
+    )
+    return calls
+
+
+def test_a_paid_call_is_never_retried(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    calls = _sequence(monkeypatch, [503, 201], {"id": "vapi-123"})
+    with pytest.raises(IntegrationError, match=r"^vapi: HTTP 503$"):
+        adapter.execute(
+            "vapi_create_call",
+            {"assistant_id": "assistant", "phone_number_id": "phone", "to_number": _TO},
+        )
+    assert len(calls) == 1
+
+
+def test_reading_a_call_retries_a_busy_provider(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    calls = _sequence(
+        monkeypatch, [503, 200], {"id": _VAPI_CALL, "status": "ended"}
+    )
+    result = adapter.execute("vapi_get_call", {"call_id": _VAPI_CALL})
+    assert result.reference == _VAPI_CALL
+    assert len(calls) == 2

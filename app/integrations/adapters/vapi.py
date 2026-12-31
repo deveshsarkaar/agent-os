@@ -1,7 +1,8 @@
-"""Vapi calls: place a call, then read, list, tag and delete its records."""
+"""Vapi calls: place, read, list, tag and delete them, and read their events."""
 
 import httpx
 
+from ._call_events import CallEventMixin, vapi_call_event
 from ._calling import (
     E164,
     accepted,
@@ -11,6 +12,7 @@ from ._calling import (
     optional_text,
     path_segment,
     phone,
+    string_map,
     text,
     tool,
 )
@@ -21,6 +23,7 @@ _GET = "vapi_get_call"
 _LIST = "vapi_list_calls"
 _UPDATE = "vapi_update_call"
 _DELETE = "vapi_delete_call"
+_EVENT = "vapi_call_event"
 
 _FILTERS = {
     "assistant_id": "assistantId",
@@ -35,11 +38,16 @@ _WINDOWS = {
 }
 
 
-class VapiAdapter(Adapter):
+class VapiAdapter(CallEventMixin, Adapter):
     key = "vapi"
     department = "calling"
     auth = ("VAPI_API_KEY",)
     base_url = "https://api.vapi.ai"
+
+    provider = "vapi"
+    webhook_secret_env = "VAPI_WEBHOOK_SECRET"
+    event_action = _EVENT
+    display = "Vapi"
 
     def tools(self) -> list[dict]:
         call_id = {
@@ -65,6 +73,18 @@ class VapiAdapter(Adapter):
                         "description": "Vapi phone-number ID.",
                     },
                     "to_number": phone("Customer's number in E.164."),
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "Reference name Vapi keeps on the call, for "
+                        "example the lead or contact it belongs to.",
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "description": "Tags Vapi stores on the call and echoes "
+                        "back in its events, such as lead_id or crm_deal_id.",
+                    },
                 },
                 ("assistant_id", "phone_number_id", "to_number"),
             ),
@@ -141,23 +161,30 @@ class VapiAdapter(Adapter):
                 {"call_id": call_id},
                 ("call_id",),
             ),
+            self.event_tool(),
         ]
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
         if action == _CREATE:
+            body: dict = {
+                "assistantId": text(params, "assistant_id", self.key),
+                "phoneNumberId": text(params, "phone_number_id", self.key),
+                "customer": {"number": text(params, "to_number", self.key, E164)},
+            }
+            name = optional_text(params, "name", self.key, r".{1,200}")
+            if name is not None:
+                body["name"] = name
+            metadata = string_map(self.key, params.get("metadata"), "metadata")
+            if metadata is not None:
+                body["metadata"] = metadata
             response = self.call(
-                "POST",
-                "/call",
-                headers=self._headers(),
-                json={
-                    "assistantId": text(params, "assistant_id", self.key),
-                    "phoneNumberId": text(params, "phone_number_id", self.key),
-                    "customer": {"number": text(params, "to_number", self.key, E164)},
-                },
+                "POST", "/call", headers=self._headers(), json=body
             )
             return accepted(self, action, self.json(response), "id")
         if action == _LIST:
             return self._list(action, params)
+        if action == _EVENT:
+            return self.call_event(action, params)
         call_id = path_segment(self.key, params.get("call_id"), "call_id")
         if action == _GET:
             return self._record(
@@ -177,6 +204,9 @@ class VapiAdapter(Adapter):
         if payload.get("id") != call_id:
             raise IntegrationError(f"{self.key}: response does not match the call")
         return self.result(action, call_id, payload)
+
+    def map_event(self, payload: dict, received_at: object) -> dict:
+        return vapi_call_event(self.key, payload, received_at)
 
     def _headers(self) -> dict:
         return {"Authorization": f"Bearer {self.secret('VAPI_API_KEY')}"}

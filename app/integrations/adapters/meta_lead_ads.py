@@ -1,13 +1,49 @@
-"""Facebook lead-ad intake: leadgen webhook verification, parsing and lead retrieval."""
+"""Facebook lead-ad intake: leadgen webhook verification, parsing and lead retrieval.
+
+Two ways in. ``meta_lead_ads_verify_webhook`` answers the subscription handshake
+and ``meta_lead_ads_parse_webhook`` normalizes a payload a caller already trusts.
+``meta_lead_ads_ingest_delivery`` is the production path: it checks the app
+secret's ``X-Hub-Signature-256`` over the exact body, refuses a stale or replayed
+delivery, then normalizes the leads and flags any leadgen ID already seen.
+"""
 
 import hmac
 import re
+from typing import Any
 
-from .base import Adapter, AdapterResult, IntegrationError
+from .base import Adapter, AdapterResult, IntegrationError, NotConfigured
 
 _LEAD_ID = re.compile(r"^[0-9]{1,32}$")
 _OBJECT_ID = re.compile(r"^[0-9]{1,32}$")
 _LEAD_FIELDS = "id,created_time,field_data,form_id,ad_id,adset_id,campaign_id,is_organic,platform"
+
+_DELIVERIES: Any = None
+_SEEN_LEADS: Any = None
+
+
+def _deliveries() -> Any:
+    """Signatures already accepted, so a resent delivery is not processed twice.
+
+    ``ReplayGuard`` is imported at call time: ``webhook_security`` imports this
+    package's ``base`` module, so a module-level import here would close an
+    import cycle whenever ``webhook_security`` is imported first.
+    """
+    global _DELIVERIES
+    if _DELIVERIES is None:
+        from ..webhook_security import ReplayGuard
+
+        _DELIVERIES = ReplayGuard(ttl_seconds=7 * 24 * 3600, max_entries=8192)
+    return _DELIVERIES
+
+
+def _lead_guard() -> Any:
+    """Leadgen IDs already delivered, so one lead is never counted twice."""
+    global _SEEN_LEADS
+    if _SEEN_LEADS is None:
+        from ..webhook_security import ReplayGuard
+
+        _SEEN_LEADS = ReplayGuard(ttl_seconds=30 * 24 * 3600, max_entries=20000)
+    return _SEEN_LEADS
 
 
 def _object_id(value: object) -> str | None:
@@ -49,6 +85,37 @@ class MetaLeadAdsAdapter(Adapter):
                     "type": "object",
                     "properties": {"payload": {"type": "object"}},
                     "required": ["payload"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "meta_lead_ads_ingest_delivery",
+                "description": (
+                    "Verify one leadgen webhook delivery against the app secret "
+                    "(X-Hub-Signature-256), then normalize its leads and flag any "
+                    "leadgen ID already seen. Refuses a stale or replayed delivery. "
+                    "Sends no request; use meta_lead_ads_get_lead to read the "
+                    "submitted fields."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "raw_body": {
+                            "type": "string",
+                            "description": (
+                                "The exact request body as received: the signature "
+                                "covers these bytes, not a re-serialized payload."
+                            ),
+                        },
+                        "headers": {
+                            "type": "object",
+                            "description": (
+                                "Request headers as received; X-Hub-Signature-256 is "
+                                "read from here."
+                            ),
+                        },
+                    },
+                    "required": ["raw_body", "headers"],
                     "additionalProperties": False,
                 },
             },
@@ -125,6 +192,51 @@ class MetaLeadAdsAdapter(Adapter):
             "fields": fields,
         }
 
+    def _ingest_delivery(self, action: str, params: dict) -> AdapterResult:
+        """Check the delivery signature, then normalize and dedupe its leads."""
+        from ..webhook_security import WebhookRejected, verify_meta
+
+        raw = params.get("raw_body")
+        headers = params.get("headers")
+        if not isinstance(raw, str) or not raw.strip():
+            raise IntegrationError(
+                f"{self.key}: raw_body must be the exact request body"
+            )
+        if not isinstance(headers, dict):
+            raise IntegrationError(f"{self.key}: headers must be an object")
+        try:
+            event = verify_meta(
+                "meta_graph", headers, raw.encode("utf-8"), replay=_deliveries()
+            )
+        except NotConfigured:
+            raise NotConfigured(
+                f"{self.key}: META_APP_SECRET is not configured"
+            ) from None
+        except WebhookRejected as rejected:
+            if rejected.reason == "replayed":
+                return self.result(action, "", {
+                    "count": 0,
+                    "duplicate_count": 0,
+                    "duplicate_delivery": True,
+                    "leads": [],
+                })
+            raise IntegrationError(
+                f"{self.key}: webhook rejected ({rejected.reason})"
+            ) from None
+        guard = _lead_guard()
+        leads = self._leads(event.payload)
+        fresh = 0
+        for lead in leads:
+            lead["duplicate"] = not guard.accept(lead["dedupe_key"])
+            if not lead["duplicate"]:
+                fresh += 1
+        return self.result(action, leads[0]["dedupe_key"] if leads else "", {
+            "count": fresh,
+            "duplicate_count": len(leads) - fresh,
+            "duplicate_delivery": False,
+            "leads": leads,
+        })
+
     def _execute(self, action: str, params: dict) -> AdapterResult:
         if action == "meta_lead_ads_verify_webhook":
             mode = params.get("mode")
@@ -145,6 +257,9 @@ class MetaLeadAdsAdapter(Adapter):
         if action == "meta_lead_ads_parse_webhook":
             leads = self._leads(params.get("payload"))
             return self.result(action, "", {"count": len(leads), "leads": leads})
+
+        if action == "meta_lead_ads_ingest_delivery":
+            return self._ingest_delivery(action, params)
 
         lead_id = params.get("lead_id")
         if not isinstance(lead_id, str) or not _LEAD_ID.fullmatch(lead_id):
