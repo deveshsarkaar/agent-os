@@ -1,5 +1,5 @@
 {
-  "adapter_count": 35,
+  "adapter_count": 36,
   "adapters": [
     {
       "auth": [
@@ -56,6 +56,25 @@
         {
           "invalid_input": "covered",
           "name": "buffer_create_update",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "DIGIO_CLIENT_ID",
+        "DIGIO_CLIENT_SECRET"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "digio",
+      "provider_error": "covered",
+      "success_tool": "digio_create_esign_request",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "digio_create_esign_request",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -857,5 +876,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 69
+  "tool_count": 70
 }
