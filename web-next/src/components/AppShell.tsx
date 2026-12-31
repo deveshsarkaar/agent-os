@@ -27,16 +27,17 @@ function Mark() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isClinic = pathname.startsWith("/clinic");
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
     <div className="app">
       <header className="topbar">
-        <Link href="/" className="brand" aria-label="Ghar Leads home">
+        <Link href="/" className="brand" aria-label={isClinic ? "Aarogya Clinic · Agent OS home" : "Ghar Leads home"}>
           <Mark />
           <span className="brand-word">
-            <b>Ghar Leads</b>
-            <em>{"Real Estate · AI Team"}</em>
+            <b>{isClinic ? "Aarogya Clinic" : "Ghar Leads"}</b>
+            <em>{isClinic ? "Clinic pack · AI Team" : "Real Estate · AI Team"}</em>
           </span>
         </Link>
         <nav className="topnav" aria-label="Main">
