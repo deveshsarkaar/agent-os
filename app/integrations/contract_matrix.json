@@ -1,5 +1,5 @@
 {
-  "adapter_count": 43,
+  "adapter_count": 39,
   "adapters": [
     {
       "auth": [
@@ -38,6 +38,12 @@
         {
           "invalid_input": "covered",
           "name": "brevo_send_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "brevo_send_visit_email",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -149,30 +155,6 @@
         {
           "invalid_input": "covered",
           "name": "google_ads_ingest_lead_conversion",
-          "not_configured": "covered",
-          "schema": "covered"
-        }
-      ]
-    },
-    {
-      "auth": [
-        "GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN"
-      ],
-      "department": "content",
-      "http_success": "covered",
-      "key": "google_business",
-      "provider_error": "covered",
-      "success_tool": "google_business_list_reviews",
-      "tools": [
-        {
-          "invalid_input": "covered",
-          "name": "google_business_list_reviews",
-          "not_configured": "covered",
-          "schema": "covered"
-        },
-        {
-          "invalid_input": "covered",
-          "name": "google_business_reply_to_review",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -537,6 +519,12 @@
           "name": "msg91_send_flow_sms",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "msg91_add_dlt_template",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -708,22 +696,10 @@
           "name": "sendgrid_send_email",
           "not_configured": "covered",
           "schema": "covered"
-        }
-      ]
-    },
-    {
-      "auth": [
-        "SENDGRID_INBOUND_PARSE_TOKEN"
-      ],
-      "department": "outreach",
-      "http_success": "covered",
-      "key": "sendgrid_inbound",
-      "provider_error": "not_applicable_webhook_only",
-      "success_tool": "sendgrid_inbound_parse",
-      "tools": [
+        },
         {
           "invalid_input": "covered",
-          "name": "sendgrid_inbound_parse",
+          "name": "sendgrid_send_visit_email",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -754,30 +730,6 @@
         {
           "invalid_input": "covered",
           "name": "serper_locality_keywords",
-          "not_configured": "covered",
-          "schema": "covered"
-        }
-      ]
-    },
-    {
-      "auth": [
-        "SLACK_BOT_TOKEN"
-      ],
-      "department": "outreach",
-      "http_success": "covered",
-      "key": "slack",
-      "provider_error": "covered",
-      "success_tool": "slack_post_message",
-      "tools": [
-        {
-          "invalid_input": "covered",
-          "name": "slack_post_message",
-          "not_configured": "covered",
-          "schema": "covered"
-        },
-        {
-          "invalid_input": "not_applicable_no_required_input",
-          "name": "slack_list_channels",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -832,32 +784,6 @@
         {
           "invalid_input": "covered",
           "name": "telegram_send_message",
-          "not_configured": "covered",
-          "schema": "covered"
-        }
-      ]
-    },
-    {
-      "auth": [
-        "TWILIO_ACCOUNT_SID",
-        "TWILIO_API_KEY_SID",
-        "TWILIO_API_KEY_SECRET"
-      ],
-      "department": "outreach",
-      "http_success": "covered",
-      "key": "twilio_sms",
-      "provider_error": "covered",
-      "success_tool": "twilio_sms_send_message",
-      "tools": [
-        {
-          "invalid_input": "covered",
-          "name": "twilio_sms_send_message",
-          "not_configured": "covered",
-          "schema": "covered"
-        },
-        {
-          "invalid_input": "covered",
-          "name": "twilio_sms_get_message",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -980,6 +906,24 @@
           "name": "whatsapp_cloud_send_visit_message",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "whatsapp_cloud_list_templates",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_create_template",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_parse_delivery_receipts",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -1053,5 +997,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 85
+  "tool_count": 84
 }
