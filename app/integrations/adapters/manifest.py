@@ -418,6 +418,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leegality_get_document_status": "read",
         },
     },
+    "interakt": {
+        "name": "Interakt",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "interakt_send_template": "paid",
+        },
+    },
+    "gupshup": {
+        "name": "Gupshup",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "gupshup_send_template": "paid",
+        },
+    },
 }
 
 
