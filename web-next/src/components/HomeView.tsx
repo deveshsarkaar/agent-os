@@ -134,6 +134,15 @@ export default function HomeView() {
         </span>
       </div>
 
+      <nav className="suite-links" aria-label="Real estate suite and entry points">
+        <Link href="/builder-projects">Builder projects</Link>
+        <Link href="/channel-partners">Channel partners</Link>
+        <Link href="/rental-management">Rental management</Link>
+        <Link href="/settings/connectors">Settings → Connectors</Link>
+        <a href="/real-estate-office.html">Real Estate demo →</a>
+        <a href="/ghar-leads.html#talk">Talk to your team →</a>
+      </nav>
+
       {error && !overview ? (
         <div className="card">
           <p className="state error">Overview API did not answer: {error}</p>

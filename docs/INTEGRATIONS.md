@@ -1,0 +1,1004 @@
+# Integrations
+
+Every provider the platform talks to lives in `app/integrations/adapters/`:
+one module, one adapter class, one set of tools. This document says, for each
+connector, which credential it needs, where that credential comes from, how to
+check the connection is real, and what usually goes wrong.
+
+Three things are true of every connector here:
+
+* **Credentials are environment variables only.** No key is stored in the repo,
+  the database or a log line. `configured()` checks that the variables are
+  present - presence, not validity.
+* **Every tool declares an approval class** - `read`, `write` or `paid` - in the
+  adapter manifest, so a host can gate it without knowing the provider.
+* **Nothing in this package sends on import.** Tools run only when a caller
+  executes one, under the tenant's authority.
+
+## How a connector is put together
+
+| Piece | Where | What it does |
+|---|---|---|
+| Adapter | `app/integrations/adapters/<key>.py` | Holds the credential names, the base URL, the tools and the provider-specific request/response mapping. |
+| Tools | `adapter.tools()` | Name, description and JSON input schema for each action. |
+| Manifest | `app/integrations/adapters/manifest.py` | Adds the display name, auth kind, provider scopes and the approval class of every tool. |
+| HTTP contract | `app/integrations/adapters/base.py` | Timeout, bounded retries, `Retry-After`, idempotency keys, no URL logging, JSON parsing, uniform errors. |
+| Catalog | `app/integrations/catalog.py` | Which connectors exist, and whether their variables are set (`connected`). |
+| Routes | `app/integrations/routes.py` | `GET /api/integrations`, `GET /api/integrations/manifests`, `GET /api/integrations/manifests/{key}`. |
+| Webhooks | `app/integrations/webhook_security.py` | Signature, freshness and replay checks for providers that call us back. |
+
+## Approval classes
+
+| Class | Meaning | Examples |
+|---|---|---|
+| `read` | Returns provider data and changes nothing. | search, find, get, list |
+| `write` | Creates or changes provider state, or sends a message the provider does not bill per unit. | create contact, post to a page, send a Telegram message |
+| `paid` | Commits the tenant to a metered charge, or creates a payable instrument. | a call, an SMS, a WhatsApp template message, an avatar render, a payment link |
+
+An adapter's own class is the highest class among its tools. A host that
+exposes these tools must refuse `write` and `paid` actions without the tenant's
+approval, and record an audit row when it allows one.
+
+## Shared environment variables
+
+These apply to every adapter and are read per call, so an operator can change them without a code change.
+
+| Variable | Range | Default | Effect |
+|---|---|---|---|
+| `ADAPTER_HTTP_TIMEOUT_SECONDS` | 1-60 | 15 | Per-request timeout for every adapter call. Values outside the range fall back to the default. |
+| `ADAPTER_RETRY_MAX_ATTEMPTS` | 1-5 | 3 | Total attempts for a retryable call (reads, and writes carrying an idempotency key). |
+| `ADAPTER_RETRY_BASE_SECONDS` | 0-30 | 0.5 | First backoff delay; each later retry doubles it, with up to 25% jitter. |
+| `ADAPTER_RETRY_MAX_SECONDS` | 0-120 | 8 | Ceiling for the exponential backoff. |
+| `ADAPTER_RETRY_AFTER_MAX_SECONDS` | 0-300 | 60 | Ceiling for a provider's `Retry-After`, in seconds or as an HTTP date. |
+
+## Verifying a connection
+
+1. **Is the adapter registered?**
+   `curl -s localhost:8000/api/integrations/manifests/<key> | jq '.manifest.approval_class'`
+2. **Are the variables set?**
+   `curl -s localhost:8000/api/integrations | jq '.integrations[] | select(.key=="<key>") | .connected'`
+   `true` only means every credential variable is non-empty. It does not prove the
+   key is valid.
+3. **Does the provider accept it?**
+   Run the sandbox smoke script for that connector when it is present -
+   `python scripts/check_<key>.py`. It makes one real call when the credential is
+   set and prints `SKIP` when it is not, and it never prints a secret. Where no
+   script exists yet, call the first tool listed for the connector with a narrow
+   input and confirm a provider reference comes back.
+4. **Does a webhook verify?** Send the provider's own test event (most dashboards
+   have a "send test" button) and confirm a `202`/`200` and no
+   `WebhookRejected` in the log.
+
+## All connectors at a glance
+
+A row marked `not declared` means the adapter exists but its manifest declaration is incomplete in this base, so its tools have no approval class yet: treat them as `write` and gate them until the declaration lands. `tests/test_integrations_manifest.py` tracks those gaps.
+
+| Connector | Key | Department | Approval | Credentials | Tools |
+|---|---|---|---|---|---|
+| Exotel | `exotel` | calling | paid | `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_REGION` | 3 |
+| Knowlarity | `knowlarity` | calling | paid | `KNOWLARITY_SR_API_KEY`, `KNOWLARITY_APPLICATION_ACCESS_KEY` | 1 |
+| Plivo | `plivo` | calling | paid | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN` | 1 |
+| Retell AI | `retell` | calling | paid | `RETELL_API_KEY` | 1 |
+| Twilio Programmable Voice | `twilio_voice` | calling | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 1 |
+| Vapi | `vapi` | calling | paid | `VAPI_API_KEY` | 5 |
+| Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 1 |
+| HeyGen | `heygen` | content | paid | `HEYGEN_API_KEY` | 1 |
+| Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 4 |
+| LinkedIn | `linkedin` | content | write | `LINKEDIN_ACCESS_TOKEN` | 2 |
+| Meta Graph | `meta_graph` | content | write | `META_ACCESS_TOKEN` | 1 |
+| YouTube Data | `youtube_data` | content | write | `YOUTUBE_ACCESS_TOKEN` | 1 |
+| Apollo | `apollo` | lead_research | read | `APOLLO_API_KEY` | 2 |
+| Exa | `exa` | lead_research | read | `EXA_API_KEY` | 1 |
+| Firecrawl | `firecrawl` | lead_research | read | `FIRECRAWL_API_KEY` | 2 |
+| google_ads | `google_ads` | lead_research | not declared | `GOOGLE_ADS_ACCESS_TOKEN` | 1 |
+| Housing.com lead webhook | `housing_com` | lead_research | write | `HOUSING_COM_WEBHOOK_TOKEN` | 1 |
+| Hunter.io | `hunter` | lead_research | read | `HUNTER_API_KEY` | 2 |
+| MagicBricks lead webhook | `magicbricks` | lead_research | write | `MAGICBRICKS_WEBHOOK_TOKEN` | 1 |
+| meta_lead_ads | `meta_lead_ads` | lead_research | not declared | `META_LEAD_ACCESS_TOKEN` | 3 |
+| 99acres lead webhook | `ninety_nine_acres` | lead_research | write | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` | 1 |
+| Serper | `serper` | lead_research | not declared | `SERPER_API_KEY` | 3 |
+| Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
+| Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
+| Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
+| SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 1 |
+| Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
+| Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
+| WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
+| Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
+| HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
+| Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
+| Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
+| Stripe | `stripe` | sales | paid | `STRIPE_SECRET_KEY` | 1 |
+| Zoho CRM | `zoho_crm` | sales | write | `ZOHO_CRM_ACCESS_TOKEN`, `ZOHO_CRM_API_DOMAIN` | 5 |
+
+## Lead research
+
+Finding and enriching leads, reading the web, and receiving portal enquiries.
+
+### `apollo` - Apollo
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://api.apollo.io` |
+| Approval class | read |
+| Credentials | `APOLLO_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Apollo → Settings → API keys. People and company search need a paid Apollo plan.
+
+**Verify.** `python scripts/check_apollo.py` when present (prints `SKIP` without credentials), otherwise call `apollo_people_search` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `apollo_people_search` | read | Search people by job title, location, or employer domain. No emails or phone numbers. |
+| `apollo_company_search` | read | Search companies by name, headquarters location, or domain. Uses one credit per page. |
+
+**Notes.** People search deliberately returns no emails or phone numbers. Company search spends one credit per page.
+
+### `exa` - Exa
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://api.exa.ai` |
+| Approval class | read |
+| Credentials | `EXA_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** exa.ai dashboard → API keys.
+
+**Verify.** `python scripts/check_exa.py` when present (prints `SKIP` without credentials), otherwise call `exa_search` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `exa_search` | read | Search the web semantically with Exa's neural mode. |
+
+**Notes.** Neural search; each call is metered by the number of results requested.
+
+### `firecrawl` - Firecrawl
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://api.firecrawl.dev` |
+| Approval class | read |
+| Credentials | `FIRECRAWL_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Firecrawl dashboard → API keys.
+
+**Verify.** `python scripts/check_firecrawl.py` when present (prints `SKIP` without credentials), otherwise call `firecrawl_scrape` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `firecrawl_scrape` | read | Return markdown from a public HTTP or HTTPS page. No login or private targets. |
+| `firecrawl_search` | read | Search the public web for titles, URLs and descriptions using Firecrawl's standard lane. |
+
+**Notes.** Scrape and search are billed per page and per result.
+
+### `google_ads` - google_ads
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://datamanager.googleapis.com` |
+| Approval class | not declared |
+| Credentials | `GOOGLE_ADS_ACCESS_TOKEN` |
+| Auth kind | not declared |
+
+**Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into.
+
+**Verify.** `python scripts/check_google_ads.py` when present (prints `SKIP` without credentials), otherwise call `google_ads_ingest_lead_conversion` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `google_ads_ingest_lead_conversion` | ? | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
+
+**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+
+**Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`.
+
+### `housing_com` - Housing.com lead webhook
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://housing.com` |
+| Approval class | write |
+| Credentials | `HOUSING_COM_WEBHOOK_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** A token you generate and hand to your Housing.com account manager. Housing signs each delivery with it.
+
+**Verify.** `python scripts/check_housing_com.py` when present (prints `SKIP` without credentials), otherwise call `housing_com_ingest_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls Housing.
+
+### `hunter` - Hunter.io
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://api.hunter.io` |
+| Approval class | read |
+| Credentials | `HUNTER_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Hunter.io → Dashboard → API → API key.
+
+**Verify.** `python scripts/check_hunter.py` when present (prints `SKIP` without credentials), otherwise call `hunter_email_finder` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `hunter_email_finder` | read | Find a professional email using first name, last name, and company domain. |
+| `hunter_email_verifier` | read | Check deliverability without sending an email. See the provider's returned status. |
+
+**Notes.** Every finder call spends a search credit; verification is cheaper than finding.
+
+### `magicbricks` - MagicBricks lead webhook
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://www.magicbricks.com` |
+| Approval class | write |
+| Credentials | `MAGICBRICKS_WEBHOOK_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** A token you generate and register with your MagicBricks relationship manager.
+
+**Verify.** `python scripts/check_magicbricks.py` when present (prints `SKIP` without credentials), otherwise call `magicbricks_ingest_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+
+**Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted.
+
+### `meta_lead_ads` - meta_lead_ads
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://graph.facebook.com` |
+| Approval class | not declared |
+| Credentials | `META_LEAD_ACCESS_TOKEN` |
+| Auth kind | not declared |
+
+**Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`).
+
+**Verify.** `python scripts/check_meta_lead_ads.py` when present (prints `SKIP` without credentials), otherwise call `meta_lead_ads_verify_webhook` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `meta_lead_ads_verify_webhook` | ? | Check a leadgen webhook subscription handshake and return the challenge to echo. Compares the request's verify token with META_LEAD_VERIFY_TOKEN; sends no request. |
+| `meta_lead_ads_parse_webhook` | ? | Normalize a leadgen webhook payload into leads with a stable dedupe key. Parses locally and sends no request. |
+| `meta_lead_ads_get_lead` | ? | Read one lead's submitted field data from Facebook by its leadgen ID. |
+
+**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+
+**Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
+
+### `ninety_nine_acres` - 99acres lead webhook
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://www.99acres.com` |
+| Approval class | write |
+| Credentials | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** A token you generate and hand to your 99acres account manager.
+
+**Verify.** `python scripts/check_ninety_nine_acres.py` when present (prints `SKIP` without credentials), otherwise call `ninety_nine_acres_ingest_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls 99acres.
+
+### `serper` - Serper
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://google.serper.dev` |
+| Approval class | not declared |
+| Credentials | `SERPER_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** serper.dev dashboard → API key.
+
+**Verify.** `python scripts/check_serper.py` when present (prints `SKIP` without credentials), otherwise call `serper_search` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `serper_search` | read | Find Google web results for a query. |
+| `serper_places` | read | Find local business and place results. Include a city in the query when relevant. |
+| `serper_locality_keywords` | ? | Collect Google keyword ideas for one locality: related searches, questions people ask, local businesses and ranking page titles. |
+
+**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+
+**Notes.** Each search is a credit. `serper_places` reads Google Maps results, so it needs a location-shaped query.
+
+### `tavily` - Tavily
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://api.tavily.com` |
+| Approval class | read |
+| Credentials | `TAVILY_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** tavily.com dashboard → API keys.
+
+**Verify.** `python scripts/check_tavily.py` when present (prints `SKIP` without credentials), otherwise call `tavily_search` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `tavily_search` | read | Search public sources with Tavily using basic search depth. |
+
+**Notes.** Search depth changes the cost per call.
+
+## Outreach
+
+Sending the message: WhatsApp, SMS, email and Telegram.
+
+### `brevo` - Brevo
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.brevo.com` |
+| Approval class | write |
+| Credentials | `BREVO_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Brevo → SMTP & API → API keys (v3).
+
+**Verify.** `python scripts/check_brevo.py` when present (prints `SKIP` without credentials), otherwise call `brevo_send_email` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
+
+**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
+
+### `resend` - Resend
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.resend.com` |
+| Approval class | write |
+| Credentials | `RESEND_API_KEY` |
+| Auth kind | bearer_token |
+
+**Where to get it.** Resend dashboard → API keys (a key can be limited to a single domain).
+
+**Verify.** `python scripts/check_resend.py` when present (prints `SKIP` without credentials), otherwise call `resend_send_email` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `resend_send_email` | write | Send one email from a verified sender using Resend. |
+| `resend_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit. The subject, plain text and HTML are built from the same content the WhatsApp templates use. |
+
+**Notes.** The from-domain must be verified in Resend.
+
+### `sendgrid` - SendGrid
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.sendgrid.com` |
+| Approval class | write |
+| Credentials | `SENDGRID_API_KEY` |
+| Auth kind | bearer_token |
+
+**Where to get it.** SendGrid → Settings → API Keys, with at least Mail Send permission.
+
+**Verify.** `python scripts/check_sendgrid.py` when present (prints `SKIP` without credentials), otherwise call `sendgrid_send_email` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
+
+**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
+
+### `telegram` - Telegram Bot API
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.telegram.org` |
+| Approval class | write |
+| Credentials | `TELEGRAM_BOT_TOKEN` |
+| Auth kind | api_key |
+
+**Where to get it.** @BotFather → `/newbot` returns the bot token. When setting the webhook, pass a secret token and put the same value in `TELEGRAM_WEBHOOK_SECRET`.
+
+**Verify.** `python scripts/check_telegram.py` when present (prints `SKIP` without credentials), otherwise call `telegram_send_message` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `telegram_send_message` | write | Send one text message to a chat the Telegram bot can access. |
+
+**Notes.** A bot can only message a chat that has started it.
+
+### `wabridge` - Wabridge
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://web.wabridge.com` |
+| Approval class | paid |
+| Credentials | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` |
+| Auth kind | api_key |
+
+**Where to get it.** Wabridge onboarding gives the app key, auth key and device ID. The template id is the approved template in the Wabridge panel.
+
+**Verify.** `python scripts/check_wabridge.py` when present (prints `SKIP` without credentials), otherwise call `wabridge_send_text` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `wabridge_send_text` | write | Send WhatsApp text using the configured WA Bridge device and approved template. |
+| `wabridge_send_visit_message` | paid | Send the approved WA Bridge site-visit template for a booked, upcoming or missed visit. The template takes five variables in this order: lead name, property name, visit time, agent name, reschedule URL. |
+
+**Notes.** Template messages are the paid path. Free-form text only works inside the 24-hour customer window.
+
+### `whatsapp_cloud` - WhatsApp Cloud API
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://graph.facebook.com/v23.0` |
+| Approval class | paid |
+| Credentials | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` |
+| Auth kind | bearer_token |
+| Provider scopes | `whatsapp_business_messaging`, `whatsapp_business_management` |
+
+**Where to get it.** Meta app → WhatsApp → API setup: the access token and the phone number ID. The app secret (App settings → Basic) verifies webhook signatures.
+
+**Verify.** `python scripts/check_whatsapp_cloud.py` when present (prints `SKIP` without credentials), otherwise call `whatsapp_cloud_send_text` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
+| `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
+| `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+
+**Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
+
+## Calling
+
+Outbound voice: click-to-call, programmable calls and AI voice agents.
+
+### `exotel` - Exotel
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://api.exotel.com` |
+| Approval class | paid |
+| Credentials | `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_REGION` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Exotel dashboard → Settings → API credentials: Account SID, API key and API token. `EXOTEL_REGION` picks the regional host and must be `mumbai` (`https://api.in.exotel.com`) or `singapore` (`https://api.exotel.com`, the default).
+
+**Verify.** `python scripts/check_exotel.py` when present (prints `SKIP` without credentials), otherwise call `exotel_connect_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `exotel_connect_call` | paid | Call an agent's number first, then dial and connect the customer's number. |
+| `exotel_get_call` | read | Read one Exotel call: status, duration, price, recording and, with details, per-leg information. |
+| `exotel_list_calls` | read | List Exotel call records for one DateCreated window, optionally filtered by status, page size or cursor. |
+
+**Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet.
+
+### `knowlarity` - Knowlarity
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://kpi.knowlarity.com` |
+| Approval class | paid |
+| Credentials | `KNOWLARITY_SR_API_KEY`, `KNOWLARITY_APPLICATION_ACCESS_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Knowlarity SuperReceptionist panel → API/developer settings: SR API key and application access key.
+
+**Verify.** `python scripts/check_knowlarity.py` when present (prints `SKIP` without credentials), otherwise call `knowlarity_make_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `knowlarity_make_call` | paid | Place a Knowlarity click-to-call between an agent and a customer. |
+
+**Notes.** Click-to-Call only: it connects the agent's number and the customer's number; it does not play a recorded message. Metered per call.
+
+### `plivo` - Plivo
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://api.plivo.com` |
+| Approval class | paid |
+| Credentials | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Plivo console → Account → Auth ID and Auth Token.
+
+**Verify.** `python scripts/check_plivo.py` when present (prints `SKIP` without credentials), otherwise call `plivo_create_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `plivo_create_call` | paid | Place a Plivo call to one number. Plivo fetches instructions from the answer URL. |
+
+**Notes.** The `from` number must be a Plivo number on the same account.
+
+### `retell` - Retell AI
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://api.retellai.com` |
+| Approval class | paid |
+| Credentials | `RETELL_API_KEY` |
+| Auth kind | bearer_token |
+
+**Where to get it.** Retell dashboard → API keys. A key is scoped to the workspace that owns the agent and the phone number.
+
+**Verify.** `python scripts/check_retell.py` when present (prints `SKIP` without credentials), otherwise call `retell_create_phone_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `retell_create_phone_call` | paid | Place a Retell call using the agent bound to the caller's number, or an override agent. |
+
+**Notes.** The agent, the from-number and any dynamic variables must already exist in Retell before a call is placed.
+
+### `twilio_voice` - Twilio Programmable Voice
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://api.twilio.com` |
+| Approval class | paid |
+| Credentials | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Twilio Console → Account Info for the Account SID; Account → API keys & tokens to create an API Key SID/Secret pair.
+
+**Verify.** `python scripts/check_twilio_voice.py` when present (prints `SKIP` without credentials), otherwise call `twilio_voice_create_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `twilio_voice_create_call` | paid | Place a Twilio call and read a message aloud using TwiML Say. |
+
+**Notes.** Prefer an API key over the account auth token: it can be revoked on its own and its secret is shown once. Calls are built from inline TwiML, so no TwiML app or bin needs hosting.
+
+### `vapi` - Vapi
+
+| | |
+|---|---|
+| Department | calling |
+| Base URL | `https://api.vapi.ai` |
+| Approval class | paid |
+| Credentials | `VAPI_API_KEY` |
+| Auth kind | bearer_token |
+
+**Where to get it.** Vapi dashboard → Organization settings → API keys.
+
+**Verify.** `python scripts/check_vapi.py` when present (prints `SKIP` without credentials), otherwise call `vapi_create_call` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `vapi_create_call` | paid | Place a Vapi call using a saved Vapi assistant and Vapi phone-number ID. |
+| `vapi_get_call` | read | Read one Vapi call by ID: status, ended reason, duration and cost. |
+| `vapi_list_calls` | read | List this organization's Vapi calls, newest first, optionally filtered by assistant, phone number, call ID or a created/updated time window. |
+| `vapi_update_call` | write | Set the reference name Vapi stores on a call, for example a lead or contact reference. |
+| `vapi_delete_call` | write | Delete a Vapi call record by ID. |
+
+**Notes.** `vapi_delete_call` deletes the call record, not just a tag. Calls are metered per minute.
+
+## Sales / CRM
+
+CRM records, visit scheduling and payment links.
+
+### `google_calendar` - Google Calendar
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://www.googleapis.com/calendar/v3` |
+| Approval class | write |
+| Credentials | `GOOGLE_CALENDAR_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `https://www.googleapis.com/auth/calendar` |
+
+**Where to get it.** Google Cloud OAuth client → access token with the `https://www.googleapis.com/auth/calendar` scope. `GOOGLE_CALENDAR_ID` selects the calendar (`primary` when unset) and `GOOGLE_CALENDAR_TIME_ZONE` the IANA zone (`Asia/Kolkata` when unset).
+
+**Verify.** `python scripts/check_google_calendar.py` when present (prints `SKIP` without credentials), otherwise call `google_calendar_find_visit_slots` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `google_calendar_find_visit_slots` | read | List free visit slots in a window, from the calendar's busy blocks. |
+| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. |
+| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. |
+| `google_calendar_cancel_visit_event` | write | Cancel a visit event and notify its attendees. |
+
+**Notes.** The adapter never stores or refreshes the token; the connector layer does. Push notifications carry no signature - the channel token is the only secret (`GOOGLE_CALENDAR_CHANNEL_TOKEN`).
+
+### `hubspot` - HubSpot
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.hubapi.com` |
+| Approval class | write |
+| Credentials | `HUBSPOT_ACCESS_TOKEN` |
+| Auth kind | bearer_token |
+| Provider scopes | `crm.objects.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write` |
+
+**Where to get it.** HubSpot → Settings → Integrations → Private apps → create an app with the CRM scopes the tools need and copy its access token.
+
+**Verify.** `python scripts/check_hubspot.py` when present (prints `SKIP` without credentials), otherwise call `hubspot_create_contact` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `hubspot_create_contact` | write | Create a HubSpot contact with a unique email. |
+| `hubspot_update_contact` | write | Update supplied fields on an existing HubSpot contact by CRM ID. |
+| `hubspot_create_deal_note` | write | Add a note to an existing HubSpot deal by CRM ID. |
+| `hubspot_update_deal_stage` | write | Move an existing deal to a pipeline stage, by stage ID or by stage label. |
+| `hubspot_find_deal` | read | Search deals by name text and return their IDs, stages and pipelines. |
+| `hubspot_create_deal` | write | Create a deal, optionally in a given pipeline and stage. |
+
+**Notes.** Private-app tokens are per-portal. The exact scopes each tool needs are listed in the manifest.
+
+### `pipedrive` - Pipedrive
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.pipedrive.com` |
+| Approval class | write |
+| Credentials | `PIPEDRIVE_API_TOKEN` |
+| Auth kind | api_key |
+
+**Where to get it.** Pipedrive → Personal preferences → API → personal API token.
+
+**Verify.** `python scripts/check_pipedrive.py` when present (prints `SKIP` without credentials), otherwise call `pipedrive_create_person` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `pipedrive_create_person` | write | Create a person in Pipedrive with optional email and phone. |
+| `pipedrive_create_deal` | write | Create a Pipedrive deal; specify currency when supplying a value. |
+
+**Notes.** API v2; the token carries the creating user's permissions.
+
+### `razorpay` - Razorpay
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.razorpay.com` |
+| Approval class | paid |
+| Credentials | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Razorpay dashboard → Account & Settings → API keys (key id + secret). The webhook secret is on the webhooks page.
+
+**Verify.** `python scripts/check_razorpay.py` when present (prints `SKIP` without credentials), otherwise call `razorpay_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `razorpay_create_payment_link` | paid | Create a Razorpay Standard Payment Link without sending it to a customer. |
+
+**Notes.** A payment link is created without notifying the customer, so sending the link is a separate step. Creating one is a paid-class action because it creates a payable instrument.
+
+### `stripe` - Stripe
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.stripe.com` |
+| Approval class | paid |
+| Credentials | `STRIPE_SECRET_KEY` |
+| Auth kind | bearer_token |
+
+**Where to get it.** Stripe dashboard → Developers → API keys (secret key). The webhook signing secret is under Developers → Webhooks.
+
+**Verify.** `python scripts/check_stripe.py` when present (prints `SKIP` without credentials), otherwise call `stripe_create_payment_link` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `stripe_create_payment_link` | paid | Create a Stripe Payment Link from existing Prices without sending it to a customer. |
+
+**Notes.** Only pre-existing Stripe Prices can be linked; creating prices is out of scope for this adapter.
+
+### `zoho_crm` - Zoho CRM
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://www.zohoapis.com` |
+| Approval class | write |
+| Credentials | `ZOHO_CRM_ACCESS_TOKEN`, `ZOHO_CRM_API_DOMAIN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `ZohoCRM.modules.leads.CREATE`, `ZohoCRM.modules.deals.CREATE`, `ZohoCRM.modules.deals.UPDATE`, `ZohoCRM.modules.deals.READ`, `ZohoCRM.settings.fields.READ` |
+
+**Where to get it.** Zoho API console → Self Client → generate a token with the CRM scopes. `ZOHO_CRM_API_DOMAIN` is the data-centre domain, e.g. `https://www.zohoapis.in` for India.
+
+**Verify.** `python scripts/check_zoho_crm.py` when present (prints `SKIP` without credentials), otherwise call `zoho_crm_create_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `zoho_crm_create_lead` | write | Create a lead in Zoho CRM with last name and optional contact information. |
+| `zoho_crm_update_deal_stage` | write | Move an existing deal to another pipeline stage by its exact Zoho picklist value. |
+| `zoho_crm_find_deal` | read | Find deals by name, phone, email or account name; returns IDs and stages. |
+| `zoho_crm_create_deal` | write | Create a deal with an optional stage, amount, closing date and pipeline. |
+| `zoho_crm_list_deal_stages` | read | List the deal stage picklist values configured in this Zoho CRM org. |
+
+**Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
+
+## Content
+
+Publishing and rendering: social posts, video renders, uploads.
+
+### `buffer` - Buffer
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://api.buffer.com` |
+| Approval class | write |
+| Credentials | `BUFFER_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+
+**Where to get it.** Buffer developer app → OAuth 2.0 access token for the Publish API.
+
+**Verify.** `python scripts/check_buffer.py` when present (prints `SKIP` without credentials), otherwise call `buffer_create_update` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
+
+**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
+
+### `heygen` - HeyGen
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://api.heygen.com` |
+| Approval class | paid |
+| Credentials | `HEYGEN_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** HeyGen dashboard → Settings → API token.
+
+**Verify.** `python scripts/check_heygen.py` when present (prints `SKIP` without credentials), otherwise call `heygen_create_avatar_video` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `heygen_create_avatar_video` | paid | Submit an avatar video render. Success confirms the render job, not a finished video. |
+
+**Notes.** Rendering is asynchronous and metered: the tool returns a video id and the render completes later.
+
+### `instagram_graph` - Instagram Graph
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://graph.facebook.com` |
+| Approval class | write |
+| Credentials | `INSTAGRAM_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `instagram_basic`, `instagram_content_publish`, `pages_read_engagement`, `pages_show_list` |
+
+**Where to get it.** Meta app with the Instagram Graph API product, plus a long-lived token for an Instagram professional account linked to a Facebook Page.
+
+**Verify.** `python scripts/check_instagram_graph.py` when present (prints `SKIP` without credentials), otherwise call `instagram_graph_create_media` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `instagram_graph_create_media` | write | Create an unpublished single-image or Reel container from a hosted HTTPS URL. |
+| `instagram_graph_create_carousel` | write | Create an unpublished carousel container from two to twenty hosted HTTPS image URLs. Item containers are created first; publish the carousel container only once it is FINISHED. |
+| `instagram_graph_get_media_status` | read | Read an Instagram container's status. Publish only when FINISHED. |
+| `instagram_graph_publish_media` | write | Publish an existing Instagram container once its status is FINISHED. |
+
+**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish.
+
+### `linkedin` - LinkedIn
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://api.linkedin.com` |
+| Approval class | write |
+| Credentials | `LINKEDIN_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `w_member_social`, `w_organization_social` |
+
+**Where to get it.** LinkedIn developer app → OAuth 2.0 access token. `w_member_social` posts as the member; `w_organization_social` posts as a page the member administers.
+
+**Verify.** `python scripts/check_linkedin.py` when present (prints `SKIP` without credentials), otherwise call `linkedin_create_post` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `linkedin_create_post` | write | Publish a public text-only LinkedIn post using a person or organization author URN. |
+| `linkedin_create_article_post` | write | Publish a public LinkedIn post with an article card pointing at a listing page. LinkedIn does not scrape the page: send the title, and the description and thumbnail you want shown. |
+
+**Notes.** The Posts API is versioned and member tokens last about 60 days.
+
+### `meta_graph` - Meta Graph
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://graph.facebook.com` |
+| Approval class | write |
+| Credentials | `META_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `pages_manage_posts`, `pages_read_engagement` |
+
+**Where to get it.** Meta app → Page access token for the Page you post as (Graph API Explorer, or a system-user token for anything long-lived).
+
+**Verify.** `python scripts/check_meta_graph.py` when present (prints `SKIP` without credentials), otherwise call `meta_graph_publish_page_post` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `meta_graph_publish_page_post` | write | Publish a text post with an optional link to a Facebook Page now. |
+
+**Notes.** A Page token derived from a user token expires with that user's session; a system-user token does not.
+
+### `youtube_data` - YouTube Data
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://www.googleapis.com` |
+| Approval class | write |
+| Credentials | `YOUTUBE_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `https://www.googleapis.com/auth/youtube.upload` |
+
+**Where to get it.** Google Cloud OAuth client → access token with the `https://www.googleapis.com/auth/youtube.upload` scope.
+
+**Verify.** `python scripts/check_youtube_data.py` when present (prints `SKIP` without credentials), otherwise call `youtube_data_init_upload` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `youtube_data_init_upload` | write | Open a YouTube resumable upload session with video metadata; does not upload or publish video. |
+
+**Notes.** Metadata only: this starts a resumable upload session and returns the upload URL. The caller sends the bytes.
+
+## Webhook verification
+
+Providers that call us back are authenticated by signature, freshness and a replay guard before the payload is trusted. Raw request bytes are required: a re-serialized dict will not verify.
+
+| Provider | Secret variable | What is checked |
+|---|---|---|
+| `whatsapp_cloud` | `WHATSAPP_APP_SECRET` | `X-Hub-Signature-256: sha256=<hex>` over the raw body; event time is `entry[].time`. |
+| `meta_graph` | `META_APP_SECRET` | `X-Hub-Signature-256` over the raw body; event time is `entry[].time`. |
+| `instagram_graph` | `INSTAGRAM_APP_SECRET` | `X-Hub-Signature-256` over the raw body; event time is `entry[].time`. |
+| `telegram` | `TELEGRAM_WEBHOOK_SECRET` | `X-Telegram-Bot-Api-Secret-Token` equals the `secret_token` set on `setWebhook`; identity is `update_id`. |
+| `razorpay` | `RAZORPAY_WEBHOOK_SECRET` | `X-Razorpay-Signature` (HMAC-SHA256 hex, no prefix) plus `X-Razorpay-Event-Id`. |
+| `stripe` | `STRIPE_WEBHOOK_SECRET` | `Stripe-Signature: t=<unix>,v1=<hex>` over `"<t>.<body>"`; default tolerance 300s. |
+| `google_calendar` | `GOOGLE_CALENDAR_CHANNEL_TOKEN` | No signature: the channel `token` echoed as `X-Goog-Channel-Token` is the only secret. |
+| `exotel` | `EXOTEL_WEBHOOK_SECRET` | `X-Exotel-Signature`, accepted as a bare hex digest or `v=<unix>,d=<hex>`. |
+| `vapi` | `VAPI_WEBHOOK_SECRET` | `X-Vapi-Secret` (legacy shared secret) or a custom HMAC credential configured per credential. |
+
+## Connectors that are only planned
+
+`app/integrations/catalog.py` lists connectors the platform plans to support, with the credential each one will need. Its `implemented` flag is not a reliable guide: several connectors now have adapters while the flag still says otherwise (for example `apollo`, `serper`, `sendgrid`, `hubspot` and `stripe`). The adapter list in this document is the source of truth for what can be called today; every other catalog entry is a plan, not a tool. `GET /api/integrations` still reports the flag as it stands.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `NotConfigured: <key>: not configured` | One or more credential variables is empty or whitespace. | Set every variable listed under that connector and restart the app. |
+| `IntegrationError: <key>: HTTP 401` / `403` | The key is wrong, expired, revoked, or lacks the scope the tool needs. | Regenerate the key at the source named above; for OAuth connectors re-consent with the scopes in the manifest. |
+| `IntegrationError: <key>: HTTP 404` | Wrong account, wrong region domain, or a provider id (page, phone number, price) that does not belong to this account. | Check the account-specific ids and any regional domain variable. |
+| `IntegrationError: <key>: HTTP 429` | Provider rate limit. | The adapter already retries reads with backoff and honours `Retry-After`; if it persists, lower your call rate or raise the provider plan. Writes without an idempotency key are not retried by design. |
+| `IntegrationError: <key>: HTTP 5xx` | Provider outage. | Reads retry automatically (bounded). A write that failed may or may not have landed - check the provider before retrying. |
+| `IntegrationError: <key>: invalid JSON response` | The provider returned HTML (usually a login or error page) instead of JSON. | The credential or URL is wrong; check the base URL and key. |
+| `IntegrationError: <key>: request failed` | DNS, TLS, timeout or an invalid URL. | Check egress from the server and `ADAPTER_HTTP_TIMEOUT_SECONDS`. |
+| `connected: false` in `/api/integrations` | A credential variable is unset on the server running the app. | Set it there - not only in your shell - and restart. |
+| A webhook returns `WebhookRejected` | Signature mismatch, a stale timestamp, or a replayed event id. | Check the webhook secret, the server clock, and that the raw body (not a parsed dict) is verified. |
+| A WhatsApp template send is rejected | The template is not approved, the language code does not match, or the 24-hour window closed. | Use an approved template name and `WHATSAPP_TEMPLATE_LANGUAGE`; free-form text only inside the window. |
+| Money moved twice | A write was retried by hand after a timeout. | Check the provider first. Pass an idempotency key so the adapter itself can retry safely. |
+
+## Adding a connector
+
+1. Add `app/integrations/adapters/<key>.py` with `key`, `department`, `auth`,
+   `base_url`, `tools()` and `_execute()`, using `self.call()` so the shared
+   timeout, retry and error contract applies.
+2. Register it in `app/integrations/adapters/__init__.py`.
+3. Declare its display name, auth kind, scopes and per-tool approval class in
+   `manifest.py`; `build_manifest()` fails if the declaration drifts from the
+   adapter's own tools.
+4. Add the catalog entry in `catalog.py` with `implemented = True`.
+5. Add `tests/test_integrations_<key>.py` with mocked HTTP: one success, one
+   `NotConfigured`, one provider error.
+6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
+   credentials.
+7. Document it here: where the credential comes from, how to verify, what bites.
+
+

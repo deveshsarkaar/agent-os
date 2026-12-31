@@ -7,7 +7,9 @@ on both. This note is the runbook for when a deployment outgrows SQLite
 
 Nothing in this process deletes data. The SQLite file stays untouched until
 the Postgres copy is verified, and rollback is just pointing
-`DATABASE_URL` back at it.
+`DATABASE_URL` back at it. For the production procedure — rehearsal,
+freeze, verified copy, smoke, switch, backup/restore drill and the
+rollback decision tree — follow `docs/POSTGRES_CUTOVER_RUNBOOK.md`.
 
 ## What already works
 
@@ -229,27 +231,32 @@ curl -s -X POST http://127.0.0.1:8080/api/leads -H 'Content-Type: application/js
        python -m app.migrations.runner --status
    ```
 
-4. **Copy the data.** Stop writes first (maintenance window), keep the
-   SQLite file as the untouched fallback, then copy table by table.
-   `pgloader` handles this in one command:
+4. **Copy the data** with the cutover tool (Batch 2, M1). Stop writes
+   first (maintenance window), keep the SQLite file as the untouched
+   fallback, then dry-run and execute. The copy is one destination
+   transaction over all model tables in foreign-key order, refuses a
+   non-empty destination or unknown source tables/columns, resets
+   identity sequences, and verifies per-table row counts **and**
+   SHA-256 checksums against the source before committing — a mismatch
+   rolls back whole. Full procedure: `docs/POSTGRES_CUTOVER_RUNBOOK.md`.
 
    ```bash
-   pgloader sqlite:///path/to/agentos.db postgresql://user:password@host/agentos
+   python -m app.migrations.cutover \
+       --source-url sqlite:////data/app.db \
+       --dest-url postgresql://<owner>:...@host/agentos          # dry-run
+   python -m app.migrations.cutover \
+       --source-url sqlite:////data/app.db \
+       --dest-url postgresql://<owner>:...@host/agentos \
+       --execute --apply-rls
+   python -m app.migrations.cutover \
+       --source-url sqlite:////data/app.db \
+       --dest-url postgresql://<owner>:...@host/agentos --verify-only
    ```
 
-   Without pgloader, dump each table to CSV from SQLite and `\copy` it into
-   Postgres in foreign-key order (tenants/users first, then memberships,
-   agents, leads, workflow_runs, task_runs, approvals, audit_events,
-   event_outbox, and the rest).
-
-5. **Reset sequences.** After copying rows with explicit ids, advance each
-   Postgres sequence past the max id, or the first insert will collide:
-
-   ```sql
-   SELECT setval(pg_get_serial_sequence('tenants', 'id'),
-                 (SELECT COALESCE(MAX(id), 1) FROM tenants));
-   -- repeat per table, or script it from information_schema
-   ```
+5. **Sequences** are reset by the cutover tool in the same transaction
+   (each identity sequence advanced past the copied max id), so the
+   first post-switch insert cannot collide. If data was copied by any
+   other route, reset them manually per table before switching.
 
 6. **Verify before switching traffic:** row counts per table match the
    SQLite source, `python -m app.migrations.runner --status` is clean, login works, the demo

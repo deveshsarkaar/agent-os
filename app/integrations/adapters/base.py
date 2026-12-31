@@ -164,6 +164,23 @@ class Adapter:
         resilience = sys.modules.get("app.integrations.adapters._resilience")
         return resilience.attempts_used() if resilience is not None else 1
 
+    def _record_event(self, action: str, started: float, status: str,
+                      error: BaseException | None) -> None:
+        record_call(
+            adapter=self.key,
+            action=action,
+            status=status,
+            latency_ms=(time.perf_counter() - started) * 1000.0,
+            attempts=self._attempts_used(),
+            error=error,
+        )
+
+    @staticmethod
+    def _attempts_used() -> int:
+        """Attempts the transport needed, when the retry module is present."""
+        resilience = sys.modules.get("app.integrations.adapters._resilience")
+        return resilience.attempts_used() if resilience is not None else 1
+
     def _execute(self, action: str, params: dict) -> AdapterResult:
         raise NotImplementedError
 

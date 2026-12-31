@@ -103,6 +103,18 @@ def test_read_only_adapters_never_ask_for_approval_beyond_read():
             assert classes == {"read"}
 
 
+def test_ads_and_lead_ad_adapters_publish_their_declared_classes():
+    # Regression: the ads and lead-ad adapters were registered after the
+    # declaration table, so the manifest refused to build for them at all.
+    assert adapter_manifest("serper")["approval_class"] == "read"
+    assert adapter_manifest("meta_lead_ads")["approval_class"] == "read"
+    assert adapter_manifest("google_ads")["approval_class"] == "write"
+    assert {
+        tool["name"]: tool["approval_class"]
+        for tool in adapter_manifest("google_ads")["tools"]
+    } == {"google_ads_ingest_lead_conversion": "write"}
+
+
 def test_manifest_lookup_by_exact_key():
     assert adapter_manifest("telegram")["key"] == "telegram"
     assert adapter_manifest("TELEGRAM") is None

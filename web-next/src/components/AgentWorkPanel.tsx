@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { ActivityItem, AgentDetail, Employee, ReportsDigest, Workforce } from "@/lib/types";
+import type { ActivityItem, AgentDetail, BackendEvent, Employee, ReportsDigest, Workforce } from "@/lib/types";
 import { colorFor, initials } from "@/lib/format";
 
 type PanelStatus = "idle" | "loading" | "ok" | "error";
@@ -105,18 +105,53 @@ function findAgent<T extends { id?: string | number; name?: string; department?:
   return null;
 }
 
+function eventTitle(ev: BackendEvent | null | undefined): string {
+  if (!ev) return "Event";
+  const p = (ev.payload && typeof ev.payload === "object" ? ev.payload : {}) as Record<string, unknown>;
+  const kind = clean(ev.kind) || "event";
+  if (p.title) return kind + " · " + clean(p.title);
+  if (p.step) return kind + " · " + clean(p.step);
+  if (p.workflow) return kind + " · " + clean(p.workflow);
+  if (p.agent) return kind + " · " + clean(p.agent);
+  if (p.property_id) return kind + " · property #" + clean(p.property_id);
+  if (p.visit_id) return kind + " · visit #" + clean(p.visit_id);
+  if (p.run_id) return kind + " · run #" + clean(p.run_id);
+  if (p.reason) return kind + " · " + clean(p.reason);
+  return kind;
+}
+
+function eventMatchesAgent(ev: BackendEvent, agent: AgentRef): boolean {
+  if (!ev || !agent) return false;
+  const p = (ev.payload && typeof ev.payload === "object" ? ev.payload : {}) as Record<string, unknown>;
+  if (p.agent_id) {
+    const pid = idKey(p.agent_id);
+    const aid = idKey(agent.id);
+    if (String(p.agent_id) === String(agent.id) || pid === aid || pid.replace(/^ag/, "") === aid.replace(/^ag/, "")) return true;
+  }
+  if (p.agent && agent.name && clean(p.agent).toLowerCase() === clean(agent.name).toLowerCase()) return true;
+  return false;
+}
+
+function eventTime(ev: BackendEvent): string {
+  if (!ev) return "—";
+  if (typeof ev.ts === "number") return timeAgo(ev.ts);
+  return "abhi";
+}
+
 export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | null; onClose?: () => void }) {
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [digest, setDigest] = useState<ReportsDigest | null>(null);
   const [status, setStatus] = useState<PanelStatus>("idle");
   const [lastUpdated, setLastUpdated] = useState(0);
+  const [events, setEvents] = useState<BackendEvent[]>([]);
 
   useEffect(() => {
     if (!agent) {
       setDetail(null);
       setActivity([]);
       setDigest(null);
+      setEvents([]);
       setStatus("idle");
       setLastUpdated(0);
       return;
@@ -126,6 +161,7 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
     setDetail({ ...ref });
     setActivity([]);
     setDigest(null);
+    setEvents([]);
     setStatus("loading");
     setLastUpdated(0);
 
@@ -163,6 +199,24 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
     }
 
     void refresh();
+    let source: EventSource | null = null;
+    if (typeof window !== "undefined" && typeof EventSource !== "undefined") {
+      try {
+        source = new EventSource("/api/events");
+        source.onmessage = (msg) => {
+          if (cancelled || !msg.data) return;
+          try {
+            const ev = JSON.parse(msg.data) as BackendEvent;
+            setEvents((prev) => [ev, ...prev].slice(0, 40));
+            if (eventMatchesAgent(ev, ref)) void refresh();
+          } catch {
+            /* ignore malformed event frame */
+          }
+        };
+      } catch {
+        source = null;
+      }
+    }
     const timer = window.setInterval(() => {
       if (!document.hidden) void refresh();
     }, 10000);
@@ -173,6 +227,7 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      if (source) source.close();
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [agent]);
@@ -196,6 +251,8 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
   const tools = Array.isArray(current.tools) ? current.tools.map(clean).filter(Boolean) : [];
   const skills = Array.isArray(current.skills) ? current.skills.map(clean).filter(Boolean) : [];
   const dept = deptName(current.department);
+  const ownEvents = events.filter((ev) => eventMatchesAgent(ev, { id: current.id, name: current.name, department: current.department })).slice(0, 4);
+  const eventFeed = ownEvents.length ? ownEvents : events.slice(0, 3);
   const liveLabel = status === "ok"
     ? "Live · " + (lastUpdated ? timeAgo(lastUpdated) : "abhi update hua")
     : status === "error"
@@ -246,7 +303,7 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
           ) : null}
 
           <div className="aw-sec">
-            <h5>Tools &amp; permissions</h5>
+            <h5>Tools &amp; permissions <em>live agent row</em></h5>
             {tools.length
               ? <div className="aw-chips">{tools.map((tool) => <span className="aw-chip" key={tool}>{tool}</span>)}</div>
               : <div className="aw-empty"><b>—</b> Is teammate ko abhi koi tool/permission nahi mili.</div>}
@@ -257,6 +314,17 @@ export default function AgentWorkPanel({ agent, onClose }: { agent: Employee | n
             <div className="aw-rows">
               <div className="aw-row"><span>Last activity</span><b>{lastActiveText(current.last_active)}</b></div>
             </div>
+          </div>
+
+          <div className="aw-sec">
+            <h5>Live events <em>SSE /api/events</em></h5>
+            {eventFeed.length ? (
+              <ul className="aw-acts">
+                {eventFeed.map((ev, idx) => (
+                  <li key={(ev.id || "") + idx}><i /><div><b>{eventTitle(ev)}</b><span>{eventTime(ev)}{ownEvents.length ? " · is agent ka event" : " · company event"}</span></div></li>
+                ))}
+              </ul>
+            ) : <div className="aw-empty"><b>—</b> Abhi koi live backend event nahi aaya.</div>}
           </div>
 
           <div className="aw-sec">

@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var RES = window.RES = window.RES || {};
+  var memStore = {};
 
   RES.$ = function (sel, root) { return (root || document).querySelector(sel); };
   RES.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -25,9 +26,6 @@
     if (n >= 1000) return '\u20b9' + Math.round(n / 1000) + 'K';
     return '\u20b9' + n;
   };
-  RES.uid = function (prefix) {
-    return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
-  };
   RES.toast = function (message) {
     var el = document.getElementById('resToast');
     if (!el) {
@@ -43,21 +41,38 @@
     RES._toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
   };
 
+  /* Page state is held in memory only. Business data must come from the backend API. */
   RES.store = {
     get: function (key, fallback) {
-      try {
-        var raw = localStorage.getItem('gharRes.' + key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) { return fallback; }
+      return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
     },
-    set: function (key, value) {
-      try { localStorage.setItem('gharRes.' + key, JSON.stringify(value)); } catch (e) {}
-    }
+    set: function (key, value) { memStore[key] = value; }
   };
+
+  function authToken() {
+    if (typeof window === 'undefined') return '';
+    try {
+      if (typeof window.apiToken === 'function') {
+        var v = window.apiToken();
+        if (v) return String(v).replace(/^Bearer\s+/i, '').trim();
+      }
+    } catch (e) {}
+    try {
+      var keys = ['api_token', 'token', 'access_token', 'auth_token'];
+      for (var i = 0; i < keys.length; i++) {
+        var found = window.localStorage.getItem(keys[i]) || window.sessionStorage.getItem(keys[i]);
+        if (found) return String(found).replace(/^Bearer\s+/i, '').trim();
+      }
+    } catch (e2) {}
+    return '';
+  }
 
   RES.api = async function (path, options) {
     var opts = options || {};
-    var init = { method: opts.method || 'GET', headers: { 'Accept': 'application/json' } };
+    var headers = { 'Accept': 'application/json' };
+    var token = authToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    var init = { method: opts.method || 'GET', headers: headers };
     if (opts.body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(opts.body);
@@ -73,6 +88,17 @@
       throw err;
     }
     return data;
+  };
+
+  RES.pending = function (title, detail) {
+    return '<div class="res-pending" role="status"><span class="res-chip gold">Backend pending</span>' +
+      '<b>' + RES.esc(title || 'Backend pending') + '</b>' +
+      (detail ? '<p>' + RES.esc(detail) + '</p>' : '') + '</div>';
+  };
+  RES.errorBox = function (title, detail) {
+    return '<div class="res-pending res-pending-error" role="alert"><span class="res-chip red">API error</span>' +
+      '<b>' + RES.esc(title || 'Backend did not answer') + '</b>' +
+      (detail ? '<p>' + RES.esc(detail) + '</p>' : '') + '</div>';
   };
 
   RES.pad = function (n) { return String(n).padStart(2, '0'); };
@@ -146,8 +172,8 @@
 
   RES.setSource = function (el, live, label) {
     if (!el) return;
-    el.textContent = label || (live ? 'Live Muse API' : 'Demo preview');
-    el.classList.remove('green', 'orange', 'muted');
+    el.textContent = label || (live ? 'Live API' : 'Backend pending');
+    el.classList.remove('green', 'orange', 'muted', 'red');
     el.classList.add(live ? 'green' : 'orange');
   };
 
