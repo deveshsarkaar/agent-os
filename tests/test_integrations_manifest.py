@@ -39,6 +39,7 @@ _PAID_TOOLS = {
     "msg91_send_flow_sms",
     "leegality_create_sign_request",    "cashfree_create_payment_link",
     "payu_create_payment_link",
+    "interakt_send_template", "gupshup_send_template",
 
 }
 

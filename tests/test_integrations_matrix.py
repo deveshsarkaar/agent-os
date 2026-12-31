@@ -42,6 +42,7 @@ EXTRA_ENV: dict[str, dict[str, str]] = {
     "freshsales": {"FRESHSALES_HOST": "acme.myfreshworks.com"},
     "wabridge": {"WABRIDGE_TEMPLATE_ID": "visit_confirmation"},
     "salesforce": {"SALESFORCE_INSTANCE_URL": "https://example.my.salesforce.com"},
+    "gupshup": {"GUPSHUP_SOURCE_NUMBER": "917834811114"},
 }
 
 #: One mocked provider success per adapter: the tool, valid input, the reply the
@@ -349,6 +350,40 @@ SUCCESS_CASES: dict[str, dict] = {
         ],
         "requests": 2,
         "reference": "INV-1"
+    },
+    "interakt": {
+        "tool": "interakt_send_template",
+        "params": {
+            "country_code": "+91",
+            "phone_number": "9876543210",
+            "template_name": "visit_confirmation",
+            "language_code": "en",
+            "body_values": [
+                "Asha",
+                "3BHK Whitefield"
+            ]
+        },
+        "body": {
+            "result": True,
+            "message": "Message created successfully",
+            "id": "6c2d7175-fddd-4fbf-b0eb-084f170dbe08"
+        },
+        "reference": "6c2d7175-fddd-4fbf-b0eb-084f170dbe08"
+    },
+    "gupshup": {
+        "tool": "gupshup_send_template",
+        "params": {
+            "destination": "919876543210",
+            "template_id": "c6aecef6-bcb0-4fb1-8100-28c094e3bc6b",
+            "params": [
+                "Asha"
+            ]
+        },
+        "body": {
+            "status": "submitted",
+            "messageId": "ee4a68a0-1203-4c85-8dc3-49d0b3226a35"
+        },
+        "reference": "ee4a68a0-1203-4c85-8dc3-49d0b3226a35"
     },
 }
 

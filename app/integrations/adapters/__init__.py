@@ -15,11 +15,13 @@ from .google_business import ADAPTER as GOOGLE_BUSINESS
 from .freshsales import ADAPTER as FRESHSALES
 from .google_ads import ADAPTER as GOOGLE_ADS
 from .google_calendar import ADAPTER as GOOGLE_CALENDAR
+from .gupshup import ADAPTER as GUPSHUP
 from .heygen import ADAPTER as HEYGEN
 from .hubspot import ADAPTER as HUBSPOT
 from .housing_com import ADAPTER as HOUSING_COM
 from .hunter import ADAPTER as HUNTER
 from .instagram_graph import ADAPTER as INSTAGRAM_GRAPH
+from .interakt import ADAPTER as INTERAKT
 from .knowlarity import ADAPTER as KNOWLARITY
 from .leadsquared import ADAPTER as LEADSQUARED
 from .leegality import ADAPTER as LEEGALITY
@@ -61,6 +63,7 @@ ALL_ADAPTERS: list[Adapter] = [
     SLACK, HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR,
     FRESHSALES, ZOHO_BIGIN,
     CASHFREE, PAYU,
+    INTERAKT, GUPSHUP,
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
     NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM, NOBROKER,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,

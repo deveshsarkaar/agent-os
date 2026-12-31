@@ -500,6 +500,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "payu_create_payment_link": "paid",
         },
     },
+    "interakt": {
+        "name": "Interakt",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "interakt_send_template": "paid",
+        },
+    },
+    "gupshup": {
+        "name": "Gupshup",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "gupshup_send_template": "paid",
+        },
+    },
 }
 
 
