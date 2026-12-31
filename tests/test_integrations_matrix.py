@@ -306,6 +306,50 @@ SUCCESS_CASES: dict[str, dict] = {
                    "event_timestamp": "2026-01-01T00:00:00Z", "gclid": "abc123"},
         "body": {"requestId": "req-1"}, "reference": "req-1",
     },
+    "cashfree": {
+        "tool": "cashfree_create_payment_link",
+        "params": {
+            "amount": 1499.5,
+            "purpose": "Booking token",
+            "reference_id": "booking-token-1"
+        },
+        "body": {
+            "cf_link_id": "1996567",
+            "link_id": "booking-token-1",
+            "link_status": "ACTIVE",
+            "link_url": "https://payments.cashfree.com/links/abc123"
+        },
+        "reference": "1996567"
+    },
+    "payu": {
+        "tool": "payu_create_payment_link",
+        "params": {
+            "amount": 1499,
+            "description": "Order 42",
+            "invoice_number": "INV-1"
+        },
+        "replies": [
+            {
+                "body": {
+                    "access_token": "payu-access-token",
+                    "expires_in": 7200,
+                    "token_type": "bearer"
+                }
+            },
+            {
+                "body": {
+                    "status": 0,
+                    "message": "paymentLink generated",
+                    "result": {
+                        "invoiceNumber": "INV-1",
+                        "paymentLink": "https://pp72.pmny.in/WxYzAbCdEfGh"
+                    }
+                }
+            }
+        ],
+        "requests": 2,
+        "reference": "INV-1"
+    },
 }
 
 
@@ -329,6 +373,11 @@ def configure(monkeypatch, adapter) -> None:
         monkeypatch.setenv(env, "fake-value")
     for env, value in EXTRA_ENV.get(adapter.key, {}).items():
         monkeypatch.setenv(env, value)
+    # An adapter may cache a token it derived from its credentials. Each test
+    # starts without one, so the replies it queued line up with the calls made.
+    forget = getattr(adapter, "forget_cached_token", None)
+    if forget is not None:
+        forget()
 
 
 def reply(case: dict, status: int | None = None) -> httpx.Response:
@@ -337,6 +386,17 @@ def reply(case: dict, status: int | None = None) -> httpx.Response:
     if case.get("body") is not None:
         kwargs["json"] = case["body"]
     return httpx.Response(**kwargs)
+
+
+def replies_for(case: dict, status: int | None = None) -> list[httpx.Response]:
+    """The provider replies one case expects, in order.
+
+    A case lists ``replies`` when the adapter has to call the provider more than
+    once for a single tool, such as an OAuth token exchange before the action.
+    """
+    if "replies" in case:
+        return [reply({**case, **item}, status=status) for item in case["replies"]]
+    return [reply(case, status=status)]
 
 
 def adapter_case(adapter):
@@ -396,7 +456,7 @@ def test_provider_error_is_an_integration_error(monkeypatch, http, adapter):
     if case.get("transport") is False:
         pytest.skip("adapter verifies a webhook locally and sends no provider request")
     configure(monkeypatch, adapter)
-    http.replies = [reply(case, status=400)]
+    http.replies = replies_for(case, status=400)
     with pytest.raises(IntegrationError, match=rf"^{adapter.key}: HTTP 400$") as raised:
         adapter.execute(case["tool"], dict(case["params"]))
     assert raised.value.__cause__ is None
@@ -407,7 +467,7 @@ def test_provider_error_is_an_integration_error(monkeypatch, http, adapter):
 def test_mocked_http_success(monkeypatch, http, adapter):
     case = adapter_case(adapter)
     configure(monkeypatch, adapter)
-    http.replies = [reply(case)]
+    http.replies = replies_for(case)
     result = adapter.execute(case["tool"], dict(case["params"]))
     assert result.ok is True
     assert (result.provider, result.action) == (adapter.key, case["tool"])
@@ -415,7 +475,7 @@ def test_mocked_http_success(monkeypatch, http, adapter):
         assert result.reference
     else:
         assert result.reference == case["reference"]
-    assert len(http.requests) == (0 if case.get("transport") is False else 1)
+    assert len(http.requests) == (0 if case.get("transport") is False else case.get("requests", 1))
 
 
 def build_report() -> dict:

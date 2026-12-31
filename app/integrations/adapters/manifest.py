@@ -484,6 +484,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "google_business_reply_to_review": "write",
         },
     },
+    "cashfree": {
+        "name": "Cashfree",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "cashfree_create_payment_link": "paid",
+        },
+    },
+    "payu": {
+        "name": "PayU",
+        "auth_kind": "oauth2_token",
+        "scopes": ["create_payment_links"],
+        "tools": {
+            "payu_create_payment_link": "paid",
+        },
+    },
 }
 
 
