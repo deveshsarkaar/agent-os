@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import User
+from ..ops.flow_observability import flow_name, observed_flow
 from ..security import current_user, resolve_tenant
 from . import planner, service
 
@@ -65,8 +66,12 @@ class DecideRequest(BaseModel):
 
 
 def _call(fn, *args, **kwargs):
+    # Every presales flow run is logged + metered, and a failure queues
+    # a flow_failure alert (app.ops.flow_observability). Nothing here
+    # sends; enqueue/decide stay approval-gated queue operations.
     try:
-        return fn(*args, **kwargs)
+        with observed_flow(flow_name(fn)):
+            return fn(*args, **kwargs)
     except service.NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except service.ValidationError as exc:

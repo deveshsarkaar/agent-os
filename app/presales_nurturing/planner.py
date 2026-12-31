@@ -38,7 +38,9 @@ STOP_STATUSES = {
     "lost": "lost",
     "closed": "lost",
 }
-STOP_EVENTS = ("visit_booked", "opted_out", "lost", "won")
+STOP_EVENTS = ("visit_booked", "opted_out", "lost", "won", "max_attempts")
+# Hard cap on touches per lead across the cadence (item 3 stop rule).
+DEFAULT_MAX_ATTEMPTS = 13
 
 # ---------------------------------------------------------------- cadence
 # Day offsets from enrolment.  Every touch carries the fresh reason it
@@ -112,32 +114,51 @@ def _lead_key(lead: Dict[str, Any]) -> str:
     return "id:%s" % lead.get("id")
 
 
-def stop_reason(lead: Dict[str, Any]) -> Optional[str]:
+def stop_reason(lead: Dict[str, Any], attempts: Optional[int] = None,
+                max_attempts: Optional[int] = None) -> Optional[str]:
     """Why nurturing must not touch this lead, or None if it may.
 
     Stop conditions (item 3): visit booked, opt-out, lost (and won --
-    a closed deal needs no nurturing).  Checked before every plan and
-    again before every queued touch is approved.
+    a closed deal needs no nurturing) and max attempts reached.
+    Checked before every plan, again before every queued touch is
+    approved, and again at dispatch-plan time
+    (app.presales_dispatch), because a lead can book/opt out/be lost
+    or exhaust attempts between queueing and dispatch.
     """
     if lead.get("opted_out"):
         return "opted_out"
     if lead.get("visit_booked"):
         return "visit_booked"
     status = str(lead.get("status") or lead.get("stage") or "").strip().lower()
-    return STOP_STATUSES.get(status)
+    reason = STOP_STATUSES.get(status)
+    if reason is not None:
+        return reason
+    cap = DEFAULT_MAX_ATTEMPTS if max_attempts is None else max_attempts
+    used = lead.get("attempts") if attempts is None else attempts
+    if used is not None and cap is not None and int(used) >= int(cap):
+        return "max_attempts"
+    return None
 
 
 def plan_nurturing(lead: Dict[str, Any],
-                   start_at: Optional[datetime] = None) -> Dict[str, Any]:
-    """The 90-day cadence for one lead, or an honest stopped/empty plan."""
+                   start_at: Optional[datetime] = None,
+                   attempts: int = 0,
+                   max_attempts: int = DEFAULT_MAX_ATTEMPTS
+                   ) -> Dict[str, Any]:
+    """The 90-day cadence for one lead, or an honest stopped/empty plan.
+
+    ``attempts`` already made count against ``max_attempts``: the plan
+    never queues more touches than the remaining allowance.
+    """
     start = _aware(start_at) or datetime.now(timezone.utc)
-    reason = stop_reason(lead)
+    reason = stop_reason(lead, attempts=attempts, max_attempts=max_attempts)
     if reason is not None:
         return {"lead_id": lead.get("id"), "status": "stopped",
                 "stop_reason": reason, "cadence_days": CADENCE_DAYS,
                 "touches": [], "empty_reason": "stopped:%s" % reason}
+    remaining = max(0, int(max_attempts) - int(attempts))
     touches = []
-    for step, item in enumerate(CADENCE, start=1):
+    for step, item in enumerate(CADENCE[:remaining], start=1):
         touches.append({
             "step": step,
             "day": item["day"],

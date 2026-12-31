@@ -148,6 +148,17 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "lead_enrichments",
     "presales_agents",
     "visit_reminders",
+    # P1 presales speed-to-lead (app.presales)
+    "presales_call_attempts",
+    "presales_outbound_queue",
+    "presales_brochures",
+    "presales_whatsapp_sessions",
+    # P4 presales CRM write-back (app.presales)
+    "crm_activities",
+    "crm_outbox",
+    # Speed-to-lead chain (app.speed_to_lead)
+    "stl_leads",
+    "stl_queue_items",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
@@ -157,7 +168,33 @@ RLS_TENANT_SETTING = "app.tenant_id"
 RLS_SYSTEM_SETTING = "app.system"
 
 # tablename -> ORM model class, populated by app.models at import time.
+# This is only a cache/seed: tenant_model_for() also discovers models from
+# Base.registry, so a tenant model imported through any path (leads,
+# properties, realestate, tool_safety, ...) is auto-filtered even when
+# app.models never registered it and regardless of import order.
 _TENANT_MODELS = {}
+
+# Decision-layer tables keep their long-standing contract: a predicate-free
+# query raises instead of being silently rewritten (see _tenant_guard).
+PREDICATE_REQUIRED_TABLES = frozenset({"decision_policies", "decision_metrics"})
+
+# Every module that defines ORM models. register_all_models() is the one
+# canonical list; migration/cutover/RLS code must call it instead of keeping
+# a private copy that can drift when a model module is added.
+_MODEL_MODULES = (
+    "models",
+    "brain.store",
+    "budgets",
+    "decisions.store",
+    "followup",
+    "leads",
+    "presales",
+    "speed_to_lead",
+    "properties",
+    "realestate",
+    "visits",
+    "tool_safety.mcp_registry",
+)
 
 _current_tenant_id: ContextVar[Optional[int]] = ContextVar("current_tenant_id", default=None)
 
@@ -166,6 +203,49 @@ def register_tenant_models(models) -> None:
     """Register ORM models the guard can auto-filter (called from app.models)."""
     for model in models:
         _TENANT_MODELS[model.__tablename__] = model
+
+
+def register_all_models() -> tuple:
+    """Import every model-bearing module; return sorted metadata tables.
+
+    Import-order independent and idempotent: whichever entry point runs
+    first (app boot, migration runner, cutover, a test importing only
+    ``app.db``), afterwards ``Base.metadata`` holds every table and every
+    tenant model is discoverable by the guard. Without this, ``init_db``
+    alone created only the core + real-estate tables and silently missed
+    leads/properties/visits/followup/budgets/brain/decisions/mcp tables.
+    """
+    import importlib
+
+    for name in _MODEL_MODULES:
+        importlib.import_module("." + name, __package__)
+    return tuple(sorted(Base.metadata.tables))
+
+
+def tenant_model_for(table_name: str):
+    """ORM model class for a tenant table, or None if not imported yet.
+
+    Discovery goes through ``Base.registry`` (populated when a model class
+    is defined), so registration does not depend on app.models having run
+    its explicit register_tenant_models() call or on import order.
+    """
+    model = _TENANT_MODELS.get(table_name)
+    if model is not None:
+        return model
+    for mapper in Base.registry.mappers:
+        cls = mapper.class_
+        if getattr(cls, "__tablename__", None) == table_name \
+                and hasattr(cls, "tenant_id"):
+            _TENANT_MODELS[table_name] = cls
+            return cls
+    return None
+
+
+def tenant_tables_in_metadata() -> frozenset:
+    """Tenant tables (carrying tenant_id) in the live metadata."""
+    return frozenset(
+        name for name, table in Base.metadata.tables.items()
+        if "tenant_id" in table.c)
 
 
 def current_tenant_id() -> Optional[int]:
@@ -324,16 +404,20 @@ def _tenant_guard(execute_state) -> None:
         for table in tenant_tables:
             if _has_tenant_predicate(statement, table):
                 continue
-            model = _TENANT_MODELS.get(table.name)
-            if model is not None:
-                options.append(with_loader_criteria(
-                    model, model.tenant_id == bound, include_aliases=True))
-            elif table.name in TENANT_TABLES:
-                # Decision-layer tables: no registered model and, by
-                # long-standing contract, a predicate-free query raises
-                # instead of being silently rewritten.
+            if table.name in PREDICATE_REQUIRED_TABLES:
+                # Decision-layer tables: by long-standing contract a
+                # predicate-free query raises instead of being silently
+                # rewritten, even though their models are registered.
                 raise TenantIsolationError(
                     "query on %s without a tenant predicate" % table.name)
+            model = tenant_model_for(table.name)
+            if model is not None:
+                # Loader criteria reach tables buried in joins/subqueries
+                # too -- a plain WHERE injection cannot, which is how a
+                # join on an unregistered tenant table (leads, re_*, ...)
+                # used to leak other tenants' rows on SQLite.
+                options.append(with_loader_criteria(
+                    model, model.tenant_id == bound, include_aliases=True))
             elif any(table is item for item in direct):
                 # leads/properties/site_visits/...: inject the predicate
                 # so e.g. db.get(Lead, other_tenants_id) reads as missing.
@@ -387,12 +471,11 @@ def _ensure_tenant_pack_key_column(bind_engine) -> None:
 def init_db(bind_engine=None) -> None:
     # Register every model-bearing module before create_all, not just
     # app.models: otherwise tables whose module nobody imported yet
-    # (brain_documents, presales_*, mcp_*, ...) are silently missing from a
-    # fresh database and only appear if import order happened to load
-    # them first. Single registry lives in migrations.postgres_rls.
-    from .migrations.postgres_rls import _register_all_models
-
-    _register_all_models()
+    # (brain_documents, presales_*, crm_*, stl_*, mcp_*, ...) are
+    # silently missing from a fresh database and only appear if import
+    # order happened to load them first. Single canonical registry:
+    # register_all_models() above.
+    register_all_models()
 
     target = bind_engine if bind_engine is not None else engine
     Base.metadata.create_all(bind=target)

@@ -38,9 +38,10 @@ from app.models import Agent, Tenant
 
 
 def _register_all_models():
-    from app import budgets, followup, leads, models, properties, visits  # noqa: F401
+    from app import budgets, followup, leads, models, presales, properties, visits  # noqa: F401
     from app.brain import store as brain_store  # noqa: F401
     from app.decisions import store as decision_store  # noqa: F401
+    from app.tool_safety import mcp_registry  # noqa: F401
 
 
 def test_rls_covers_every_tenant_table_in_metadata():

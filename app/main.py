@@ -303,6 +303,10 @@ def create_app() -> FastAPI:
     app.include_router(presales_nurturing_router)
     from .presales.routes import router as presales_router
     app.include_router(presales_router)
+    from .speed_to_lead.routes import router as speed_to_lead_router
+    app.include_router(speed_to_lead_router)
+    from .presales_dispatch.routes import router as presales_scheduler_router
+    app.include_router(presales_scheduler_router)
 
     @app.post("/api/auth/register")
     def register(req: RegisterRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
