@@ -35,6 +35,8 @@ _PAID_TOOLS = {
     "razorpay_create_payment_link",
     "stripe_create_payment_link",
     "heygen_create_avatar_video",
+    "msg91_send_flow_sms",
+    "leegality_create_sign_request",
 }
 
 

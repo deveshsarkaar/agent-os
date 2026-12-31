@@ -39,6 +39,7 @@ EXTRA_ENV: dict[str, dict[str, str]] = {
     "whatsapp_cloud": {"WHATSAPP_PHONE_ID": "1234567890"},
     "zoho_crm": {"ZOHO_CRM_API_DOMAIN": "https://www.zohoapis.in"},
     "wabridge": {"WABRIDGE_TEMPLATE_ID": "visit_confirmation"},
+    "salesforce": {"SALESFORCE_INSTANCE_URL": "https://example.my.salesforce.com"},
 }
 
 #: One mocked provider success per adapter: the tool, valid input, the reply the
@@ -114,6 +115,34 @@ SUCCESS_CASES: dict[str, dict] = {
         "tool": "hubspot_create_contact",
         "params": {"email": "a@example.com"},
         "status": 201, "body": {"id": "123"}, "reference": "123",
+    },
+    "salesforce": {
+        "tool": "salesforce_create_lead",
+        "params": {"last_name": "Jain", "company": "Propvance"},
+        "status": 201, "body": {"id": "00Q5g00000ABCDE", "success": True, "errors": []},
+        "reference": "00Q5g00000ABCDE",
+    },
+    "leadsquared": {
+        "tool": "leadsquared_create_lead",
+        "params": {"email": "lead@example.com", "first_name": "Devesh"},
+        "body": {"Status": "Success",
+                 "Message": {"Id": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"}},
+        "reference": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    },
+    "msg91": {
+        "tool": "msg91_send_flow_sms",
+        "params": {"template_id": "tpl_123456",
+                   "recipients": [{"mobile": "919876543210", "variables": {"VAR1": "Devesh"}}]},
+        "body": {"type": "success", "message": "req_123"},
+        "reference": "req_123",
+    },
+    "leegality": {
+        "tool": "leegality_create_sign_request",
+        "params": {"profile_id": "prof_1", "document_name": "agreement.pdf",
+                   "document_base64": "JVBERi0xLjQK",
+                   "invitees": [{"name": "Devesh Jain", "email": "lead@example.com"}]},
+        "body": {"status": 1, "data": {"documentId": "doc1234567"}},
+        "reference": "doc1234567",
     },
     "zoho_crm": {
         "tool": "zoho_crm_create_lead",

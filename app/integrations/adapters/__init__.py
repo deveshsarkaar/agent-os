@@ -18,15 +18,19 @@ from .housing_com import ADAPTER as HOUSING_COM
 from .hunter import ADAPTER as HUNTER
 from .instagram_graph import ADAPTER as INSTAGRAM_GRAPH
 from .knowlarity import ADAPTER as KNOWLARITY
+from .leadsquared import ADAPTER as LEADSQUARED
+from .leegality import ADAPTER as LEEGALITY
 from .linkedin import ADAPTER as LINKEDIN
 from .magicbricks import ADAPTER as MAGICBRICKS
 from .meta_graph import ADAPTER as META_GRAPH
 from .meta_lead_ads import ADAPTER as META_LEAD_ADS
+from .msg91 import ADAPTER as MSG91
 from .ninety_nine_acres import ADAPTER as NINETY_NINE_ACRES
 from .pipedrive import ADAPTER as PIPEDRIVE
 from .plivo import ADAPTER as PLIVO
 from .razorpay import ADAPTER as RAZORPAY
 from .resend import ADAPTER as RESEND
+from .salesforce import ADAPTER as SALESFORCE
 from .retell import ADAPTER as RETELL
 from .sendgrid import ADAPTER as SENDGRID
 from .serper import ADAPTER as SERPER
@@ -49,7 +53,7 @@ ALL_ADAPTERS: list[Adapter] = [
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
     NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
-    GOOGLE_ADS,
+    GOOGLE_ADS, SALESFORCE, LEADSQUARED, MSG91, LEEGALITY,
 ]
 _BY_KEY = {adapter.key: adapter for adapter in ALL_ADAPTERS}
 
