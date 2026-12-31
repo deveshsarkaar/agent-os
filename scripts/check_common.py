@@ -163,7 +163,7 @@ SPECS: dict[str, Spec] = {
         {"to": "$CHECK_TO_NUMBER", "text": "Instinct adapter smoke check."},
         WRITE, "sends a real WhatsApp message from the paired device",
     ),
-    "slack_notify": Spec("slack_list_channels", {"limit": 1}),
+    "slack": Spec("slack_list_channels", {"limit": 1}),
     # sales
     "hubspot": Spec("hubspot_find_deal", {"query": "instinct smoke check", "limit": 1}),
     "zoho_crm": Spec("zoho_crm_list_deal_stages", {}),
@@ -226,8 +226,8 @@ SPECS: dict[str, Spec] = {
         READ, "provider dry run: validate_only sends nothing into the account",
     ),
     # content
-    "google_business_profile": Spec(
-        "gbp_list_reviews",
+    "google_business": Spec(
+        "google_business_list_reviews",
         {"account_id": "$CHECK_GBP_ACCOUNT_ID", "location_id": "$CHECK_GBP_LOCATION_ID",
          "page_size": 1},
     ),

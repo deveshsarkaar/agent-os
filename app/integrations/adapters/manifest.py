@@ -433,7 +433,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": [],
         "tools": {"sendgrid_inbound_parse": "read"},
     },
-    "slack_notify": {
+    "slack": {
         "name": "Slack",
         "auth_kind": "bearer_token",
         "scopes": ["chat:write", "channels:read"],
@@ -442,13 +442,13 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "slack_list_channels": "read",
         },
     },
-    "google_business_profile": {
+    "google_business": {
         "name": "Google Business Profile",
         "auth_kind": "oauth2_token",
         "scopes": ["https://www.googleapis.com/auth/business.manage"],
         "tools": {
-            "gbp_list_reviews": "read",
-            "gbp_reply_to_review": "write",
+            "google_business_list_reviews": "read",
+            "google_business_reply_to_review": "write",
         },
     },
 }

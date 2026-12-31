@@ -36,8 +36,8 @@ def _segment(provider: str, value: object, name: str) -> str:
     return value
 
 
-class GoogleBusinessProfileAdapter(Adapter):
-    key = "google_business_profile"
+class GoogleBusinessAdapter(Adapter):
+    key = "google_business"
     department = "content"
     auth = ("GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN",)
     base_url = "https://mybusiness.googleapis.com"
@@ -45,7 +45,7 @@ class GoogleBusinessProfileAdapter(Adapter):
     def tools(self) -> list[dict]:
         return [
             {
-                "name": "gbp_list_reviews",
+                "name": "google_business_list_reviews",
                 "description": (
                     "List the reviews of one verified Google Business Profile "
                     "location, with its average rating and review count."
@@ -85,7 +85,7 @@ class GoogleBusinessProfileAdapter(Adapter):
                 },
             },
             {
-                "name": "gbp_reply_to_review",
+                "name": "google_business_reply_to_review",
                 "description": (
                     "Create or replace the public reply to one review on a "
                     "verified location."
@@ -106,7 +106,7 @@ class GoogleBusinessProfileAdapter(Adapter):
                         "review_id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,256}$",
-                            "description": "Review ID from gbp_list_reviews.",
+                            "description": "Review ID from google_business_list_reviews.",
                         },
                         "comment": {
                             "type": "string",
@@ -127,7 +127,7 @@ class GoogleBusinessProfileAdapter(Adapter):
         location = _segment(self.key, params.get("location_id"), "location_id")
         parent = f"/v4/accounts/{account}/locations/{location}"
         headers = {"Authorization": f"Bearer {token}"}
-        if action == "gbp_list_reviews":
+        if action == "google_business_list_reviews":
             query: dict[str, object] = {}
             page_size = params.get("page_size")
             if page_size is not None:
@@ -166,4 +166,4 @@ class GoogleBusinessProfileAdapter(Adapter):
         return self.result(action, updated if isinstance(updated, str) else review, payload)
 
 
-ADAPTER = GoogleBusinessProfileAdapter()
+ADAPTER = GoogleBusinessAdapter()

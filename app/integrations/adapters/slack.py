@@ -1,4 +1,4 @@
-"""Slack notifications: post a message to a channel and list channels.
+"""Slack: post a notification to a channel and list channels.
 
 Provider notes, from Slack's Web API documentation:
 
@@ -29,8 +29,8 @@ _MAX_TEXT = 4000
 _MAX_BLOCKS = 50
 
 
-class SlackNotifyAdapter(Adapter):
-    key = "slack_notify"
+class SlackAdapter(Adapter):
+    key = "slack"
     department = "outreach"
     auth = ("SLACK_BOT_TOKEN",)
     base_url = "https://slack.com"
@@ -168,4 +168,4 @@ class SlackNotifyAdapter(Adapter):
         return cursor if isinstance(cursor, str) else ""
 
 
-ADAPTER = SlackNotifyAdapter()
+ADAPTER = SlackAdapter()

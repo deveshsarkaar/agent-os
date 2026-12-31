@@ -66,8 +66,12 @@ def test_a_spec_uses_a_tool_the_adapter_publishes(key):
         assert spec.note, "a write-mode check must say what it changes"
     if spec.mode == check_common.READ:
         declared = _DECLARED.get(key, {}).get("tools", {})
-        if spec.tool in declared:
-            assert declared[spec.tool] == "read"
+        klass = declared.get(spec.tool)
+        if klass is not None and klass != "read":
+            # A write-class tool may run in read mode only when the call itself
+            # is a provider dry run, which the spec has to say and switch on.
+            assert "dry run" in spec.note, (key, spec.tool)
+            assert any(value is True for value in spec.params.values()), key
 
 
 @pytest.mark.parametrize("key", sorted(check_common.SPECS), ids=str)

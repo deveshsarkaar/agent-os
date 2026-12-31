@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from app.integrations.adapters.base import IntegrationError, NotConfigured
-from app.integrations.adapters.slack_notify import ADAPTER as SLACK
+from app.integrations.adapters.slack import ADAPTER as SLACK
 
 TOKEN = "xoxb-fake-slack-bot-token"
 
@@ -33,7 +33,7 @@ def configure(monkeypatch):
 
 
 def test_tool_contract():
-    assert SLACK.key == "slack_notify"
+    assert SLACK.key == "slack"
     assert SLACK.department == "outreach"
     assert SLACK.auth == ("SLACK_BOT_TOKEN",)
     assert SLACK.base_url == "https://slack.com"
@@ -47,7 +47,7 @@ def test_unconfigured_adapter_sends_nothing(fake_http):
     requests, _ = fake_http
     assert not SLACK.configured()
     for tool in SLACK.tools():
-        with pytest.raises(NotConfigured, match="^slack_notify: not configured$"):
+        with pytest.raises(NotConfigured, match="^slack: not configured$"):
             SLACK.execute(tool["name"], {})
     assert requests == []
 
@@ -82,7 +82,7 @@ def test_slack_answers_errors_with_a_200(monkeypatch, fake_http, caplog):
     responses.append(httpx.Response(200, json={"ok": False, "error": "channel_not_found"}))
     with caplog.at_level(logging.DEBUG), pytest.raises(IntegrationError) as raised:
         SLACK.execute("slack_post_message", {"channel": "C404", "text": "Hello"})
-    assert str(raised.value) == "slack_notify: provider refused the call (channel_not_found)"
+    assert str(raised.value) == "slack: provider refused the call (channel_not_found)"
     assert TOKEN not in caplog.text and TOKEN not in str(raised.value)
     assert len(requests) == 1
 
@@ -93,7 +93,7 @@ def test_an_unexpected_error_shape_is_not_echoed(monkeypatch, fake_http):
     responses.append(httpx.Response(200, json={"ok": False, "error": f"token={TOKEN}"}))
     with pytest.raises(IntegrationError) as raised:
         SLACK.execute("slack_post_message", {"channel": "C123", "text": "Hello"})
-    assert str(raised.value) == "slack_notify: provider refused the call (unknown error)"
+    assert str(raised.value) == "slack: provider refused the call (unknown error)"
 
 
 def test_a_post_without_a_ts_is_an_error(monkeypatch, fake_http):
