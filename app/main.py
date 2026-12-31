@@ -247,6 +247,8 @@ def create_app() -> FastAPI:
     from .budgets.routes import router as budgets_router
     from .budgets.service import BudgetExceededError, audit_exceeded
     app.include_router(budgets_router)
+    from .billing.routes import router as billing_router  # M6 billing/licence/admin
+    app.include_router(billing_router)
 
     @app.exception_handler(BudgetExceededError)
     def budget_exceeded(request: Request, exc: BudgetExceededError) -> JSONResponse:
