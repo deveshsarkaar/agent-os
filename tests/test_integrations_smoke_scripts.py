@@ -37,7 +37,10 @@ def mock_http(monkeypatch, handler):
 def test_every_adapter_has_exactly_one_check_script():
     adapters = {adapter.key for adapter in ALL_ADAPTERS}
     scripts = {path.stem.removeprefix("check_") for path in SCRIPTS.glob("check_*.py")}
-    scripts -= {"common", "all"}
+    # The repo-wide helpers are not per-adapter scripts: check_common is the
+    # shared runner, check_all drives every spec, and check_adapters is the
+    # static self-check over the whole registry.
+    scripts -= {"common", "all", "adapters"}
     assert scripts == adapters
     assert set(check_common.SPECS) == adapters
 
