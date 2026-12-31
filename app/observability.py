@@ -37,6 +37,11 @@ import uuid
 
 logger = logging.getLogger("agentos.http")
 
+# M7: plan-aware per-tenant limits. Imported at module level so the
+# tenant_plans table is registered before init_db() runs create_all;
+# tenants without a plan assignment keep the flat env limit below.
+from .dataprotection.ratelimit import tenant_plan_limit  # noqa: E402
+
 EXEMPT_PATHS = frozenset({"/healthz", "/readyz", "/api/health", "/api/ready"})
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SENSITIVE_KEY_RE = re.compile(
@@ -236,6 +241,12 @@ class HardeningMiddleware:
         token_key, tenant_key, label = self._buckets(scope)
         token_limit = _env_int("RATE_LIMIT_TOKEN_PER_WINDOW", 3000)
         tenant_limit = _env_int("RATE_LIMIT_TENANT_PER_WINDOW", 10000)
+        if label is not None:
+            # Plan-assigned tenants get their plan's limit (0 =
+            # unlimited); unassigned tenants keep the flat limit.
+            planned = tenant_plan_limit(int(label))
+            if planned is not None:
+                tenant_limit = planned
         if token_key == tenant_key:
             # Unauthenticated: both buckets are the client IP. Count the
             # request once, against the tighter of the two limits.
