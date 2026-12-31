@@ -180,3 +180,17 @@ def test_check_all_reports_a_summary(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "SKIP serper" in output and "SKIP telegram" in output
     assert "summary: 0 ok, 2 skipped, 0 failed" in output
+    assert "coverage: " in output
+
+
+def test_check_all_reports_the_mode_coverage():
+    import check_all
+
+    line = check_all.coverage()
+    modes = {}
+    for spec in check_common.SPECS.values():
+        modes[spec.mode] = modes.get(spec.mode, 0) + 1
+    assert line.startswith(f"coverage: {len(check_common.SPECS)} adapters")
+    assert f"{modes.get('read', 0)} read" in line
+    assert f"{modes.get('local', 0)} local" in line
+    assert f"{modes.get('write', 0)} write-gated" in line

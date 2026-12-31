@@ -225,6 +225,20 @@ SPECS: dict[str, Spec] = {
          "gclid": "$CHECK_GCLID", "validate_only": True},
         READ, "provider dry run: validate_only sends nothing into the account",
     ),
+    # sales
+    "salesforce": Spec(
+        "salesforce_find_leads", {"email": "$CHECK_SALESFORCE_LEAD_EMAIL", "limit": 1},
+    ),
+    "leadsquared": Spec("leadsquared_get_lead", {"lead_id": "$CHECK_LEADSQUARED_LEAD_ID"}),
+    "leegality": Spec(
+        "leegality_get_document_status", {"document_id": "$CHECK_LEEGALITY_DOCUMENT_ID"},
+    ),
+    "msg91": Spec(
+        "msg91_send_flow_sms",
+        {"template_id": "$CHECK_MSG91_TEMPLATE_ID",
+         "recipients": [{"mobile": "$CHECK_MSG91_MOBILE"}]},
+        WRITE, "sends a real, billed SMS from a DLT-approved template",
+    ),
     # content
     "google_business": Spec(
         "google_business_list_reviews",
@@ -299,6 +313,9 @@ def _resolve(value: Any, adapter) -> Any:
         if "iso_utc_hours" in value:
             moment = datetime.now(timezone.utc) + timedelta(hours=value["iso_utc_hours"])
             return moment.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        return {name: _resolve(item, adapter) for name, item in value.items()}
+    if isinstance(value, list):
+        return [_resolve(item, adapter) for item in value]
     return value
 
 

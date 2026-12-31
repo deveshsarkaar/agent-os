@@ -60,11 +60,16 @@ These apply to every adapter and are read per call, so an operator can change th
    `true` only means every credential variable is non-empty. It does not prove the
    key is valid.
 3. **Does the provider accept it?**
-   Run the sandbox smoke script for that connector when it is present -
+   Run the sandbox smoke script for that connector -
    `python scripts/check_<key>.py`. It makes one real call when the credential is
-   set and prints `SKIP` when it is not, and it never prints a secret. Where no
-   script exists yet, call the first tool listed for the connector with a narrow
-   input and confirm a provider reference comes back.
+   set and prints `SKIP` when it is not, and it never prints a secret.
+   `python scripts/check_all.py` runs every connector's check and ends with a
+   coverage line, `coverage: 43 adapters - 19 read, 5 local, 19 write-gated`,
+   then `summary: N ok, N skipped, N failed`. A check either reads provider data,
+   parses a sample webhook delivery locally, or - for a connector whose only
+   tools write or spend - stays gated until `CHECK_ALLOW_WRITE=1` and the
+   `CHECK_*` identifiers in `scripts/check_common.py` are set, so a plain run
+   never sends a message or spends money.
 4. **Does a webhook verify?** Send the provider's own test event (most dashboards
    have a "send test" button) and confirm a `202`/`200` and no
    `WebhookRejected` in the log.
