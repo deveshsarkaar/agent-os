@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aarogya Clinic · 3D Campus · Agent OS</title>
+  <meta name="description" content="3D clinic campus for the Clinic pack: clickable zones, live pack activity and an honest pending panel where backend contracts do not exist yet.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="clinic.css">
+</head>
+<body style="margin:0;background:#04131f;">
+<div class="cl-page">
+  <header class="cl-hdr">
+    <div class="cl-wrap cl-hdr-in">
+      <a class="cl-brand" href="index.html" aria-label="Agent OS home">
+        <span class="cl-brand-mark">A</span>
+        <span class="cl-brand-text"><strong>Aarogya Clinic</strong><span>Clinic pack · 3D campus</span></span>
+      </a>
+      <nav class="cl-nav" aria-label="Clinic campus navigation">
+        <a href="index.html">Home</a>
+        <a href="ghar-leads.html?pack=clinic" class="cl-nav-primary">Clinic pack CRM</a>
+        <a href="real-estate-office.html">Real-estate office</a>
+        <a href="clinic-campus.html" class="is-active" aria-current="page">Clinic 3D</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="cl-wrap cl-main">
+    <section class="cl-hero">
+      <div>
+        <span class="cl-kicker">Clinic pack · Aarogya Clinic</span>
+        <h1>Every room, agent and handoff in one live clinic view.</h1>
+        <p>Click a room to inspect the clinic pack roster and activity. Live values come from the clinic pack APIs; clinical features without a read contract stay clearly marked <strong>Backend pending</strong>.</p>
+      </div>
+      <div class="cl-hero-side">
+        <span class="cl-pill" id="clinicSource">Loading clinic pack…</span>
+        <div class="cl-tabs" id="clinicTabs" role="tablist" aria-label="Clinic campus tabs">
+          <button type="button" class="cl-tab" role="tab" aria-selected="false" data-clinic-tab="overview">Overview</button>
+          <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-clinic-tab="architecture">3D Architecture</button>
+          <button type="button" class="cl-tab" role="tab" aria-selected="false" data-clinic-tab="studio">Agent Studio</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="clinicPaneOverview" class="cl-tabpane" role="tabpanel" hidden>
+      <div class="cl-overview-grid">
+        <div class="cl-card">
+          <div class="cl-card-head">
+            <div>
+              <h2>Clinic snapshot</h2>
+              <p class="cl-section-note" id="clinicOverviewMeta">KPIs from the clinic pack industry-demo response.</p>
+            </div>
+            <span class="cl-chip muted">Read only</span>
+          </div>
+          <div class="cl-stat-grid" id="clinicOverviewStats"></div>
+        </div>
+        <div class="cl-card">
+          <div class="cl-card-head">
+            <div>
+              <h2>Departments</h2>
+              <p class="cl-section-note">Clinic pack departments and workforce counts.</p>
+            </div>
+          </div>
+          <div class="cl-dept-grid" id="clinicOverviewDepts"></div>
+        </div>
+      </div>
+      <div class="cl-two">
+        <div class="cl-card">
+          <div class="cl-card-head">
+            <div>
+              <h2>Recent clinic activity</h2>
+              <p class="cl-section-note">Latest pack-scoped events returned by the backend.</p>
+            </div>
+          </div>
+          <div class="cl-activity-list" id="clinicOverviewActivity"></div>
+        </div>
+        <div id="clinicOverviewPending" class="cl-stack"></div>
+      </div>
+    </section>
+
+    <section id="clinicPaneArchitecture" class="cl-tabpane" role="tabpanel">
+      <div class="cl-arch-grid">
+        <div class="cl-stage-card">
+          <div class="cl-stage-toolbar">
+            <div class="cl-viewswitch" id="clinicViewSwitch" role="group" aria-label="3D view mode">
+              <button type="button" class="cl-seg is-active" data-clinic-view="campus">Campus</button>
+              <button type="button" class="cl-seg" data-clinic-view="drone">Drone tour</button>
+              <button type="button" class="cl-seg" data-clinic-view="floorplan">Floorplan</button>
+            </div>
+            <div class="cl-zoom" role="group" aria-label="Zoom controls">
+              <button type="button" class="cl-icon-btn" id="clinicZoomOut" aria-label="Zoom out">−</button>
+              <span class="cl-zoom-label" id="clinicZoomLabel">100%</span>
+              <button type="button" class="cl-icon-btn" id="clinicZoomIn" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+
+          <div class="cl-stage">
+            <div class="cl-canvas-wrap" id="clinicCanvasWrap" aria-label="Interactive 3D clinic campus. Drag to orbit, click a room to inspect.">
+              <svg id="clinicSvg" viewBox="0 0 1000 680" role="img" aria-label="3D clinic campus with five clickable zones"></svg>
+              <div class="cl-labels" id="clinicLabels"></div>
+              <div class="cl-patient-dot" id="clinicPatient" hidden aria-hidden="true">P</div>
+            </div>
+            <div class="cl-stage-hint">Drag to orbit · scroll or +/− to zoom · click a room or label to inspect</div>
+          </div>
+
+          <div class="cl-routebar">
+            <label class="cl-switch" for="clinicFollowToggle">
+              <input type="checkbox" id="clinicFollowToggle">
+              <span class="cl-switch-track" aria-hidden="true"><span></span></span>
+              <span>Follow live patient</span>
+            </label>
+            <div class="cl-route-status" id="clinicRouteStatus"></div>
+          </div>
+
+          <div class="cl-zone-strip" id="clinicZoneStrip" role="group" aria-label="Clinic zones"></div>
+        </div>
+
+        <aside class="cl-panel" id="clinicActivityPanel" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section id="clinicPaneStudio" class="cl-tabpane" role="tabpanel" hidden>
+      <div class="cl-card">
+        <div class="cl-card-head">
+          <div>
+            <h2>Clinic pack agents</h2>
+            <p class="cl-section-note" id="clinicStudioMeta">Live roster from the clinic pack workforce.</p>
+          </div>
+          <span class="cl-chip muted" id="clinicStudioCount">—</span>
+        </div>
+        <div class="cl-agent-grid" id="clinicStudioAgents"></div>
+      </div>
+      <div id="clinicStudioPending" class="cl-studio-note"></div>
+    </section>
+
+    <footer class="cl-footer">
+      <span>Clinic pack front-end · live reads only from <code>/api/industry-demo?pack=clinic</code>, <code>/api/company/workforce?pack=clinic</code> and <code>/api/company/overview?pack=clinic</code>.</span>
+      <a href="ghar-leads.html?pack=clinic">Open Clinic pack CRM →</a>
+    </footer>
+  </main>
+</div>
+<script src="real-estate-suite.js"></script>
+<script src="clinic.js"></script>
+</body>
+</html>
