@@ -464,9 +464,12 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `msg91_send_flow_sms` | paid | Send one DLT-approved SMS template to up to 100 recipients. |
+| `msg91_add_dlt_template` | write | Register an SMS template on MSG91 with its DLT template ID and sender ID. |
 
 **Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint.
 
+
+**DLT.** Indian carriers reject a send whose header is not the DLT-registered sender, so `msg91_send_flow_sms` takes an optional `sender` (the 6-character DLT header) when the flow leaves it open. `msg91_add_dlt_template` posts the template body, the sender ID, the template name and the DLT template ID from the DLT portal, and returns MSG91's template ID; the template still has to be approved at the carrier before a send will deliver.
 
 ### `resend` - Resend
 
@@ -650,6 +653,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
 | `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+| `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
+| `whatsapp_cloud_list_templates` | read | List the account's message templates with review status, category and quality score. |
+| `whatsapp_cloud_create_template` | write | Submit a new message template for Meta's review. |
 | `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.

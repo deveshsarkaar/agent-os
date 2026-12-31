@@ -185,6 +185,8 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "whatsapp_cloud_send_template": "paid",
             "whatsapp_cloud_send_visit_message": "paid",
             "whatsapp_cloud_parse_delivery_receipts": "read",
+            "whatsapp_cloud_list_templates": "read",
+            "whatsapp_cloud_create_template": "write",
         },
     },
     "wabridge": {
@@ -464,7 +466,10 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "MSG91",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"msg91_send_flow_sms": "paid"},
+        "tools": {
+            "msg91_send_flow_sms": "paid",
+            "msg91_add_dlt_template": "write",
+        },
     },
     "leegality": {
         "name": "Leegality",
