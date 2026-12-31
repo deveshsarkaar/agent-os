@@ -196,7 +196,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Auth kind | oauth2_token |
 | Provider scopes | `https://www.googleapis.com/auth/datamanager` |
 
-**Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into.
+**Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into. For lead forms, the webhook URL you give Google Ads carries a `google_key` you choose per form; put the same value in `GOOGLE_ADS_LEAD_FORM_KEY`.
 
 **Verify.** `python scripts/check_google_ads.py` when present (prints `SKIP` without credentials), otherwise call `google_ads_ingest_lead_conversion` with a narrow input and check a provider reference comes back.
 
@@ -204,9 +204,12 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
+| `google_ads_ingest_lead_form` | write | Verify and map one lead-form webhook delivery from Google Ads: checks google_key against GOOGLE_ADS_LEAD_FORM_KEY, reads user_column_data by column_id and flags a lead_id already delivered. Unknown fields are ignored, as Google asks. Sends no request. |
 | `google_ads_ingest_lead_conversion` | write | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
 
-**Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`.
+**Lead forms.** Google Ads posts a lead as JSON with `lead_id`, `google_key` and a `user_column_data` list of `column_id` / `string_value` pairs. `google_ads_ingest_lead_form` refuses a delivery whose `google_key` is not the configured one, maps the column ids it knows (name, email, phone, city, region, postal code, property type, price range, bedrooms and more) onto the canonical lead, keeps any other column in `extra_columns`, and flags a `lead_id` it has already delivered as `duplicate: true`. `is_test` is carried through so a test lead is never followed up as real, and `gcl_id` is kept so the same lead can be uploaded as a conversion afterwards.
+
+**Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`. Google asks handlers to answer 200 for a lead they accepted, 4XX for a request that can never succeed and 5XX for a retryable failure; the route that calls this tool owns that status code.
 
 ### `housing_com` - Housing.com lead webhook
 
@@ -281,12 +284,12 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|
 | Department | lead_research |
 | Base URL | `https://graph.facebook.com` |
-| Approval class | read |
+| Approval class | write |
 | Credentials | `META_LEAD_ACCESS_TOKEN` |
 | Auth kind | oauth2_token |
 | Provider scopes | `leads_retrieval` |
 
-**Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`).
+**Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`) and the app secret from App settings → Basic (`META_APP_SECRET`) that signs every delivery.
 
 **Verify.** `python scripts/check_meta_lead_ads.py` when present (prints `SKIP` without credentials), otherwise call `meta_lead_ads_verify_webhook` with a narrow input and check a provider reference comes back.
 
@@ -296,7 +299,10 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|---|
 | `meta_lead_ads_verify_webhook` | read | Check a leadgen webhook subscription handshake and return the challenge to echo. Compares the request's verify token with META_LEAD_VERIFY_TOKEN; sends no request. |
 | `meta_lead_ads_parse_webhook` | read | Normalize a leadgen webhook payload into leads with a stable dedupe key. Parses locally and sends no request. |
+| `meta_lead_ads_ingest_delivery` | write | Verify one leadgen webhook delivery against the app secret (X-Hub-Signature-256), then normalize its leads and flag any leadgen ID already seen. Refuses a stale or replayed delivery. Sends no request; use meta_lead_ads_get_lead to read the submitted fields. |
 | `meta_lead_ads_get_lead` | read | Read one lead's submitted field data from Facebook by its leadgen ID. |
+
+**Signed deliveries.** `meta_lead_ads_ingest_delivery` is the production path: pass the request `headers` and the exact `raw_body`, and it checks `X-Hub-Signature-256: sha256=<hex>` against `META_APP_SECRET` over those bytes before anything is read. A wrong signature, a stale delivery and a resent body are refused; a lead whose `leadgen_id` already arrived comes back with `duplicate: true` so a Meta retry never creates a second lead. Use `meta_lead_ads_parse_webhook` only for a payload a caller has already authenticated.
 
 **Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
 
