@@ -430,6 +430,39 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "leegality_get_document_status": "read",
         },
     },
+    "twilio_sms": {
+        "name": "Twilio Programmable Messaging",
+        "auth_kind": "basic_auth",
+        "scopes": [],
+        "tools": {
+            "twilio_sms_send_message": "paid",
+            "twilio_sms_get_message": "read",
+        },
+    },
+    "sendgrid_inbound": {
+        "name": "SendGrid Inbound Parse",
+        "auth_kind": "webhook_token",
+        "scopes": [],
+        "tools": {"sendgrid_inbound_parse": "read"},
+    },
+    "slack": {
+        "name": "Slack",
+        "auth_kind": "bearer_token",
+        "scopes": ["chat:write", "channels:read"],
+        "tools": {
+            "slack_post_message": "write",
+            "slack_list_channels": "read",
+        },
+    },
+    "google_business": {
+        "name": "Google Business Profile",
+        "auth_kind": "oauth2_token",
+        "scopes": ["https://www.googleapis.com/auth/business.manage"],
+        "tools": {
+            "google_business_list_reviews": "read",
+            "google_business_reply_to_review": "write",
+        },
+    },
 }
 
 
