@@ -90,7 +90,10 @@ def test_metadata_and_missing_credentials(key, offline):
         assert schema["type"] == "object"
         assert set(schema["required"]) <= schema["properties"].keys()
         assert schema["additionalProperties"] is False
-        assert all(field["type"] == "string" for field in schema["properties"].values())
+        assert all(
+            field["type"] in {"string", "integer", "boolean"}
+            for field in schema["properties"].values()
+        )
         with pytest.raises(NotConfigured, match=key):
             adapter.execute(item["name"], {})
     assert not offline.requests
@@ -303,3 +306,205 @@ def test_missing_call_id_and_http_errors_do_not_report_success(monkeypatch, offl
         adapter.execute(action, _NUMBER_ARGS)
     assert len(offline.requests) == 2
     assert json.loads(offline.requests[0].content) == _NUMBER_ARGS
+
+
+_VAPI_CALL = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+_EXOTEL_SID = "c5797dcbaaeed7678c4062a4a3ed2f8a"
+
+
+def test_vapi_get_call_reads_status(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.status = 200
+    offline.reply = {
+        "id": _VAPI_CALL,
+        "status": "ended",
+        "endedReason": "customer-ended-call",
+        "cost": 0.42,
+    }
+    result = adapter.execute("vapi_get_call", {"call_id": _VAPI_CALL})
+    request = offline.requests[0]
+    assert request.method == "GET"
+    assert str(request.url) == f"https://api.vapi.ai/call/{_VAPI_CALL}"
+    assert request.headers["authorization"] == "Bearer fake-vapi"
+    assert result.ok and result.reference == _VAPI_CALL
+    assert result.raw["status"] == "ended"
+
+
+def test_vapi_list_calls_sends_filters_and_returns_array(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.status = 200
+    offline.reply = [
+        {"id": "call-a", "status": "ended"},
+        {"id": "call-b", "status": "queued"},
+    ]
+    result = adapter.execute(
+        "vapi_list_calls",
+        {
+            "assistant_id": "asst-1",
+            "call_id": "call-a",
+            "limit": 25,
+            "created_after": "2026-12-01T00:00:00Z",
+            "updated_before": "2026-12-31T00:00:00+05:30",
+        },
+    )
+    request = offline.requests[0]
+    assert request.method == "GET"
+    assert str(request.url).startswith("https://api.vapi.ai/call?")
+    assert dict(request.url.params) == {
+        "assistantId": "asst-1",
+        "id": "call-a",
+        "limit": "25",
+        "createdAtGt": "2026-12-01T00:00:00Z",
+        "updatedAtLt": "2026-12-31T00:00:00+05:30",
+    }
+    assert result.reference == ""
+    assert result.raw == {"calls": offline.reply}
+
+
+def test_vapi_update_and_delete_call(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.status = 200
+    offline.reply = {"id": _VAPI_CALL, "status": "ended", "name": "lead-42"}
+    result = adapter.execute(
+        "vapi_update_call", {"call_id": _VAPI_CALL, "name": "lead-42"}
+    )
+    update = offline.requests[0]
+    assert update.method == "PATCH"
+    assert str(update.url) == f"https://api.vapi.ai/call/{_VAPI_CALL}"
+    assert json.loads(update.content) == {"name": "lead-42"}
+    assert result.reference == _VAPI_CALL
+    result = adapter.execute("vapi_delete_call", {"call_id": _VAPI_CALL})
+    delete = offline.requests[1]
+    assert delete.method == "DELETE"
+    assert str(delete.url) == f"https://api.vapi.ai/call/{_VAPI_CALL}"
+    assert result.reference == _VAPI_CALL
+
+
+def test_vapi_rejects_unsafe_ids_and_bad_filters(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    for bad in ["../assistant", "id/../x", "a b", ""]:
+        with pytest.raises(IntegrationError, match="call_id"):
+            adapter.execute("vapi_get_call", {"call_id": bad})
+    with pytest.raises(IntegrationError, match="limit"):
+        adapter.execute("vapi_list_calls", {"limit": 0})
+    with pytest.raises(IntegrationError, match="created_after"):
+        adapter.execute("vapi_list_calls", {"created_after": "31/12/2026"})
+    with pytest.raises(IntegrationError, match="name"):
+        adapter.execute("vapi_update_call", {"call_id": _VAPI_CALL, "name": " "})
+    assert not offline.requests
+
+
+def test_vapi_rejects_incomplete_or_mismatched_responses(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.status = 200
+    offline.reply = {"id": _VAPI_CALL}
+    with pytest.raises(IntegrationError, match="missing call status"):
+        adapter.execute("vapi_get_call", {"call_id": _VAPI_CALL})
+    offline.reply = {"id": "someone-else"}
+    with pytest.raises(IntegrationError, match="does not match the call"):
+        adapter.execute("vapi_delete_call", {"call_id": _VAPI_CALL})
+    offline.reply = {"calls": []}
+    with pytest.raises(IntegrationError, match="expected a JSON array"):
+        adapter.execute("vapi_list_calls", {})
+
+
+def test_vapi_http_error_does_not_leak_response_body(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "vapi")
+    offline.status = 429
+    offline.reply = {"message": "fake-vapi is rate limited"}
+    with pytest.raises(IntegrationError) as failure:
+        adapter.execute("vapi_get_call", {"call_id": _VAPI_CALL})
+    assert str(failure.value) == "vapi: HTTP 429"
+
+
+def test_exotel_call_details_and_call_records(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    offline.status = 200
+    offline.reply = {
+        "Call": {"Sid": _EXOTEL_SID, "Status": "completed", "Duration": "45"}
+    }
+    result = adapter.execute(
+        "exotel_get_call", {"call_sid": _EXOTEL_SID, "details": True}
+    )
+    details = offline.requests[0]
+    assert details.method == "GET"
+    assert str(details.url) == (
+        f"https://api.exotel.com/v1/Accounts/acct/Calls/{_EXOTEL_SID}.json"
+        "?details=true"
+    )
+    assert details.headers["authorization"] == _basic("fake-key", "fake-token")
+    assert result.reference == _EXOTEL_SID
+    assert result.raw["Call"]["Status"] == "completed"
+
+    offline.reply = {
+        "Metadata": {"Total": 1, "NextPageUri": "/v1/Accounts/acct/Calls.json?After=x"},
+        "Calls": [{"Sid": _EXOTEL_SID, "Status": "completed"}],
+    }
+    result = adapter.execute(
+        "exotel_list_calls",
+        {
+            "created_from": "2026-12-01 00:00:00",
+            "created_to": "2026-12-02T00:00:00",
+            "status": "completed",
+            "page_size": 20,
+        },
+    )
+    records = offline.requests[1]
+    assert str(records.url).startswith(
+        "https://api.exotel.com/v1/Accounts/acct/Calls.json?"
+    )
+    assert dict(records.url.params) == {
+        "DateCreated": "gte:2026-12-01 00:00:00;lte:2026-12-02 00:00:00",
+        "Status": "completed",
+        "PageSize": "20",
+    }
+    assert result.reference == ""
+    assert result.raw["Metadata"]["Total"] == 1
+
+
+def test_exotel_rejects_open_ended_or_oversized_windows(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    with pytest.raises(IntegrationError, match="missing required input"):
+        adapter.execute("exotel_list_calls", {"created_from": "2026-12-01 00:00:00"})
+    with pytest.raises(IntegrationError, match="31 days or less"):
+        adapter.execute(
+            "exotel_list_calls",
+            {"created_from": "2026-11-01 00:00:00", "created_to": "2026-12-31 00:00:00"},
+        )
+    with pytest.raises(IntegrationError, match="before"):
+        adapter.execute(
+            "exotel_list_calls",
+            {"created_from": "2026-12-02 00:00:00", "created_to": "2026-12-01 00:00:00"},
+        )
+    with pytest.raises(IntegrationError, match="created_from"):
+        adapter.execute(
+            "exotel_list_calls",
+            {"created_from": "2026-12-01", "created_to": "2026-12-02 00:00:00"},
+        )
+    assert not offline.requests
+
+
+def test_exotel_rejects_unknown_status_and_unsafe_call_sid(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    window = {"created_from": "2026-12-01 00:00:00", "created_to": "2026-12-02 00:00:00"}
+    with pytest.raises(IntegrationError, match="status"):
+        adapter.execute("exotel_list_calls", {**window, "status": "ringing"})
+    with pytest.raises(IntegrationError, match="page_size"):
+        adapter.execute("exotel_list_calls", {**window, "page_size": 500})
+    with pytest.raises(IntegrationError, match="call_sid"):
+        adapter.execute("exotel_get_call", {"call_sid": "../Calls"})
+    assert not offline.requests
+
+
+def test_exotel_missing_call_and_records_do_not_report_success(monkeypatch, offline):
+    adapter = _configured(monkeypatch, "exotel")
+    offline.status = 200
+    offline.reply = {"Call": {"Status": "completed"}}
+    with pytest.raises(IntegrationError, match="missing call SID"):
+        adapter.execute("exotel_get_call", {"call_sid": _EXOTEL_SID})
+    offline.reply = {"Metadata": {"Total": 0}}
+    with pytest.raises(IntegrationError, match="missing calls"):
+        adapter.execute(
+            "exotel_list_calls",
+            {"created_from": "2026-12-01 00:00:00", "created_to": "2026-12-02 00:00:00"},
+        )
