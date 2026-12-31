@@ -6,6 +6,18 @@ from urllib.parse import urlsplit
 from .base import Adapter, AdapterResult, IntegrationError
 
 _ID = {"type": "string", "pattern": "^[0-9]+$"}
+_MAX_CAPTION = 2200
+_MAX_CAROUSEL_ITEMS = 20
+
+
+def _hosted_url(value: object, field: str) -> str:
+    try:
+        parsed = urlsplit(value) if isinstance(value, str) else None
+    except ValueError:
+        parsed = None
+    if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username is not None:
+        raise IntegrationError(f"instagram_graph: {field} must be a hosted HTTPS URL without user info")
+    return value
 
 
 class InstagramGraphAdapter(Adapter):
@@ -25,9 +37,31 @@ class InstagramGraphAdapter(Adapter):
                         "ig_user_id": dict(_ID),
                         "media_type": {"type": "string", "enum": ["IMAGE", "REELS"]},
                         "media_url": {"type": "string", "format": "uri"},
-                        "caption": {"type": "string", "maxLength": 2200},
+                        "caption": {"type": "string", "maxLength": _MAX_CAPTION},
                     },
                     "required": ["ig_user_id", "media_type", "media_url"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "instagram_graph_create_carousel",
+                "description": (
+                    "Create an unpublished carousel container from two to twenty hosted HTTPS image URLs. "
+                    "Item containers are created first; publish the carousel container only once it is FINISHED."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "ig_user_id": dict(_ID),
+                        "image_urls": {
+                            "type": "array",
+                            "items": {"type": "string", "format": "uri"},
+                            "minItems": 2,
+                            "maxItems": _MAX_CAROUSEL_ITEMS,
+                        },
+                        "caption": {"type": "string", "maxLength": _MAX_CAPTION},
+                    },
+                    "required": ["ig_user_id", "image_urls"],
                     "additionalProperties": False,
                 },
             },
@@ -55,27 +89,42 @@ class InstagramGraphAdapter(Adapter):
             raise IntegrationError(f"{self.key}: invalid {name}")
         return value
 
+    def _caption(self, params: dict) -> str | None:
+        if "caption" not in params:
+            return None
+        caption = params["caption"]
+        if not isinstance(caption, str) or len(caption) > _MAX_CAPTION:
+            raise IntegrationError(f"{self.key}: invalid caption")
+        return caption
+
     def _media_payload(self, params: dict) -> dict:
         media_type = params.get("media_type")
-        url = params.get("media_url")
-        try:
-            parsed = urlsplit(url) if isinstance(url, str) else None
-        except ValueError:
-            parsed = None
-        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username is not None:
-            raise IntegrationError(f"{self.key}: media_url must be a hosted HTTPS URL without user info")
+        url = _hosted_url(params.get("media_url"), "media_url")
         if media_type == "IMAGE":
             payload = {"image_url": url}
         elif media_type == "REELS":
             payload = {"media_type": "REELS", "video_url": url}
         else:
             raise IntegrationError(f"{self.key}: media_type must be IMAGE or REELS")
-        if "caption" in params:
-            caption = params["caption"]
-            if not isinstance(caption, str) or len(caption) > 2200:
-                raise IntegrationError(f"{self.key}: invalid caption")
+        caption = self._caption(params)
+        if caption is not None:
             payload["caption"] = caption
         return payload
+
+    def _carousel_children(self, account: str, headers: dict, params: dict) -> list[str]:
+        urls = params.get("image_urls")
+        if not isinstance(urls, list) or not 2 <= len(urls) <= _MAX_CAROUSEL_ITEMS:
+            raise IntegrationError(f"{self.key}: image_urls must list 2 to {_MAX_CAROUSEL_ITEMS} hosted HTTPS URLs")
+        hosted = [_hosted_url(url, "image_urls") for url in urls]
+        children: list[str] = []
+        for url in hosted:
+            payload = {"image_url": url, "is_carousel_item": True}
+            raw = self.json(self.call("POST", f"/v26.0/{account}/media", headers=headers, json=payload))
+            child = raw.get("id")
+            if raw.get("error") or not isinstance(child, str) or not child.strip():
+                raise IntegrationError(f"{self.key}: provider did not confirm a carousel item container")
+            children.append(child)
+        return children
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
         headers = {"Authorization": f"Bearer {self.secret(self.auth[0])}"}
@@ -96,6 +145,18 @@ class InstagramGraphAdapter(Adapter):
             return self.result(action, reference, status)
 
         account = self._id(params, "ig_user_id")
+        if action == "instagram_graph_create_carousel":
+            children = self._carousel_children(account, headers, params)
+            payload = {"media_type": "CAROUSEL", "children": ",".join(children)}
+            caption = self._caption(params)
+            if caption is not None:
+                payload["caption"] = caption
+            raw = self.json(self.call("POST", f"/v26.0/{account}/media", headers=headers, json=payload))
+            container = raw.get("id")
+            if raw.get("error") or not isinstance(container, str) or not container.strip():
+                raise IntegrationError(f"{self.key}: provider did not confirm a carousel container ID")
+            return self.result(action, container, {"id": container, "children": children})
+
         if action == "instagram_graph_create_media":
             endpoint, payload = "media", self._media_payload(params)
         else:
