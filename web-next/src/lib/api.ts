@@ -20,6 +20,7 @@ import type {
   ReportsSummary,
   TopServices,
   Workforce,
+  IntegrationsResponse,
 } from "./types";
 
 /** Same-origin /api/* by default; next.config.mjs proxies to the FastAPI backend. */
@@ -257,6 +258,7 @@ export const api = {
     return Array.isArray(data) ? data : data.agents ?? [];
   },
   reportsDigest: () => getJson<ReportsDigest>("/api/reports/digest"),
+  integrations: () => getJson<IntegrationsResponse>("/api/integrations"),
 };
 
 /** /api/reports/* only accepts 7 or 30 days. */

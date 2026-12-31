@@ -4,7 +4,7 @@
 
   var STYLE_ID = 'as-work-style';
   var POLL_MS = 10000;
-  var state = { gen: 0, agent: null, timer: null, activity: [], digest: null, status: 'loading', lastUpdated: 0 };
+  var state = { gen: 0, agent: null, timer: null, activity: [], digest: null, status: 'loading', lastUpdated: 0, events: [], eventSource: null };
 
   function esc(v){
     return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
@@ -126,6 +126,32 @@
     });
   }
   function idKey(v){ return String(v == null ? '' : v).replace(/[^0-9a-zA-Z]/g, '').toLowerCase(); }
+  function eventTitle(ev){
+    if(!ev) return 'Event';
+    var p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
+    var kind = clean(ev.kind) || 'event';
+    if(p.title) return kind + ' · ' + clean(p.title);
+    if(p.step) return kind + ' · ' + clean(p.step);
+    if(p.workflow) return kind + ' · ' + clean(p.workflow);
+    if(p.agent) return kind + ' · ' + clean(p.agent);
+    if(p.property_id) return kind + ' · property #' + clean(p.property_id);
+    if(p.visit_id) return kind + ' · visit #' + clean(p.visit_id);
+    if(p.run_id) return kind + ' · run #' + clean(p.run_id);
+    if(p.reason) return kind + ' · ' + clean(p.reason);
+    return kind;
+  }
+  function eventMatchesAgent(ev, agent){
+    if(!ev || !agent) return false;
+    var p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
+    if(p.agent_id && (String(p.agent_id) === String(agent.id) || idKey(p.agent_id) === idKey(agent.id) || idKey(p.agent_id).replace(/^ag/, '') === idKey(agent.id).replace(/^ag/, ''))) return true;
+    if(p.agent && clean(p.agent).toLowerCase() === clean(agent.name).toLowerCase()) return true;
+    return false;
+  }
+  function eventTime(ev){
+    if(!ev) return '—';
+    if(typeof ev.ts === 'number') return timeAgo(ev.ts);
+    return timeAgo(ev.created_at);
+  }
   function sameAgent(a, ref){
     if(!a || !ref) return false;
     if(String(a.id) === String(ref.id)) return true;
@@ -173,7 +199,7 @@
       +   '<div class="as-stat"><b>' + esc(metric(runs)) + '</b><span>Runs aaj</span></div>'
       + '</div>'
       + '<div class="as-team">Team aaj: <b>' + esc(teamRuns) + '</b> runs · <b>' + esc(teamLeads) + '</b> naye leads <span>(company-wide)</span></div>'
-      + '<div class="as-sec"><h5>Tools &amp; permissions</h5>'
+      + '<div class="as-sec"><h5>Tools &amp; permissions <em>agent row se live</em></h5>'
       +   (tools.length
             ? '<div class="as-chips">' + tools.map(function(t){ return '<span class="as-chip">' + esc(t) + '</span>'; }).join('') + '</div>'
             : '<div class="as-empty"><b>—</b> Is teammate ko abhi koi tool/permission nahi mili.</div>')
@@ -181,6 +207,17 @@
       + '<div class="as-sec"><h5>Live activity</h5><div class="as-rows">'
       +   '<div class="as-row"><span>Last activity</span><b>' + esc(lastActiveText(agent.last_active)) + '</b></div>'
       + '</div></div>'
+      + (function(){
+          var allEvents = ctx && Array.isArray(ctx.events) ? ctx.events : [];
+          var own = allEvents.filter(function(ev){ return eventMatchesAgent(ev, agent); }).slice(0, 4);
+          var feed = own.length ? own : allEvents.slice(0, 3);
+          return '<div class="as-sec"><h5>Live events <em>SSE /api/events</em></h5>' +
+            (feed.length
+              ? '<ul class="as-acts">' + feed.map(function(ev){
+                  return '<li><i></i><div><b>' + esc(eventTitle(ev)) + '</b><span>' + esc(eventTime(ev)) + (own.length ? ' · is agent ka event' : ' · company event') + '</span></div></li>';
+                }).join('') + '</ul>'
+              : '<div class="as-empty"><b>—</b> Abhi koi live backend event nahi aaya.</div>') + '</div>';
+        })()
       + '<div class="as-sec"><h5>Department activity <em>' + esc(dept) + ' team se</em></h5>'
       +   (acts.length
             ? '<ul class="as-acts">' + acts.slice(0, 3).map(function(a){
@@ -189,6 +226,29 @@
             : '<div class="as-empty"><b>—</b> Is department ki abhi koi activity record nahi hai.</div>')
       + '</div>';
     panel.innerHTML = html;
+  }
+
+  function connectEvents(){
+    if(typeof EventSource === 'undefined') return;
+    if(state.eventSource){ try{ state.eventSource.close(); }catch(e){} state.eventSource = null; }
+    try{
+      var src = new EventSource('/api/events');
+      state.eventSource = src;
+      src.onmessage = function(msg){
+        if(!msg || !msg.data) return;
+        var ev; try{ ev = JSON.parse(msg.data); }catch(e){ return; }
+        state.events.unshift(ev);
+        state.events = state.events.slice(0, 40);
+        var panel = document.getElementById('pcAgentWork');
+        if(!panel || !panel.isConnected || !state.agent) return;
+        if(eventMatchesAgent(ev, state.agent)){
+          refresh();
+          return;
+        }
+        render(panel, state.agent, {status: state.status || 'loading', activity: state.activity, digest: state.digest, lastUpdated: state.lastUpdated, events: state.events});
+      };
+      src.onerror = function(){ /* polling fallback already runs every 10s */ };
+    }catch(e){}
   }
 
   function refresh(){
@@ -222,7 +282,7 @@
       }
       if(!live && !emp && agentsRes.status === 'rejected' && wfRes.status === 'rejected'){
         state.status = 'err';
-        render(panel, state.agent, {status:'err', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated});
+        render(panel, state.agent, {status:'err', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated, events:state.events});
         return;
       }
       if(live || emp) state.agent = merged;
@@ -235,13 +295,13 @@
       if(wf && Array.isArray(wf.recent_activity)) state.activity = acts;
       state.status = 'ok';
       state.lastUpdated = Date.now();
-      render(panel, state.agent, {status:'ok', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated});
+      render(panel, state.agent, {status:'ok', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated, events:state.events});
     }).catch(function(){
       if(myGen !== state.gen) return;
       panel = document.getElementById('pcAgentWork');
       if(!panel) return;
       state.status = 'err';
-      render(panel, state.agent, {status:'err', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated});
+      render(panel, state.agent, {status:'err', activity:state.activity, digest:state.digest, lastUpdated:state.lastUpdated, events:state.events});
     });
   }
 
@@ -252,13 +312,15 @@
     state.agent = Object.assign({}, agent);
     state.activity = [];
     state.digest = null;
+    state.events = [];
     state.status = 'loading';
     state.lastUpdated = 0;
     if(state.timer){ clearInterval(state.timer); state.timer = null; }
     var panel = document.getElementById('pcAgentWork');
     if(!panel) return;
     panel.setAttribute('data-agent-id', String(agent.id == null ? '' : agent.id));
-    render(panel, state.agent, {status:'loading', activity:[], digest:null, lastUpdated:0});
+    render(panel, state.agent, {status:'loading', activity:[], digest:null, lastUpdated:0, events:[]});
+    connectEvents();
     refresh();
     state.timer = setInterval(function(){
       var p = document.getElementById('pcAgentWork');
