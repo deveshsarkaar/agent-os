@@ -24,6 +24,7 @@ from app.integrations.adapters.manifest import (
 # the only tools allowed to spend money, so a downgrade has to be deliberate.
 _PAID_TOOLS = {
     "twilio_voice_create_call",
+    "twilio_sms_send_message",
     "exotel_connect_call",
     "vapi_create_call",
     "retell_create_phone_call",
