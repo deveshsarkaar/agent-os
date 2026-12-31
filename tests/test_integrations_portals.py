@@ -18,11 +18,13 @@ _TOKENS = {
     "ninety_nine_acres": ("NINETY_NINE_ACRES_WEBHOOK_TOKEN", "fake-99-token"),
     "magicbricks": ("MAGICBRICKS_WEBHOOK_TOKEN", "fake-mb-token"),
     "housing_com": ("HOUSING_COM_WEBHOOK_TOKEN", "fake-housing-token"),
+    "nobroker": ("NOBROKER_WEBHOOK_TOKEN", "fake-nobroker-token"),
 }
 _ACTIONS = {
     "ninety_nine_acres": "ninety_nine_acres_ingest_lead",
     "magicbricks": "magicbricks_ingest_lead",
     "housing_com": "housing_com_ingest_lead",
+    "nobroker": "nobroker_ingest_lead",
 }
 _NINETY_NINE_ACRES = {
     "lead_id": "99A-88213",
@@ -216,6 +218,69 @@ def test_housing_com_reads_nested_payload_and_any_key_case(monkeypatch):
     assert lead["property_ref"] == "Lodha Amara"
     assert (lead["budget_min"], lead["budget_max"]) == (12_000_000, 12_000_000)
     assert lead["received_at"] == "2026-12-30T03:45:00Z"
+
+
+def test_nobroker_partner_delivery_reads_buyer_and_requirement(monkeypatch):
+    adapter, token = _adapter(monkeypatch, "nobroker")
+    result = adapter.execute(
+        _ACTIONS["nobroker"],
+        {
+            "token": token,
+            "payload": {
+                "source": "nobroker",
+                "product": "new_project_listing",
+                "lead_id": "NB_88213004",
+                "submitted_at": "2026-12-30T17:45:22+05:30",
+                "buyer": {
+                    "name": "Manoj Desai",
+                    "mobile": "+91-76000-11223",
+                    "email": "Manoj.D@Example.com",
+                    "city": "Bangalore",
+                    "nobroker_verified": True,
+                },
+                "requirement": {
+                    "bhk": "2BHK",
+                    "budget_max": 7500000,
+                    "area_preference": "Sarjapur Road",
+                    "purpose": "End use",
+                },
+                "nobroker_intent_tag": "high_intent",
+            },
+        },
+    )
+    lead = result.raw
+    assert lead["source"] == "NoBroker"
+    assert lead["external_lead_id"] == "NB_88213004"
+    assert lead["name"] == "Manoj Desai"
+    assert lead["phone"] == "+917600011223"
+    assert lead["email"] == "manoj.d@example.com"
+    assert lead["configuration"] == "2BHK"
+    assert lead["locality"] == "Sarjapur Road"
+    assert lead["city"] == "Bangalore"
+    assert (lead["budget_min"], lead["budget_max"]) == (None, 7_500_000)
+    assert lead["received_at"] == "2026-12-30T12:15:22Z"
+    assert result.reference == lead["dedupe_key"]
+
+
+def test_nobroker_flat_delivery_still_maps(monkeypatch):
+    adapter, token = _adapter(monkeypatch, "nobroker")
+    result = adapter.execute(
+        _ACTIONS["nobroker"],
+        {
+            "token": token,
+            "payload": {
+                "Name": "Asha Rao",
+                "Mobile": "098111 22233",
+                "Property": "Prestige Lakeside",
+                "Budget": "85 Lacs - 1.1 Cr",
+                "Message": "Wants a site visit",
+            },
+        },
+    )
+    lead = result.raw
+    assert lead["phone"] == "+919811122233"
+    assert lead["property_ref"] == "Prestige Lakeside"
+    assert (lead["budget_min"], lead["budget_max"]) == (8_500_000, 11_000_000)
 
 
 def test_explicit_received_at_wins_and_is_validated(monkeypatch):

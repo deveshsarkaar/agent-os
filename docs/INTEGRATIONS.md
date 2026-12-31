@@ -101,6 +101,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Hunter.io | `hunter` | lead_research | read | `HUNTER_API_KEY` | 2 |
 | MagicBricks lead webhook | `magicbricks` | lead_research | write | `MAGICBRICKS_WEBHOOK_TOKEN` | 1 |
 | Meta lead ads | `meta_lead_ads` | lead_research | read | `META_LEAD_ACCESS_TOKEN` | 3 |
+| NoBroker lead webhook | `nobroker` | lead_research | write | `NOBROKER_WEBHOOK_TOKEN` | 1 |
 | 99acres lead webhook | `ninety_nine_acres` | lead_research | write | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` | 1 |
 | Serper | `serper` | lead_research | read | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
@@ -114,12 +115,14 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Twilio Programmable Messaging | `twilio_sms` | outreach | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 2 |
 | Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
 | WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
+| Freshsales | `freshsales` | sales | write | `FRESHSALES_API_KEY`, `FRESHSALES_HOST` | 4 |
 | Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
 | Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
 | Salesforce | `salesforce` | sales | write | `SALESFORCE_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL` | 3 |
 | Stripe | `stripe` | sales | paid | `STRIPE_SECRET_KEY` | 1 |
+| Zoho Bigin | `zoho_bigin` | sales | write | `ZOHO_BIGIN_ACCESS_TOKEN`, `ZOHO_BIGIN_API_DOMAIN` | 4 |
 | Zoho CRM | `zoho_crm` | sales | write | `ZOHO_CRM_ACCESS_TOKEN`, `ZOHO_CRM_API_DOMAIN` | 5 |
 
 ## Lead research
@@ -308,6 +311,28 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `meta_lead_ads_get_lead` | read | Read one lead's submitted field data from Facebook by its leadgen ID. |
 
 **Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
+
+### `nobroker` - NoBroker lead webhook
+
+| | |
+|---|---|
+| Department | lead_research |
+| Base URL | `https://www.nobroker.in` |
+| Approval class | write |
+| Credentials | `NOBROKER_WEBHOOK_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** A token you generate and hand to your NoBroker account manager, who points the account's lead push at your webhook URL with it. NoBroker has no public lead API: enquiries reach you as a delivery the portal makes, not as a call you make.
+
+**Verify.** `python scripts/check_nobroker.py` when present (prints `SKIP` without credentials), otherwise call `nobroker_ingest_lead` with a narrow payload and check a lead with a dedupe key comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `nobroker_ingest_lead` | write | Verify and map one NoBroker lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+
+**Notes.** Inbound only. Both delivery shapes are read: the partner form that nests the contact under `buyer` and the requirement under `requirement`, and a flat body with `name`, `mobile`, `property` and `budget`. The token in the delivery is the only proof the enquiry came from NoBroker, so treat it like a password.
 
 ### `ninety_nine_acres` - 99acres lead webhook
 
@@ -756,6 +781,31 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 
 CRM records, visit scheduling and payment links.
 
+### `freshsales` - Freshsales
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://myfreshworks.com` |
+| Approval class | write |
+| Credentials | `FRESHSALES_API_KEY`, `FRESHSALES_HOST` |
+| Auth kind | api_key |
+
+**Where to get it.** Freshsales → profile picture → Profile Settings → API Settings: copy **Your API key**, and the **Bundle alias** shown below it. `FRESHSALES_HOST` takes the host part of that alias only, for example `acme.myfreshworks.com`.
+
+**Verify.** `python scripts/check_freshsales.py` when present (prints `SKIP` without credentials), otherwise call `freshsales_find_contact` with an address you know and check a contact ID comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `freshsales_create_contact` | write | Create a Freshsales contact from an email address or a mobile number. |
+| `freshsales_find_contact` | read | Find contacts by exact email, mobile number or name; returns their IDs. |
+| `freshsales_create_deal` | write | Create a deal with an amount and, optionally, a stage, close date and contact. |
+| `freshsales_list_deal_stages` | read | List the deal stages configured in this Freshsales account, with pipeline IDs. |
+
+**Notes.** Calls go to `https://<bundle alias>/crm/sales/api`, and the host must be a Freshworks domain, so a key cannot be pointed at another destination. Freshsales refuses a contact with no email and no mobile number, and the adapter rejects it before the request. The key acts as the user who created it, with that user's permissions; a find is an exact match, so a partial address returns nothing.
+
 ### `google_calendar` - Google Calendar
 
 | | |
@@ -951,6 +1001,32 @@ CRM records, visit scheduling and payment links.
 | `stripe_create_payment_link` | paid | Create a Stripe Payment Link from existing Prices without sending it to a customer. |
 
 **Notes.** Only pre-existing Stripe Prices can be linked; creating prices is out of scope for this adapter.
+
+### `zoho_bigin` - Zoho Bigin
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://www.zohoapis.com` |
+| Approval class | write |
+| Credentials | `ZOHO_BIGIN_ACCESS_TOKEN`, `ZOHO_BIGIN_API_DOMAIN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `ZohoBigin.modules.contacts.CREATE`, `ZohoBigin.modules.contacts.READ`, `ZohoBigin.modules.pipelines.CREATE`, `ZohoBigin.settings.fields.READ` |
+
+**Where to get it.** Zoho API console → Self Client → generate a token with the Bigin scopes above. `ZOHO_BIGIN_API_DOMAIN` is the data-centre domain, e.g. `https://www.zohoapis.in` for India.
+
+**Verify.** `python scripts/check_zoho_bigin.py` when present (prints `SKIP` without credentials), otherwise call `zoho_bigin_create_contact` with a narrow input and check a record ID comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `zoho_bigin_create_contact` | write | Create a contact in Zoho Bigin with last name and optional contact information. |
+| `zoho_bigin_find_contact` | read | Find contacts by exact email or phone, or by last name prefix; returns IDs. |
+| `zoho_bigin_create_pipeline_record` | write | Create a Bigin pipeline record (a deal) in an existing sub-pipeline and stage. |
+| `zoho_bigin_list_pipeline_stages` | read | List the sub-pipelines and stage values configured in this Bigin account. |
+
+**Notes.** Bigin renamed its Deals module to Pipelines in v2, and a pipeline record needs `Deal_Name`, `Sub_Pipeline` and `Stage`; read the valid values from `zoho_bigin_list_pipeline_stages` first. Automations are not triggered by these writes. Pre-issued access token only; Zoho tokens expire and the connector layer regenerates them.
 
 ### `zoho_crm` - Zoho CRM
 
