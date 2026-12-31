@@ -40,6 +40,12 @@
           "name": "brevo_send_email",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "brevo_send_visit_email",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -684,6 +690,12 @@
           "name": "sendgrid_send_email",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "sendgrid_send_visit_email",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -888,6 +900,12 @@
           "name": "whatsapp_cloud_send_visit_message",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_parse_delivery_receipts",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -961,5 +979,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 78
+  "tool_count": 81
 }
