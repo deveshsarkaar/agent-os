@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import sys
+import time
 from dataclasses import dataclass, field
 from urllib.parse import unquote, urlsplit
 
@@ -16,6 +18,13 @@ from ._resilience import (
     record_attempts,
     retry_after_seconds,
     sleep,
+)
+from ._observability import (
+    is_secret_name,
+    record_call,
+    redact_text,
+    register_env_secrets,
+    register_secret,
 )
 
 
@@ -71,12 +80,32 @@ class Adapter:
         value = os.getenv(env_name, "")
         if not value.strip():
             raise NotConfigured(f"{self.key}: not configured")
+        # Every credential an adapter actually reads becomes a redaction target,
+        # so it cannot surface through a log record or an error message later.
+        # A setting read through this accessor (a region, an account id) is not.
+        if is_secret_name(env_name):
+            register_secret(value)
         return value
 
     def tools(self) -> list[dict]:
         raise NotImplementedError
 
     def execute(self, action: str, params: dict) -> AdapterResult:
+        """Run one tool, timing it and recording a structured, secret-free event."""
+        register_env_secrets(self.auth)
+        started = time.perf_counter()
+        try:
+            result = self._validated_execute(action, params)
+        except IntegrationError as error:
+            self._record_event(action, started, "error", error)
+            message = redact_text(str(error))
+            if message != str(error):
+                raise type(error)(message) from None
+            raise
+        self._record_event(action, started, "ok", None)
+        return result
+
+    def _validated_execute(self, action: str, params: dict) -> AdapterResult:
         self._check_configured()
         tool = next((tool for tool in self.tools() if tool["name"] == action), None)
         if tool is None:
@@ -86,6 +115,23 @@ class Adapter:
         if any(name not in params for name in tool["input_schema"].get("required", ())):
             raise IntegrationError(f"{self.key}: missing required input")
         return self._execute(action, params)
+
+    def _record_event(self, action: str, started: float, status: str,
+                      error: BaseException | None) -> None:
+        record_call(
+            adapter=self.key,
+            action=action,
+            status=status,
+            latency_ms=(time.perf_counter() - started) * 1000.0,
+            attempts=self._attempts_used(),
+            error=error,
+        )
+
+    @staticmethod
+    def _attempts_used() -> int:
+        """Attempts the transport needed, when the retry module is present."""
+        resilience = sys.modules.get("app.integrations.adapters._resilience")
+        return resilience.attempts_used() if resilience is not None else 1
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
         raise NotImplementedError
