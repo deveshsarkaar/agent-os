@@ -1,0 +1,437 @@
+"""The contract every adapter owes, checked for every adapter and every tool.
+
+Department test modules cover provider-specific behaviour. This module is the
+uniform matrix on top of them: for each adapter, a tools-schema check, a
+NotConfigured check, an invalid-input check, a provider-error check and one
+mocked HTTP success call. A new adapter fails here until it has all of them, so
+the coverage report in ``app/integrations/contract_matrix.json`` cannot drift
+from the code.
+
+Set ``UPDATE_CONTRACT_MATRIX=1`` to rewrite the report after adding an adapter
+or a tool.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from app.integrations.adapters import ALL_ADAPTERS
+from app.integrations.adapters import _quota
+from app.integrations.adapters import base as base_module
+from app.integrations.adapters.base import IntegrationError, NotConfigured
+
+REPORT_PATH = Path(__file__).resolve().parents[1] / "app/integrations/contract_matrix.json"
+REPORT_MARKDOWN_PATH = REPORT_PATH.with_suffix(".md")
+
+ADAPTER_IDS = [adapter.key for adapter in ALL_ADAPTERS]
+TOOL_IDS = [f"{adapter.key}::{tool['name']}" for adapter in ALL_ADAPTERS for tool in adapter.tools()]
+
+#: Environment each adapter needs beyond its declared credentials, so a success
+#: call reaches the provider URL the adapter really uses.
+EXTRA_ENV: dict[str, dict[str, str]] = {
+    "exotel": {"EXOTEL_REGION": "singapore"},
+    "telegram": {"TELEGRAM_BOT_TOKEN": "123456:fake-token"},
+    "whatsapp_cloud": {"WHATSAPP_PHONE_ID": "1234567890"},
+    "zoho_crm": {"ZOHO_CRM_API_DOMAIN": "https://www.zohoapis.in"},
+    "wabridge": {"WABRIDGE_TEMPLATE_ID": "visit_confirmation"},
+}
+
+#: One mocked provider success per adapter: the tool, valid input, the reply the
+#: provider would send, and the reference the adapter must report back.
+SUCCESS_CASES: dict[str, dict] = {
+    "twilio_voice": {
+        "tool": "twilio_voice_create_call",
+        "params": {"from_number": "+919876543210", "to_number": "+919876543211", "message": "hi"},
+        "status": 201, "body": {"sid": "CA123", "status": "queued"}, "reference": "CA123",
+    },
+    "exotel": {
+        "tool": "exotel_connect_call",
+        "params": {"from_number": "+919876543210", "to_number": "+919876543211", "caller_id": "+919876543212"},
+        "body": {"Call": {"Sid": "cs1", "Status": "in-progress"}}, "reference": "cs1",
+    },
+    "vapi": {
+        "tool": "vapi_create_call",
+        "params": {"assistant_id": "a1", "phone_number_id": "p1", "to_number": "+919876543210"},
+        "status": 201, "body": {"id": "call_1", "status": "queued"}, "reference": "call_1",
+    },
+    "retell": {
+        "tool": "retell_create_phone_call",
+        "params": {"from_number": "+919876543210", "to_number": "+919876543211"},
+        "status": 201, "body": {"call_id": "call_1", "call_status": "registered"}, "reference": "call_1",
+    },
+    "plivo": {
+        "tool": "plivo_create_call",
+        "params": {"from_number": "+919876543210", "to_number": "+919876543211",
+                   "answer_url": "https://example.com/answer"},
+        "status": 201, "body": {"request_uuid": "r1", "message": "call fired"}, "reference": "r1",
+    },
+    "knowlarity": {
+        "tool": "knowlarity_make_call",
+        "params": {"k_number": "+919876543210", "agent_number": "+919876543211",
+                   "customer_number": "+919876543212", "caller_id": "+919876543213",
+                   "country_code": "IN"},
+        "body": {"success": {"status": "success", "call_id": "c1"}}, "reference": "c1",
+    },
+    "resend": {
+        "tool": "resend_send_email",
+        "params": {"from_email": "a@example.com", "to_email": "b@example.com",
+                   "subject": "hi", "text": "hello"},
+        "body": {"id": "m1"}, "reference": "m1",
+    },
+    "sendgrid": {
+        "tool": "sendgrid_send_email",
+        "params": {"from_email": "a@example.com", "to_email": "b@example.com",
+                   "subject": "hi", "text": "hello"},
+        "status": 202, "headers": {"X-Message-ID": "m1"}, "body": None, "reference": "m1",
+    },
+    "brevo": {
+        "tool": "brevo_send_email",
+        "params": {"from_email": "a@example.com", "to_email": "b@example.com",
+                   "subject": "hi", "text": "hello"},
+        "status": 201, "body": {"messageId": "m1"}, "reference": "m1",
+    },
+    "telegram": {
+        "tool": "telegram_send_message",
+        "params": {"chat_id": "12345", "text": "hi"},
+        "body": {"ok": True, "result": {"message_id": 1}}, "reference": "1",
+    },
+    "whatsapp_cloud": {
+        "tool": "whatsapp_cloud_send_text",
+        "params": {"to": "+919876543210", "text": "hi"},
+        "body": {"messages": [{"id": "wamid.X"}]}, "reference": "wamid.X",
+    },
+    "wabridge": {
+        "tool": "wabridge_send_text",
+        "params": {"to": "+919876543210", "text": "hi"},
+        "body": {"status": "success", "data": {"messageid": "m1"}}, "reference": "m1",
+    },
+    "hubspot": {
+        "tool": "hubspot_create_contact",
+        "params": {"email": "a@example.com"},
+        "status": 201, "body": {"id": "123"}, "reference": "123",
+    },
+    "zoho_crm": {
+        "tool": "zoho_crm_create_lead",
+        "params": {"last_name": "Jain"},
+        "body": {"data": [{"code": "SUCCESS", "status": "success", "details": {"id": "1"}}]},
+        "reference": "1",
+    },
+    "pipedrive": {
+        "tool": "pipedrive_create_person",
+        "params": {"name": "Jain"},
+        "status": 201, "body": {"success": True, "data": {"id": 1}}, "reference": "1",
+    },
+    "razorpay": {
+        "tool": "razorpay_create_payment_link",
+        "params": {"amount": 100, "currency": "INR"},
+        "body": {"id": "plink_1", "short_url": "https://rzp.io/x", "status": "created"},
+        "reference": "plink_1",
+    },
+    "stripe": {
+        "tool": "stripe_create_payment_link",
+        "params": {"line_items": [{"price_id": "price_1", "quantity": 1}]},
+        "body": {"object": "payment_link", "id": "plink_1", "url": "https://buy.stripe.com/x"},
+        "reference": "plink_1",
+    },
+    "google_calendar": {
+        "tool": "google_calendar_find_visit_slots",
+        "params": {"time_min": "2026-01-01T00:00:00Z", "time_max": "2026-01-02T00:00:00Z"},
+        "body": {"calendars": {"primary": {"busy": []}}}, "reference": "",
+    },
+    "apollo": {
+        "tool": "apollo_people_search",
+        "params": {"person_titles": ["founder"]},
+        "body": {"people": [], "total_entries": 0}, "reference": "",
+    },
+    "hunter": {
+        "tool": "hunter_email_finder",
+        "params": {"domain": "example.com", "first_name": "A", "last_name": "B"},
+        "body": {"data": {"email": "a@example.com", "confidence": 90}},
+        "reference": "",
+    },
+    "serper": {
+        "tool": "serper_search",
+        "params": {"query": "flats"},
+        "body": {"organic": [{"title": "t", "link": "https://example.com", "snippet": "s"}]},
+        "reference": "",
+    },
+    "firecrawl": {
+        "tool": "firecrawl_scrape",
+        "params": {"url": "https://example.com"},
+        "body": {"success": True, "data": {"markdown": "hi"}}, "reference": "",
+    },
+    "tavily": {
+        "tool": "tavily_search",
+        "params": {"query": "flats"},
+        "body": {"results": [{"url": "https://example.com", "content": "hi"}]}, "reference": "",
+    },
+    "exa": {
+        "tool": "exa_search",
+        "params": {"query": "flats"},
+        "body": {"results": [{"url": "https://example.com", "title": "t"}]}, "reference": "",
+    },
+    "ninety_nine_acres": {
+        "tool": "ninety_nine_acres_ingest_lead",
+        "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
+        "transport": False, "reference": None,
+    },
+    "magicbricks": {
+        "tool": "magicbricks_ingest_lead",
+        "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
+        "transport": False, "reference": None,
+    },
+    "housing_com": {
+        "tool": "housing_com_ingest_lead",
+        "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
+        "transport": False, "reference": None,
+    },
+    "meta_graph": {
+        "tool": "meta_graph_publish_page_post",
+        "params": {"page_id": "123456", "message": "hi"},
+        "body": {"id": "post_1"}, "reference": "post_1",
+    },
+    "meta_lead_ads": {
+        "tool": "meta_lead_ads_get_lead",
+        "params": {"lead_id": "123"},
+        "body": {"id": "123", "field_data": []}, "reference": "123",
+    },
+    "instagram_graph": {
+        "tool": "instagram_graph_create_media",
+        "params": {"ig_user_id": "123", "media_type": "IMAGE",
+                   "media_url": "https://example.com/i.jpg"},
+        "body": {"id": "1"}, "reference": "1",
+    },
+    "linkedin": {
+        "tool": "linkedin_create_post",
+        "params": {"author_urn": "urn:li:person:abc", "text": "hi"},
+        "status": 201, "headers": {"x-restli-id": "urn:li:share:1"},
+        "body": None, "reference": "urn:li:share:1",
+    },
+    "youtube_data": {
+        "tool": "youtube_data_init_upload",
+        "params": {"title": "Demo", "made_for_kids": False,
+                   "content_length": 100, "content_type": "video/mp4"},
+        "headers": {"Location": "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc"},
+        "body": None, "reference": "",
+    },
+    "buffer": {
+        "tool": "buffer_create_update",
+        "params": {"channel_id": "c1", "text": "hi", "mode": "shareNow",
+                   "scheduling_type": "automatic"},
+        "body": {"data": {"createPost": {"__typename": "PostActionSuccess", "post": {"id": "p1"}}}},
+        "reference": "p1",
+    },
+    "heygen": {
+        "tool": "heygen_create_avatar_video",
+        "params": {"avatar_id": "a1", "voice_id": "v1", "script": "hi"},
+        "body": {"data": {"video_id": "v1"}}, "reference": "v1",
+    },
+    "google_ads": {
+        "tool": "google_ads_ingest_lead_conversion",
+        "params": {"operating_account_id": "1234567890", "conversion_action_id": "1",
+                   "event_timestamp": "2026-01-01T00:00:00Z", "gclid": "abc123"},
+        "body": {"requestId": "req-1"}, "reference": "req-1",
+    },
+}
+
+
+@pytest.fixture(autouse=True)
+def clean_state():
+    _quota.reset()
+    yield
+    _quota.reset()
+
+
+@pytest.fixture
+def http(monkeypatch):
+    """A transport the test drives: replies queue up, nothing reaches a network."""
+    state = SimpleNamespace(requests=[], replies=[])
+
+    def handle(_transport, request):
+        state.requests.append(request)
+        reply = state.replies.pop(0) if state.replies else httpx.Response(200, json={})
+        return reply(request) if callable(reply) else reply
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr(base_module, "sleep", lambda _seconds: None)
+    return state
+
+
+def configure(monkeypatch, adapter) -> None:
+    for env in adapter.auth:
+        monkeypatch.setenv(env, "fake-value")
+    for env, value in EXTRA_ENV.get(adapter.key, {}).items():
+        monkeypatch.setenv(env, value)
+
+
+def reply(case: dict, status: int | None = None) -> httpx.Response:
+    kwargs: dict = {"status_code": status or case.get("status", 200),
+                    "headers": case.get("headers", {})}
+    if case.get("body") is not None:
+        kwargs["json"] = case["body"]
+    return httpx.Response(**kwargs)
+
+
+def adapter_case(adapter):
+    case = SUCCESS_CASES.get(adapter.key)
+    if case is None:
+        pytest.fail(f"{adapter.key}: no mocked success case; add one to SUCCESS_CASES")
+    return case
+
+
+@pytest.mark.parametrize("adapter", ALL_ADAPTERS, ids=ADAPTER_IDS)
+def test_every_adapter_has_a_mocked_success_case(adapter):
+    case = adapter_case(adapter)
+    names = {tool["name"] for tool in adapter.tools()}
+    assert case["tool"] in names
+
+
+@pytest.mark.parametrize("adapter,tool", [(a, t) for a in ALL_ADAPTERS for t in a.tools()], ids=TOOL_IDS)
+def test_tool_schema_is_publishable(adapter, tool):
+    assert set(tool) >= {"name", "description", "input_schema"}
+    assert re.fullmatch(r"[A-Za-z0-9_-]{1,128}", tool["name"])
+    assert tool["name"].startswith(f"{adapter.key}_")
+    assert isinstance(tool["description"], str) and tool["description"].strip()
+    schema = tool["input_schema"]
+    assert schema["type"] == "object"
+    properties = schema.get("properties", {})
+    assert isinstance(properties, dict)
+    assert set(schema.get("required", ())) <= properties.keys()
+    assert schema.get("additionalProperties", False) is False or "additionalProperties" not in schema
+    json.dumps(schema, allow_nan=False)
+
+
+@pytest.mark.parametrize("adapter,tool", [(a, t) for a in ALL_ADAPTERS for t in a.tools()], ids=TOOL_IDS)
+def test_tool_reports_not_configured(monkeypatch, http, adapter, tool):
+    for env in adapter.auth:
+        monkeypatch.delenv(env, raising=False)
+    for env in EXTRA_ENV.get(adapter.key, {}):
+        monkeypatch.delenv(env, raising=False)
+    with pytest.raises(NotConfigured, match=rf"^{adapter.key}: not configured$"):
+        adapter.execute(tool["name"], {})
+    assert http.requests == []
+
+
+@pytest.mark.parametrize("adapter,tool", [(a, t) for a in ALL_ADAPTERS for t in a.tools()], ids=TOOL_IDS)
+def test_tool_rejects_missing_input_before_transport(monkeypatch, http, adapter, tool):
+    configure(monkeypatch, adapter)
+    required = tool["input_schema"].get("required", [])
+    if not required:
+        pytest.skip("tool takes no required input")
+    with pytest.raises(IntegrationError, match=rf"^{adapter.key}: missing required input$"):
+        adapter.execute(tool["name"], {})
+    assert http.requests == []
+
+
+@pytest.mark.parametrize("adapter", ALL_ADAPTERS, ids=ADAPTER_IDS)
+def test_provider_error_is_an_integration_error(monkeypatch, http, adapter):
+    case = adapter_case(adapter)
+    if case.get("transport") is False:
+        pytest.skip("adapter verifies a webhook locally and sends no provider request")
+    configure(monkeypatch, adapter)
+    http.replies = [reply(case, status=400)]
+    with pytest.raises(IntegrationError, match=rf"^{adapter.key}: HTTP 400$") as raised:
+        adapter.execute(case["tool"], dict(case["params"]))
+    assert raised.value.__cause__ is None
+    assert len(http.requests) == 1
+
+
+@pytest.mark.parametrize("adapter", ALL_ADAPTERS, ids=ADAPTER_IDS)
+def test_mocked_http_success(monkeypatch, http, adapter):
+    case = adapter_case(adapter)
+    configure(monkeypatch, adapter)
+    http.replies = [reply(case)]
+    result = adapter.execute(case["tool"], dict(case["params"]))
+    assert result.ok is True
+    assert (result.provider, result.action) == (adapter.key, case["tool"])
+    if case["reference"] is None:
+        assert result.reference
+    else:
+        assert result.reference == case["reference"]
+    assert len(http.requests) == (0 if case.get("transport") is False else 1)
+
+
+def build_report() -> dict:
+    """What this matrix proves, per adapter and per tool."""
+    adapters = []
+    for adapter in sorted(ALL_ADAPTERS, key=lambda item: item.key):
+        case = SUCCESS_CASES.get(adapter.key, {})
+        tools = []
+        for tool in adapter.tools():
+            required = tool["input_schema"].get("required", [])
+            tools.append({
+                "name": tool["name"],
+                "schema": "covered",
+                "not_configured": "covered",
+                "invalid_input": "covered" if required else "not_applicable_no_required_input",
+            })
+        adapters.append({
+            "key": adapter.key,
+            "department": adapter.department,
+            "auth": list(adapter.auth),
+            "tools": tools,
+            "provider_error": (
+                "missing" if not case
+                else "not_applicable_webhook_only" if case.get("transport") is False
+                else "covered"
+            ),
+            "http_success": "covered" if case else "missing",
+            "success_tool": case.get("tool", ""),
+        })
+    return {
+        "schema_version": "1.0",
+        "checks": ["schema", "not_configured", "invalid_input", "provider_error", "http_success"],
+        "adapter_count": len(adapters),
+        "tool_count": sum(len(item["tools"]) for item in adapters),
+        "adapters": adapters,
+    }
+
+
+def render_markdown(report: dict) -> str:
+    lines = [
+        "# Adapter contract matrix",
+        "",
+        "Generated by `tests/test_integrations_matrix.py`; do not edit by hand.",
+        f"{report['adapter_count']} adapters, {report['tool_count']} tools.",
+        "",
+        "| adapter | department | tools | schema | not configured | invalid input | provider error | HTTP success |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for item in report["adapters"]:
+        skipped = sum(
+            1 for tool in item["tools"] if tool["invalid_input"] != "covered"
+        )
+        invalid = "covered" if skipped < len(item["tools"]) else "n/a"
+        if skipped:
+            invalid = f"{invalid} ({skipped} without required input)"
+        lines.append(
+            f"| `{item['key']}` | {item['department']} | {len(item['tools'])} | covered | "
+            f"covered | {invalid} | {item['provider_error']} | {item['http_success']} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def test_contract_matrix_report_is_current():
+    report = build_report()
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    markdown = render_markdown(report)
+    if os.getenv("UPDATE_CONTRACT_MATRIX"):
+        REPORT_PATH.write_text(rendered, encoding="utf-8")
+        REPORT_MARKDOWN_PATH.write_text(markdown, encoding="utf-8")
+        return
+    assert all(item["http_success"] == "covered" for item in report["adapters"])
+    assert all(
+        item["provider_error"] in {"covered", "not_applicable_webhook_only"}
+        for item in report["adapters"]
+    )
+    assert REPORT_PATH.read_text(encoding="utf-8") == rendered, (
+        "contract_matrix.json is stale; regenerate it with UPDATE_CONTRACT_MATRIX=1"
+    )
+    assert REPORT_MARKDOWN_PATH.read_text(encoding="utf-8") == markdown
