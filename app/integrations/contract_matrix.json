@@ -58,6 +58,18 @@
           "name": "buffer_create_update",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "buffer_list_organizations",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "buffer_list_channels",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -164,6 +176,12 @@
       "provider_error": "covered",
       "success_tool": "google_calendar_find_visit_slots",
       "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "google_calendar_list_visit_events",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
         {
           "invalid_input": "covered",
           "name": "google_calendar_find_visit_slots",
@@ -329,6 +347,12 @@
         {
           "invalid_input": "covered",
           "name": "instagram_graph_publish_media",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_get_publishing_limit",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -961,5 +985,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 78
+  "tool_count": 82
 }
