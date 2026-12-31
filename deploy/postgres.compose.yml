@@ -1,9 +1,8 @@
-# Postgres 16 for Agent OS (M-PROD-03). Database only, on purpose:
-# the app image does not ship the psycopg driver yet (requirements.txt /
-# Dockerfile follow-up, see docs/POSTGRES_MIGRATION.md), so this file does
-# not pretend to run the app against Postgres. Use it to stand up the
-# database, create the least-privilege app role, apply RLS as the owner,
-# and smoke-test before the driver lands.
+# Postgres 16 for Agent OS (M-PROD-03). Database only, on purpose: the
+# app runs from its own compose service/image (psycopg driver included,
+# M-PROD-04). Use this to stand up the database, create the
+# least-privilege app role, apply RLS as the owner, rehearse the
+# cutover and run backup/restore drills (docs/POSTGRES_CUTOVER_RUNBOOK.md).
 #
 #   POSTGRES_PASSWORD=... docker compose -f deploy/postgres.compose.yml up -d
 #
