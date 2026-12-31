@@ -260,6 +260,28 @@ SUCCESS_CASES: dict[str, dict] = {
         "params": {"avatar_id": "a1", "voice_id": "v1", "script": "hi"},
         "body": {"data": {"video_id": "v1"}}, "reference": "v1",
     },
+    "twilio_sms": {
+        "tool": "twilio_sms_send_message",
+        "params": {"to_number": "+919876543210", "from_number": "+919876543211", "body": "hi"},
+        "status": 201, "body": {"sid": "SM1", "status": "queued"}, "reference": "SM1",
+    },
+    "sendgrid_inbound": {
+        "tool": "sendgrid_inbound_parse",
+        "params": {"token": "fake-value", "from_email": "a@example.com", "subject": "hi",
+                   "text": "hello"},
+        "transport": False, "reference": "",
+    },
+    "slack": {
+        "tool": "slack_post_message",
+        "params": {"channel": "C1", "text": "hi"},
+        "body": {"ok": True, "channel": "C1", "ts": "1767225600.000100"},
+        "reference": "1767225600.000100",
+    },
+    "google_business": {
+        "tool": "google_business_list_reviews",
+        "params": {"account_id": "1045678901", "location_id": "7654321098765432109"},
+        "body": {"reviews": [], "totalReviewCount": 0}, "reference": "",
+    },
     "google_ads": {
         "tool": "google_ads_ingest_lead_conversion",
         "params": {"operating_account_id": "1234567890", "conversion_action_id": "1",
