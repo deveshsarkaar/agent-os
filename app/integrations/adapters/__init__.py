@@ -10,6 +10,7 @@ from .buffer import ADAPTER as BUFFER
 from .exa import ADAPTER as EXA
 from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
+from .google_ads import ADAPTER as GOOGLE_ADS
 from .heygen import ADAPTER as HEYGEN
 from .hubspot import ADAPTER as HUBSPOT
 from .hunter import ADAPTER as HUNTER
@@ -17,6 +18,7 @@ from .instagram_graph import ADAPTER as INSTAGRAM_GRAPH
 from .knowlarity import ADAPTER as KNOWLARITY
 from .linkedin import ADAPTER as LINKEDIN
 from .meta_graph import ADAPTER as META_GRAPH
+from .meta_lead_ads import ADAPTER as META_LEAD_ADS
 from .pipedrive import ADAPTER as PIPEDRIVE
 from .plivo import ADAPTER as PLIVO
 from .razorpay import ADAPTER as RAZORPAY
@@ -40,8 +42,8 @@ ALL_ADAPTERS: list[Adapter] = [
     TWILIO_VOICE, EXOTEL, VAPI, RETELL, PLIVO, KNOWLARITY,
     RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE,
     HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE,
-    APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
-    META_GRAPH, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
+    APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA, GOOGLE_ADS,
+    META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
 ]
 _BY_KEY = {adapter.key: adapter for adapter in ALL_ADAPTERS}
 
