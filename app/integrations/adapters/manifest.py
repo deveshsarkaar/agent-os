@@ -154,13 +154,19 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "SendGrid",
         "auth_kind": "bearer_token",
         "scopes": [],
-        "tools": {"sendgrid_send_email": "write"},
+        "tools": {
+            "sendgrid_send_email": "write",
+            "sendgrid_send_visit_email": "write",
+        },
     },
     "brevo": {
         "name": "Brevo",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"brevo_send_email": "write"},
+        "tools": {
+            "brevo_send_email": "write",
+            "brevo_send_visit_email": "write",
+        },
     },
     "telegram": {
         "name": "Telegram Bot API",
@@ -176,6 +182,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "whatsapp_cloud_send_text": "write",
             "whatsapp_cloud_send_template": "paid",
             "whatsapp_cloud_send_visit_message": "paid",
+            "whatsapp_cloud_parse_delivery_receipts": "read",
         },
     },
     "wabridge": {
