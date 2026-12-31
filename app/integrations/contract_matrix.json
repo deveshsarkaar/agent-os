@@ -1,0 +1,861 @@
+{
+  "adapter_count": 35,
+  "adapters": [
+    {
+      "auth": [
+        "APOLLO_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "apollo",
+      "provider_error": "covered",
+      "success_tool": "apollo_people_search",
+      "tools": [
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "apollo_people_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "apollo_company_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "BREVO_API_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "brevo",
+      "provider_error": "covered",
+      "success_tool": "brevo_send_email",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "brevo_send_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "BUFFER_ACCESS_TOKEN"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "buffer",
+      "provider_error": "covered",
+      "success_tool": "buffer_create_update",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "buffer_create_update",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "EXA_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "exa",
+      "provider_error": "covered",
+      "success_tool": "exa_search",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "exa_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "EXOTEL_ACCOUNT_SID",
+        "EXOTEL_API_KEY",
+        "EXOTEL_API_TOKEN",
+        "EXOTEL_REGION"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "exotel",
+      "provider_error": "covered",
+      "success_tool": "exotel_connect_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "exotel_connect_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "exotel_get_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "exotel_list_calls",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "FIRECRAWL_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "firecrawl",
+      "provider_error": "covered",
+      "success_tool": "firecrawl_scrape",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "firecrawl_scrape",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "firecrawl_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "GOOGLE_ADS_ACCESS_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "google_ads",
+      "provider_error": "covered",
+      "success_tool": "google_ads_ingest_lead_conversion",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "google_ads_ingest_lead_conversion",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "GOOGLE_CALENDAR_ACCESS_TOKEN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "google_calendar",
+      "provider_error": "covered",
+      "success_tool": "google_calendar_find_visit_slots",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "google_calendar_find_visit_slots",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_calendar_create_visit_event",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_calendar_update_visit_event",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_calendar_cancel_visit_event",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "HEYGEN_API_KEY"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "heygen",
+      "provider_error": "covered",
+      "success_tool": "heygen_create_avatar_video",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "heygen_create_avatar_video",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "HOUSING_COM_WEBHOOK_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "housing_com",
+      "provider_error": "not_applicable_webhook_only",
+      "success_tool": "housing_com_ingest_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "housing_com_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "HUBSPOT_ACCESS_TOKEN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "hubspot",
+      "provider_error": "covered",
+      "success_tool": "hubspot_create_contact",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_create_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_update_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_create_deal_note",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_update_deal_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_find_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hubspot_create_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "HUNTER_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "hunter",
+      "provider_error": "covered",
+      "success_tool": "hunter_email_finder",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "hunter_email_finder",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "hunter_email_verifier",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "INSTAGRAM_ACCESS_TOKEN"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "instagram_graph",
+      "provider_error": "covered",
+      "success_tool": "instagram_graph_create_media",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_create_media",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_create_carousel",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_get_media_status",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "instagram_graph_publish_media",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "KNOWLARITY_SR_API_KEY",
+        "KNOWLARITY_APPLICATION_ACCESS_KEY"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "knowlarity",
+      "provider_error": "covered",
+      "success_tool": "knowlarity_make_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "knowlarity_make_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "LINKEDIN_ACCESS_TOKEN"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "linkedin",
+      "provider_error": "covered",
+      "success_tool": "linkedin_create_post",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "linkedin_create_post",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "linkedin_create_article_post",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "MAGICBRICKS_WEBHOOK_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "magicbricks",
+      "provider_error": "not_applicable_webhook_only",
+      "success_tool": "magicbricks_ingest_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "magicbricks_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "META_ACCESS_TOKEN"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "meta_graph",
+      "provider_error": "covered",
+      "success_tool": "meta_graph_publish_page_post",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "meta_graph_publish_page_post",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "META_LEAD_ACCESS_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "meta_lead_ads",
+      "provider_error": "covered",
+      "success_tool": "meta_lead_ads_get_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "meta_lead_ads_verify_webhook",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "meta_lead_ads_parse_webhook",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "meta_lead_ads_get_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "NINETY_NINE_ACRES_WEBHOOK_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "ninety_nine_acres",
+      "provider_error": "not_applicable_webhook_only",
+      "success_tool": "ninety_nine_acres_ingest_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "ninety_nine_acres_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "PIPEDRIVE_API_TOKEN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "pipedrive",
+      "provider_error": "covered",
+      "success_tool": "pipedrive_create_person",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "pipedrive_create_person",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "pipedrive_create_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "PLIVO_AUTH_ID",
+        "PLIVO_AUTH_TOKEN"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "plivo",
+      "provider_error": "covered",
+      "success_tool": "plivo_create_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "plivo_create_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "razorpay",
+      "provider_error": "covered",
+      "success_tool": "razorpay_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "razorpay_create_payment_link",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "RESEND_API_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "resend",
+      "provider_error": "covered",
+      "success_tool": "resend_send_email",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "resend_send_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "resend_send_visit_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "RETELL_API_KEY"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "retell",
+      "provider_error": "covered",
+      "success_tool": "retell_create_phone_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "retell_create_phone_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "SENDGRID_API_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "sendgrid",
+      "provider_error": "covered",
+      "success_tool": "sendgrid_send_email",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "sendgrid_send_email",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "SERPER_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "serper",
+      "provider_error": "covered",
+      "success_tool": "serper_search",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "serper_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "serper_places",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "serper_locality_keywords",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "STRIPE_SECRET_KEY"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "stripe",
+      "provider_error": "covered",
+      "success_tool": "stripe_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "stripe_create_payment_link",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "TAVILY_API_KEY"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "tavily",
+      "provider_error": "covered",
+      "success_tool": "tavily_search",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "tavily_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "TELEGRAM_BOT_TOKEN"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "telegram",
+      "provider_error": "covered",
+      "success_tool": "telegram_send_message",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "telegram_send_message",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "TWILIO_ACCOUNT_SID",
+        "TWILIO_API_KEY_SID",
+        "TWILIO_API_KEY_SECRET"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "twilio_voice",
+      "provider_error": "covered",
+      "success_tool": "twilio_voice_create_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "twilio_voice_create_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "VAPI_API_KEY"
+      ],
+      "department": "calling",
+      "http_success": "covered",
+      "key": "vapi",
+      "provider_error": "covered",
+      "success_tool": "vapi_create_call",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "vapi_create_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "vapi_get_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "vapi_list_calls",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "vapi_update_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "vapi_delete_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "WABRIDGE_APP_KEY",
+        "WABRIDGE_AUTH_KEY",
+        "WABRIDGE_DEVICE_ID",
+        "WABRIDGE_TEMPLATE_ID"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "wabridge",
+      "provider_error": "covered",
+      "success_tool": "wabridge_send_text",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "wabridge_send_text",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "wabridge_send_visit_message",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "WHATSAPP_TOKEN",
+        "WHATSAPP_PHONE_ID"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "whatsapp_cloud",
+      "provider_error": "covered",
+      "success_tool": "whatsapp_cloud_send_text",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_send_text",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_send_template",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_send_visit_message",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "YOUTUBE_ACCESS_TOKEN"
+      ],
+      "department": "content",
+      "http_success": "covered",
+      "key": "youtube_data",
+      "provider_error": "covered",
+      "success_tool": "youtube_data_init_upload",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "youtube_data_init_upload",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "ZOHO_CRM_ACCESS_TOKEN",
+        "ZOHO_CRM_API_DOMAIN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "zoho_crm",
+      "provider_error": "covered",
+      "success_tool": "zoho_crm_create_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "zoho_crm_create_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_crm_update_deal_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_crm_find_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_crm_create_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "zoho_crm_list_deal_stages",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "schema",
+    "not_configured",
+    "invalid_input",
+    "provider_error",
+    "http_success"
+  ],
+  "schema_version": "1.0",
+  "tool_count": 69
+}
