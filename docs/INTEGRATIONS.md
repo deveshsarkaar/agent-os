@@ -88,7 +88,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Twilio Programmable Voice | `twilio_voice` | calling | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 1 |
 | Vapi | `vapi` | calling | paid | `VAPI_API_KEY` | 5 |
 | Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 1 |
-| Google Business Profile | `google_business` | content | write | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` | 2 |
+| Google Business Profile | `google_business` | content | write | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` | 4 |
 | HeyGen | `heygen` | content | paid | `HEYGEN_API_KEY` | 1 |
 | Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 4 |
 | LinkedIn | `linkedin` | content | write | `LINKEDIN_ACCESS_TOKEN` | 2 |
@@ -1246,9 +1246,11 @@ Publishing and rendering: social posts, video renders, uploads.
 | Tool | Approval | What it does |
 |---|---|---|
 | `google_business_list_reviews` | read | List a verified location's reviews with its average rating and review count. |
+| `google_business_get_review` | read | Read one review, including the reply it already carries, before replying or replacing a reply. |
 | `google_business_reply_to_review` | write | Create or replace the public reply to one review on a verified location. |
+| `google_business_delete_reply` | write | Delete the public reply to one review permanently. The review itself is not touched. |
 
-**Notes.** A reply is published publicly under the business name, and `google_business_reply_to_review` replaces an existing reply rather than adding a second one. Only verified locations answer, and the account and location IDs are the numeric ones the Business Profile APIs use.
+**Notes.** A reply is published publicly under the business name, and `google_business_reply_to_review` replaces an existing reply rather than adding a second one - so read the review with `google_business_get_review` first when the reply that stands matters. `google_business_delete_reply` answers only when Google returns its documented empty object; a reply that should not stand is removed, not overwritten with an empty one. Only verified locations answer, and the account and location IDs are the numeric ones the Business Profile APIs use.
 
 ### `heygen` - HeyGen
 
@@ -1420,4 +1422,3 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
