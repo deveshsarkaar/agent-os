@@ -90,13 +90,13 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Apollo | `apollo` | lead_research | read | `APOLLO_API_KEY` | 2 |
 | Exa | `exa` | lead_research | read | `EXA_API_KEY` | 1 |
 | Firecrawl | `firecrawl` | lead_research | read | `FIRECRAWL_API_KEY` | 2 |
-| google_ads | `google_ads` | lead_research | not declared | `GOOGLE_ADS_ACCESS_TOKEN` | 1 |
+| Google Ads | `google_ads` | lead_research | write | `GOOGLE_ADS_ACCESS_TOKEN` | 1 |
 | Housing.com lead webhook | `housing_com` | lead_research | write | `HOUSING_COM_WEBHOOK_TOKEN` | 1 |
 | Hunter.io | `hunter` | lead_research | read | `HUNTER_API_KEY` | 2 |
 | MagicBricks lead webhook | `magicbricks` | lead_research | write | `MAGICBRICKS_WEBHOOK_TOKEN` | 1 |
-| meta_lead_ads | `meta_lead_ads` | lead_research | not declared | `META_LEAD_ACCESS_TOKEN` | 3 |
+| Meta lead ads | `meta_lead_ads` | lead_research | read | `META_LEAD_ACCESS_TOKEN` | 3 |
 | 99acres lead webhook | `ninety_nine_acres` | lead_research | write | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` | 1 |
-| Serper | `serper` | lead_research | not declared | `SERPER_API_KEY` | 3 |
+| Serper | `serper` | lead_research | read | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
 | Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
@@ -183,15 +183,16 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 **Notes.** Scrape and search are billed per page and per result.
 
-### `google_ads` - google_ads
+### `google_ads` - Google Ads
 
 | | |
 |---|---|
 | Department | lead_research |
 | Base URL | `https://datamanager.googleapis.com` |
-| Approval class | not declared |
+| Approval class | write |
 | Credentials | `GOOGLE_ADS_ACCESS_TOKEN` |
-| Auth kind | not declared |
+| Auth kind | oauth2_token |
+| Provider scopes | `https://www.googleapis.com/auth/datamanager` |
 
 **Where to get it.** Google Cloud OAuth client with the `https://www.googleapis.com/auth/datamanager` scope, plus Google Ads access to the customer id you ingest conversions into.
 
@@ -201,9 +202,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `google_ads_ingest_lead_conversion` | ? | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
-
-**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+| `google_ads_ingest_lead_conversion` | write | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
 
 **Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`.
 
@@ -274,15 +273,16 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 **Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted.
 
-### `meta_lead_ads` - meta_lead_ads
+### `meta_lead_ads` - Meta lead ads
 
 | | |
 |---|---|
 | Department | lead_research |
 | Base URL | `https://graph.facebook.com` |
-| Approval class | not declared |
+| Approval class | read |
 | Credentials | `META_LEAD_ACCESS_TOKEN` |
-| Auth kind | not declared |
+| Auth kind | oauth2_token |
+| Provider scopes | `leads_retrieval` |
 
 **Where to get it.** Meta app → Page access token with leads access, plus a verify token you choose for the leadgen webhook (`META_LEAD_VERIFY_TOKEN`).
 
@@ -292,11 +292,9 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `meta_lead_ads_verify_webhook` | ? | Check a leadgen webhook subscription handshake and return the challenge to echo. Compares the request's verify token with META_LEAD_VERIFY_TOKEN; sends no request. |
-| `meta_lead_ads_parse_webhook` | ? | Normalize a leadgen webhook payload into leads with a stable dedupe key. Parses locally and sends no request. |
-| `meta_lead_ads_get_lead` | ? | Read one lead's submitted field data from Facebook by its leadgen ID. |
-
-**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+| `meta_lead_ads_verify_webhook` | read | Check a leadgen webhook subscription handshake and return the challenge to echo. Compares the request's verify token with META_LEAD_VERIFY_TOKEN; sends no request. |
+| `meta_lead_ads_parse_webhook` | read | Normalize a leadgen webhook payload into leads with a stable dedupe key. Parses locally and sends no request. |
+| `meta_lead_ads_get_lead` | read | Read one lead's submitted field data from Facebook by its leadgen ID. |
 
 **Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
 
@@ -328,7 +326,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|
 | Department | lead_research |
 | Base URL | `https://google.serper.dev` |
-| Approval class | not declared |
+| Approval class | read |
 | Credentials | `SERPER_API_KEY` |
 | Auth kind | api_key |
 
@@ -342,9 +340,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 |---|---|---|
 | `serper_search` | read | Find Google web results for a query. |
 | `serper_places` | read | Find local business and place results. Include a city in the query when relevant. |
-| `serper_locality_keywords` | ? | Collect Google keyword ideas for one locality: related searches, questions people ask, local businesses and ranking page titles. |
-
-**Manifest gap.** This adapter has no complete manifest declaration in the current base, so `build_manifest()` raises for it and none of its tools carries an approval class. Treat every tool here as `write` and gate it until the declaration lands.
+| `serper_locality_keywords` | read | Collect Google keyword ideas for one locality: related searches, questions people ask, local businesses and ranking page titles. |
 
 **Notes.** Each search is a credit. `serper_places` reads Google Maps results, so it needs a location-shaped query.
 
