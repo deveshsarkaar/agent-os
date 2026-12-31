@@ -383,6 +383,41 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
         "tools": {"google_ads_ingest_lead_conversion": "write"},
     },
+    "salesforce": {
+        "name": "Salesforce",
+        "auth_kind": "oauth2_token",
+        "scopes": ["api", "refresh_token"],
+        "tools": {
+            "salesforce_create_lead": "write",
+            "salesforce_update_lead": "write",
+            "salesforce_find_leads": "read",
+        },
+    },
+    "leadsquared": {
+        "name": "LeadSquared",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "leadsquared_create_lead": "write",
+            "leadsquared_update_lead": "write",
+            "leadsquared_get_lead": "read",
+        },
+    },
+    "msg91": {
+        "name": "MSG91",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {"msg91_send_flow_sms": "paid"},
+    },
+    "leegality": {
+        "name": "Leegality",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "leegality_create_sign_request": "paid",
+            "leegality_get_document_status": "read",
+        },
+    },
 }
 
 
