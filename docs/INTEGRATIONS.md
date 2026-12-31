@@ -98,13 +98,13 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | 99acres lead webhook | `ninety_nine_acres` | lead_research | write | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` | 1 |
 | Serper | `serper` | lead_research | read | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
-| Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
+| Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 2 |
 | MSG91 | `msg91` | outreach | paid | `MSG91_AUTH_KEY` | 1 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
-| SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 1 |
+| SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 2 |
 | Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
 | Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
-| WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
+| WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 4 |
 | Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
@@ -372,6 +372,8 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 Sending the message: WhatsApp, SMS, email and Telegram.
 
+A property visit has three lifecycle messages: `confirmation` when the slot is booked, `reminder` shortly before it, and `no_show_recovery` when the lead did not turn up. `app/integrations/adapters/_visit_messages.py` owns that copy and the fixed five-value parameter order (lead name, property name, visit time, agent name, reschedule URL) every WhatsApp template is written against; the email adapters render the same content as subject, plain text and HTML. Visit times are always quoted in IST. WhatsApp Cloud also reports what happened to each send, which `whatsapp_cloud_parse_delivery_receipts` turns into delivery receipts.
+
 ### `brevo` - Brevo
 
 | | |
@@ -391,8 +393,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
+| `brevo_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
+**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected. `brevo_send_visit_email` sends one lead one visit message: a display name, a comma-separated list or an angle-bracket address is refused rather than guessed at.
 
 ### `msg91` - MSG91
 
@@ -459,8 +462,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
+| `sendgrid_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
+**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves. `sendgrid_send_visit_email` sends both parts (plain text and HTML) so the visit reads the same in either client, and refuses an address list rather than picking one recipient.
 
 ### `telegram` - Telegram Bot API
 
@@ -507,6 +511,8 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 
 **Notes.** Template messages are the paid path. Free-form text only works inside the 24-hour customer window.
 
+**Delivery receipts.** Wabridge documents no status callback for a sent message, and its send API answers with a message id only, so this adapter cannot report `delivered`, `read` or `failed` for a visit message. Delivery receipts come from `whatsapp_cloud_parse_delivery_receipts` when the number is on the Cloud API; on Wabridge, confirm delivery from the panel's message log.
+
 ### `whatsapp_cloud` - WhatsApp Cloud API
 
 | | |
@@ -529,8 +535,11 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
 | `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+| `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
+
+**Delivery receipts.** Subscribe the app's `messages` webhook field, then pass each delivery's raw body and its `X-Hub-Signature-256` header to `whatsapp_cloud_parse_delivery_receipts`. It verifies the signature with `WHATSAPP_APP_SECRET`, refuses a stale or replayed delivery, and returns one receipt per status with the message id, the state (`sent`, `delivered`, `read`, `failed`), the trigger time and, for a failure, the provider's error code. Give `whatsapp_cloud_send_visit_message` a `tracking_id` (the visit id) and the provider echoes it back as `biz_opaque_callback_data`, so a receipt names the visit it is about. A status of `played` is documented for voice messages only and is ignored here.
 
 ## Calling
 
@@ -1096,5 +1105,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 
