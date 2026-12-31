@@ -128,6 +128,20 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "leads",
     "properties",
     "site_visits",
+    # M4 real-estate deep flows (app.realestate)
+    "re_projects",
+    "re_units",
+    "re_price_sheets",
+    "re_channel_partners",
+    "re_lead_assignments",
+    "re_commissions",
+    "re_reminders",
+    "re_leases",
+    "re_rent_invoices",
+    "re_maintenance_tickets",
+    "re_scheduled_replies",
+    "re_portal_leads",
+    "re_portal_intake_events",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
