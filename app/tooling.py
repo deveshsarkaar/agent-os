@@ -12,9 +12,9 @@ from .models import Agent, AgentPermission, Tool, ToolAction
 
 TOOL_CATALOG: List[Dict[str, object]] = [
     {"key": "whatsapp", "vendor": "Meta", "name": "WhatsApp Cloud API", "method": "api",
-     "actions": [("message.send", True, False), ("message.receive", False, False)]},
+     "actions": [("message.send", True, True), ("message.receive", False, False)]},
     {"key": "gmail", "vendor": "Google", "name": "Gmail", "method": "oauth",
-     "actions": [("email.send", True, False), ("email.read", False, False)]},
+     "actions": [("email.send", True, True), ("email.read", False, False)]},
     {"key": "calendar", "vendor": "Google", "name": "Google Calendar", "method": "oauth",
      "actions": [("event.create", True, False), ("event.read", False, False)]},
     {"key": "crm", "vendor": "Internal", "name": "CRM", "method": "native",
@@ -32,9 +32,9 @@ TOOL_CATALOG: List[Dict[str, object]] = [
     {"key": "cms", "vendor": "WordPress", "name": "Website CMS", "method": "api",
      "actions": [("post.publish", True, True)]},
     {"key": "instagram", "vendor": "Meta", "name": "Instagram", "method": "api",
-     "actions": [("post.publish", True, True), ("comment.reply", True, False)]},
+     "actions": [("post.publish", True, True), ("comment.reply", True, True)]},
     {"key": "helpdesk", "vendor": "Internal", "name": "Helpdesk", "method": "native",
-     "actions": [("ticket.reply", True, False)]},
+     "actions": [("ticket.reply", True, True)]},
     {"key": "inventory", "vendor": "Internal", "name": "Inventory", "method": "native",
      "actions": [("stock.update", True, False)]},
 ]
@@ -73,6 +73,13 @@ def seed_tools(db: Session) -> None:
             if existing is None:
                 db.add(ToolAction(tool_id=tool.id, action=action, is_write=is_write,
                                   requires_approval=needs_approval))
+            else:
+                # Upgrade stale rows in place (2F): outbound actions that
+                # were seeded approval-free must not stay that way. Only
+                # ever tighten here -- never loosen a declared approval.
+                existing.is_write = bool(is_write)
+                existing.requires_approval = bool(
+                    existing.requires_approval or needs_approval)
     db.commit()
 
 
