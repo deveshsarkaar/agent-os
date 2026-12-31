@@ -19,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 
+from ._crm_writeback import StageValue, resolve_stage, stage_map, writeback_result
 from .base import Adapter, AdapterResult, IntegrationError
 
 _RECORD_ID = r"^[A-Za-z0-9]{15}(?:[A-Za-z0-9]{3})?$"
@@ -88,6 +89,17 @@ class _LeadSearch(BaseModel):
         return self
 
 
+class _StageUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    lead_id: Annotated[str, Field(pattern=_RECORD_ID)]
+    stage: StageValue
+
+
+class _NoInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
 _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
     "salesforce_create_lead": (
         _LeadCreate,
@@ -103,6 +115,16 @@ _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
         _LeadSearch,
         "Find leads by exact email or phone and return their IDs and statuses.",
         "_find_leads",
+    ),
+    "salesforce_update_lead_stage": (
+        _StageUpdate,
+        "Write one canonical pipeline stage back to a Salesforce lead's Status.",
+        "_update_lead_stage",
+    ),
+    "salesforce_list_lead_stages": (
+        _NoInput,
+        "List the lead Status values this Salesforce org accepts.",
+        "_list_lead_stages",
     ),
 }
 
@@ -202,6 +224,40 @@ class SalesforceAdapter(Adapter):
         if first is None:
             return self.result(action, None, raw)
         return self.result(action, self._record_id({"success": True, "id": first}), raw)
+
+    def _update_lead_stage(self, action: str, args: _StageUpdate) -> AdapterResult:
+        value = resolve_stage(self.key, stage_map(self.key), args.stage)
+        self.call(
+            "PATCH",
+            f"/services/data/v{self._version()}/sobjects/Lead/{args.lead_id}",
+            base_url=self._instance(),
+            headers=self._headers(),
+            json={"Status": value},
+        )
+        # A successful PATCH answers 204 with no body, so the lead ID is the
+        # only reference there is; the canonical stage and the provider value
+        # are echoed so the caller can audit what was written.
+        return writeback_result(self.key, action, args.lead_id, args.stage, value,
+                                {"status": "written"})
+
+    def _list_lead_stages(self, action: str, _args: _NoInput) -> AdapterResult:
+        raw = self.json(self.call(
+            "GET",
+            f"/services/data/v{self._version()}/sobjects/Lead/describe",
+            base_url=self._instance(),
+            headers=self._headers(),
+        ))
+        fields = raw.get("fields")
+        if not isinstance(fields, list):
+            raise IntegrationError(f"{self.key}: response lacks the lead describe")
+        status = next((field for field in fields
+                       if isinstance(field, dict) and field.get("name") == "Status"), None)
+        if status is None:
+            raise IntegrationError(f"{self.key}: org has no lead Status field")
+        values = [entry.get("value") for entry in status.get("picklistValues") or []
+                  if isinstance(entry, dict) and entry.get("active") is not False
+                  and isinstance(entry.get("value"), str)]
+        return self.result(action, None, {"stages": values})
 
     def _soql_literal(self, value: str) -> str:
         """Quote one SOQL string literal, refusing a backslash that could escape it."""

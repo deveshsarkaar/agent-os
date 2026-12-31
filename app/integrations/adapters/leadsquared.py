@@ -21,6 +21,7 @@ from pydantic import (
     model_validator,
 )
 
+from ._crm_writeback import StageValue, resolve_stage, stage_map, writeback_result
 from .base import Adapter, AdapterResult, IntegrationError
 
 _LEAD_ID = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -80,6 +81,13 @@ class _LeadLookup(BaseModel):
     lead_id: Annotated[str, Field(pattern=_LEAD_ID)]
 
 
+class _StageUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    lead_id: Annotated[str, Field(pattern=_LEAD_ID)]
+    stage: StageValue
+
+
 _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
     "leadsquared_create_lead": (
         _LeadCreate,
@@ -95,6 +103,11 @@ _ACTIONS: dict[str, tuple[type[BaseModel], str, str]] = {
         _LeadLookup,
         "Read one LeadSquared lead by lead ID.",
         "_get_lead",
+    ),
+    "leadsquared_update_lead_stage": (
+        _StageUpdate,
+        "Write one canonical pipeline stage back to a LeadSquared lead's Status.",
+        "_update_lead_stage",
     ),
 }
 
@@ -196,6 +209,24 @@ class LeadSquaredAdapter(Adapter):
         if not isinstance(lead_id, str) or not re.fullmatch(_LEAD_ID, lead_id):
             raise IntegrationError(f"{self.key}: response lacks a lead ID")
         return self.result(action, lead_id, first)
+
+    def _update_lead_stage(self, action: str, args: _StageUpdate) -> AdapterResult:
+        value = resolve_stage(self.key, stage_map(self.key), args.stage)
+        raw = self.json(self.call(
+            "POST",
+            "/v2/LeadManagement.svc/Lead.Update",
+            base_url=self._host(),
+            headers=self._headers(),
+            params={"leadId": args.lead_id},
+            json=[{"Attribute": "Status", "Value": value}],
+        ))
+        if raw.get("Status") != "Success":
+            raise IntegrationError(f"{self.key}: provider did not confirm the stage change")
+        message = raw.get("Message")
+        affected = message.get("AffectedRows") if isinstance(message, dict) else None
+        if type(affected) is not int or affected < 1:
+            raise IntegrationError(f"{self.key}: provider did not confirm the stage change")
+        return writeback_result(self.key, action, args.lead_id, args.stage, value, raw)
 
     def _lead_id(self, raw: dict) -> str:
         if raw.get("Status") != "Success":

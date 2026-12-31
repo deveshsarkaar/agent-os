@@ -268,6 +268,12 @@
         },
         {
           "invalid_input": "covered",
+          "name": "hubspot_update_lead_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
           "name": "hubspot_create_deal",
           "not_configured": "covered",
           "schema": "covered"
@@ -379,6 +385,12 @@
         {
           "invalid_input": "covered",
           "name": "leadsquared_get_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "leadsquared_update_lead_stage",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -666,6 +678,18 @@
           "name": "salesforce_find_leads",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "salesforce_update_lead_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "salesforce_list_lead_stages",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -934,6 +958,12 @@
         },
         {
           "invalid_input": "covered",
+          "name": "zoho_crm_update_lead_stage",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
           "name": "zoho_crm_find_deal",
           "not_configured": "covered",
           "schema": "covered"
@@ -961,5 +991,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 78
+  "tool_count": 83
 }

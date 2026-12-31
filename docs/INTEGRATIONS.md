@@ -116,7 +116,6 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 ## Lead research
 
 Finding and enriching leads, reading the web, and receiving portal enquiries.
-
 ### `apollo` - Apollo
 
 | | |
@@ -139,7 +138,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `apollo_company_search` | read | Search companies by name, headquarters location, or domain. Uses one credit per page. |
 
 **Notes.** People search deliberately returns no emails or phone numbers. Company search spends one credit per page.
-
 ### `exa` - Exa
 
 | | |
@@ -161,7 +159,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `exa_search` | read | Search the web semantically with Exa's neural mode. |
 
 **Notes.** Neural search; each call is metered by the number of results requested.
-
 ### `firecrawl` - Firecrawl
 
 | | |
@@ -184,7 +181,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `firecrawl_search` | read | Search the public web for titles, URLs and descriptions using Firecrawl's standard lane. |
 
 **Notes.** Scrape and search are billed per page and per result.
-
 ### `google_ads` - Google Ads
 
 | | |
@@ -207,7 +203,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `google_ads_ingest_lead_conversion` | write | Send one lead conversion to a Google Ads conversion action through the Data Manager API. Needs a click identifier or a hashed user identifier; the conversion action must accept uploaded clicks. Use validate_only to dry-run the request. |
 
 **Notes.** Since 2026-06-15 Google Ads accepts offline lead conversions only through the Data Manager API, not `ConversionUploadService.UploadClickConversions`.
-
 ### `housing_com` - Housing.com lead webhook
 
 | | |
@@ -229,7 +224,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
 
 **Notes.** Inbound only: this connector receives enquiries, it never calls Housing.
-
 ### `hunter` - Hunter.io
 
 | | |
@@ -252,7 +246,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `hunter_email_verifier` | read | Check deliverability without sending an email. See the provider's returned status. |
 
 **Notes.** Every finder call spends a search credit; verification is cheaper than finding.
-
 ### `magicbricks` - MagicBricks lead webhook
 
 | | |
@@ -274,7 +267,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
 
 **Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted.
-
 ### `meta_lead_ads` - Meta lead ads
 
 | | |
@@ -299,7 +291,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `meta_lead_ads_get_lead` | read | Read one lead's submitted field data from Facebook by its leadgen ID. |
 
 **Notes.** The app's webhook must be subscribed to the Page's `leadgen` field, and lead data can only be fetched while the token carries leads permission.
-
 ### `ninety_nine_acres` - 99acres lead webhook
 
 | | |
@@ -321,7 +312,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
 
 **Notes.** Inbound only: this connector receives enquiries, it never calls 99acres.
-
 ### `serper` - Serper
 
 | | |
@@ -345,7 +335,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | `serper_locality_keywords` | read | Collect Google keyword ideas for one locality: related searches, questions people ask, local businesses and ranking page titles. |
 
 **Notes.** Each search is a credit. `serper_places` reads Google Maps results, so it needs a location-shaped query.
-
 ### `tavily` - Tavily
 
 | | |
@@ -371,7 +360,6 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 ## Outreach
 
 Sending the message: WhatsApp, SMS, email and Telegram.
-
 ### `brevo` - Brevo
 
 | | |
@@ -393,7 +381,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
 
 **Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
-
 ### `msg91` - MSG91
 
 | | |
@@ -415,7 +402,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `msg91_send_flow_sms` | paid | Send one DLT-approved SMS template to up to 100 recipients. |
 
 **Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint.
-
 
 ### `resend` - Resend
 
@@ -439,7 +425,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `resend_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit. The subject, plain text and HTML are built from the same content the WhatsApp templates use. |
 
 **Notes.** The from-domain must be verified in Resend.
-
 ### `sendgrid` - SendGrid
 
 | | |
@@ -461,7 +446,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
 
 **Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
-
 ### `telegram` - Telegram Bot API
 
 | | |
@@ -483,7 +467,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `telegram_send_message` | write | Send one text message to a chat the Telegram bot can access. |
 
 **Notes.** A bot can only message a chat that has started it.
-
 ### `wabridge` - Wabridge
 
 | | |
@@ -506,7 +489,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `wabridge_send_visit_message` | paid | Send the approved WA Bridge site-visit template for a booked, upcoming or missed visit. The template takes five variables in this order: lead name, property name, visit time, agent name, reschedule URL. |
 
 **Notes.** Template messages are the paid path. Free-form text only works inside the 24-hour customer window.
-
 ### `whatsapp_cloud` - WhatsApp Cloud API
 
 | | |
@@ -535,7 +517,6 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 ## Calling
 
 Outbound voice: click-to-call, programmable calls and AI voice agents.
-
 ### `exotel` - Exotel
 
 | | |
@@ -559,7 +540,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `exotel_list_calls` | read | List Exotel call records for one DateCreated window, optionally filtered by status, page size or cursor. |
 
 **Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet.
-
 ### `knowlarity` - Knowlarity
 
 | | |
@@ -581,7 +561,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `knowlarity_make_call` | paid | Place a Knowlarity click-to-call between an agent and a customer. |
 
 **Notes.** Click-to-Call only: it connects the agent's number and the customer's number; it does not play a recorded message. Metered per call.
-
 ### `plivo` - Plivo
 
 | | |
@@ -603,7 +582,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `plivo_create_call` | paid | Place a Plivo call to one number. Plivo fetches instructions from the answer URL. |
 
 **Notes.** The `from` number must be a Plivo number on the same account.
-
 ### `retell` - Retell AI
 
 | | |
@@ -625,7 +603,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `retell_create_phone_call` | paid | Place a Retell call using the agent bound to the caller's number, or an override agent. |
 
 **Notes.** The agent, the from-number and any dynamic variables must already exist in Retell before a call is placed.
-
 ### `twilio_voice` - Twilio Programmable Voice
 
 | | |
@@ -647,7 +624,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `twilio_voice_create_call` | paid | Place a Twilio call and read a message aloud using TwiML Say. |
 
 **Notes.** Prefer an API key over the account auth token: it can be revoked on its own and its secret is shown once. Calls are built from inline TwiML, so no TwiML app or bin needs hosting.
-
 ### `vapi` - Vapi
 
 | | |
@@ -677,7 +653,6 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 ## Sales / CRM
 
 CRM records, visit scheduling and payment links.
-
 ### `google_calendar` - Google Calendar
 
 | | |
@@ -703,7 +678,6 @@ CRM records, visit scheduling and payment links.
 | `google_calendar_cancel_visit_event` | write | Cancel a visit event and notify its attendees. |
 
 **Notes.** The adapter never stores or refreshes the token; the connector layer does. Push notifications carry no signature - the channel token is the only secret (`GOOGLE_CALENDAR_CHANNEL_TOKEN`).
-
 ### `hubspot` - HubSpot
 
 | | |
@@ -729,9 +703,9 @@ CRM records, visit scheduling and payment links.
 | `hubspot_update_deal_stage` | write | Move an existing deal to a pipeline stage, by stage ID or by stage label. |
 | `hubspot_find_deal` | read | Search deals by name text and return their IDs, stages and pipelines. |
 | `hubspot_create_deal` | write | Create a deal, optionally in a given pipeline and stage. |
+| `hubspot_update_lead_stage` | write | Write one canonical pipeline stage back to a HubSpot deal, using the stage IDs in `HUBSPOT_STAGE_MAP`. |
 
 **Notes.** Private-app tokens are per-portal. The exact scopes each tool needs are listed in the manifest.
-
 ### `leadsquared` - LeadSquared
 
 | | |
@@ -753,9 +727,9 @@ CRM records, visit scheduling and payment links.
 | `leadsquared_create_lead` | write | Create a LeadSquared lead with an email or phone and optional contact fields. |
 | `leadsquared_update_lead` | write | Update supplied fields on an existing LeadSquared lead by lead ID. |
 | `leadsquared_get_lead` | read | Read one LeadSquared lead by lead ID. |
+| `leadsquared_update_lead_stage` | write | Write one canonical pipeline stage back to a LeadSquared lead's Status, using the mapping in `LEADSQUARED_STAGE_MAP`. |
 
 **Notes.** Lead IDs are LeadSquared's UUIDs: updates and lookups need the full UUID, not the display number.
-
 
 ### `leegality` - Leegality
 
@@ -780,7 +754,6 @@ CRM records, visit scheduling and payment links.
 
 **Notes.** Metered per e-signing run, so the signing request is `paid`; `leegality_get_document_status` is read-only. v3 authenticates with `X-Auth-Token` only, so no bearer header is sent alongside it.
 
-
 ### `pipedrive` - Pipedrive
 
 | | |
@@ -803,7 +776,6 @@ CRM records, visit scheduling and payment links.
 | `pipedrive_create_deal` | write | Create a Pipedrive deal; specify currency when supplying a value. |
 
 **Notes.** API v2; the token carries the creating user's permissions.
-
 ### `razorpay` - Razorpay
 
 | | |
@@ -825,7 +797,6 @@ CRM records, visit scheduling and payment links.
 | `razorpay_create_payment_link` | paid | Create a Razorpay Standard Payment Link without sending it to a customer. |
 
 **Notes.** A payment link is created without notifying the customer, so sending the link is a separate step. Creating one is a paid-class action because it creates a payable instrument.
-
 ### `salesforce` - Salesforce
 
 | | |
@@ -848,9 +819,10 @@ CRM records, visit scheduling and payment links.
 | `salesforce_create_lead` | write | Create a Salesforce lead with last name, company and optional contact fields. |
 | `salesforce_update_lead` | write | Update supplied fields on an existing Salesforce lead by its record ID. |
 | `salesforce_find_leads` | read | Find leads by exact email or phone and return their IDs and statuses. |
+| `salesforce_update_lead_stage` | write | Write one canonical pipeline stage back to a Salesforce lead's Status, using the mapping in `SALESFORCE_STAGE_MAP`. |
+| `salesforce_list_lead_stages` | read | List the lead Status values this org accepts, so the stage mapping can be configured from real values. |
 
 **Notes.** The instance URL is validated against `*.my.salesforce.com`, `*.salesforce.com` and `*.force.com`, so a caller cannot point the token at another host. `SALESFORCE_API_VERSION` defaults to 62.0.
-
 
 ### `stripe` - Stripe
 
@@ -873,7 +845,6 @@ CRM records, visit scheduling and payment links.
 | `stripe_create_payment_link` | paid | Create a Stripe Payment Link from existing Prices without sending it to a customer. |
 
 **Notes.** Only pre-existing Stripe Prices can be linked; creating prices is out of scope for this adapter.
-
 ### `zoho_crm` - Zoho CRM
 
 | | |
@@ -898,13 +869,13 @@ CRM records, visit scheduling and payment links.
 | `zoho_crm_find_deal` | read | Find deals by name, phone, email or account name; returns IDs and stages. |
 | `zoho_crm_create_deal` | write | Create a deal with an optional stage, amount, closing date and pipeline. |
 | `zoho_crm_list_deal_stages` | read | List the deal stage picklist values configured in this Zoho CRM org. |
+| `zoho_crm_update_lead_stage` | write | Write one canonical pipeline stage back to a Zoho CRM deal, using the picklist values in `ZOHO_CRM_STAGE_MAP`. |
 
 **Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
 
 ## Content
 
 Publishing and rendering: social posts, video renders, uploads.
-
 ### `buffer` - Buffer
 
 | | |
@@ -926,7 +897,6 @@ Publishing and rendering: social posts, video renders, uploads.
 | `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
 
 **Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
-
 ### `heygen` - HeyGen
 
 | | |
@@ -948,7 +918,6 @@ Publishing and rendering: social posts, video renders, uploads.
 | `heygen_create_avatar_video` | paid | Submit an avatar video render. Success confirms the render job, not a finished video. |
 
 **Notes.** Rendering is asynchronous and metered: the tool returns a video id and the render completes later.
-
 ### `instagram_graph` - Instagram Graph
 
 | | |
@@ -974,7 +943,6 @@ Publishing and rendering: social posts, video renders, uploads.
 | `instagram_graph_publish_media` | write | Publish an existing Instagram container once its status is FINISHED. |
 
 **Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish.
-
 ### `linkedin` - LinkedIn
 
 | | |
@@ -998,7 +966,6 @@ Publishing and rendering: social posts, video renders, uploads.
 | `linkedin_create_article_post` | write | Publish a public LinkedIn post with an article card pointing at a listing page. LinkedIn does not scrape the page: send the title, and the description and thumbnail you want shown. |
 
 **Notes.** The Posts API is versioned and member tokens last about 60 days.
-
 ### `meta_graph` - Meta Graph
 
 | | |
@@ -1021,7 +988,6 @@ Publishing and rendering: social posts, video renders, uploads.
 | `meta_graph_publish_page_post` | write | Publish a text post with an optional link to a Facebook Page now. |
 
 **Notes.** A Page token derived from a user token expires with that user's session; a system-user token does not.
-
 ### `youtube_data` - YouTube Data
 
 | | |
