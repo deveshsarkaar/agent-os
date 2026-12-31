@@ -37,7 +37,7 @@ def mock_http(monkeypatch, handler):
 def test_every_adapter_has_exactly_one_check_script():
     adapters = {adapter.key for adapter in ALL_ADAPTERS}
     scripts = {path.stem.removeprefix("check_") for path in SCRIPTS.glob("check_*.py")}
-    scripts -= {"common", "all"}
+    scripts -= {"common", "all", "adapters"}
     assert scripts == adapters
     assert set(check_common.SPECS) == adapters
 
