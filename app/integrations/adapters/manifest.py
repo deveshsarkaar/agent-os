@@ -154,13 +154,19 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "SendGrid",
         "auth_kind": "bearer_token",
         "scopes": [],
-        "tools": {"sendgrid_send_email": "write"},
+        "tools": {
+            "sendgrid_send_email": "write",
+            "sendgrid_send_visit_email": "write",
+        },
     },
     "brevo": {
         "name": "Brevo",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"brevo_send_email": "write"},
+        "tools": {
+            "brevo_send_email": "write",
+            "brevo_send_visit_email": "write",
+        },
     },
     "telegram": {
         "name": "Telegram Bot API",
@@ -176,6 +182,9 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "whatsapp_cloud_send_text": "write",
             "whatsapp_cloud_send_template": "paid",
             "whatsapp_cloud_send_visit_message": "paid",
+            "whatsapp_cloud_parse_delivery_receipts": "read",
+            "whatsapp_cloud_list_templates": "read",
+            "whatsapp_cloud_create_template": "write",
         },
     },
     "wabridge": {
@@ -407,7 +416,10 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "MSG91",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"msg91_send_flow_sms": "paid"},
+        "tools": {
+            "msg91_send_flow_sms": "paid",
+            "msg91_add_dlt_template": "write",
+        },
     },
     "leegality": {
         "name": "Leegality",
@@ -416,39 +428,6 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "leegality_create_sign_request": "paid",
             "leegality_get_document_status": "read",
-        },
-    },
-    "twilio_sms": {
-        "name": "Twilio Programmable Messaging",
-        "auth_kind": "basic_auth",
-        "scopes": [],
-        "tools": {
-            "twilio_sms_send_message": "paid",
-            "twilio_sms_get_message": "read",
-        },
-    },
-    "sendgrid_inbound": {
-        "name": "SendGrid Inbound Parse",
-        "auth_kind": "webhook_token",
-        "scopes": [],
-        "tools": {"sendgrid_inbound_parse": "read"},
-    },
-    "slack": {
-        "name": "Slack",
-        "auth_kind": "bearer_token",
-        "scopes": ["chat:write", "channels:read"],
-        "tools": {
-            "slack_post_message": "write",
-            "slack_list_channels": "read",
-        },
-    },
-    "google_business": {
-        "name": "Google Business Profile",
-        "auth_kind": "oauth2_token",
-        "scopes": ["https://www.googleapis.com/auth/business.manage"],
-        "tools": {
-            "google_business_list_reviews": "read",
-            "google_business_reply_to_review": "write",
         },
     },
 }
