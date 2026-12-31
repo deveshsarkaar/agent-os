@@ -269,7 +269,11 @@ class HardeningMiddleware:
         incoming = _header(scope, b"x-request-id").strip()
         request_id = incoming if _REQUEST_ID_RE.match(incoming) else uuid.uuid4().hex
         scope["request_id"] = request_id
+        from .ops.logging_ext import bind_context, clear_context
+        _ctx_tokens = bind_context(request_id=request_id)
         retry_after, tenant_label = self._rate_limited(scope)
+        if tenant_label is not None:
+            _ctx_tokens += bind_context(tenant_id=tenant_label)
         status = {"code": 0}
 
         async def send_with_headers(message):
@@ -284,6 +288,14 @@ class HardeningMiddleware:
                            "headers": list(message.get("headers") or []) + extra}
             await send(message)
             if message["type"] == "http.response.body" and not message.get("more_body"):
+                try:  # M5: app-level metrics + 5xx alert rule (never break traffic)
+                    from .ops.alerts import record_http_error
+                    from .ops.metrics import record_http
+                    record_http(scope.get("method", ""), status["code"],
+                                time.perf_counter() - started)
+                    record_http_error(status["code"], scope.get("path", ""))
+                except Exception:  # noqa: BLE001
+                    pass
                 log_request({
                     "event": "http_request",
                     "request_id": request_id,
@@ -303,5 +315,9 @@ class HardeningMiddleware:
                             (b"content-length", str(len(body)).encode())]})
             await send_with_headers(
                 {"type": "http.response.body", "body": body})
+            clear_context(_ctx_tokens)
             return
-        await self.app(scope, receive, send_with_headers)
+        try:
+            await self.app(scope, receive, send_with_headers)
+        finally:
+            clear_context(_ctx_tokens)

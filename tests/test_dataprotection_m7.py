@@ -169,6 +169,24 @@ def test_tenant_plan_limit_assignment_override_and_unassigned(plan_db):
             set_tenant_plan(db, 1, "platinum")
 
 
+def test_plan_limit_cache_does_not_leak_across_stores(plan_db):
+    # Regression: tenant 1 unassigned in this store must not be
+    # served a value cached from the default store, and vice versa.
+    from app.dataprotection import ratelimit
+
+    ratelimit._cache.put(1, 999999)
+    try:
+        assert tenant_plan_limit(1, session_factory=plan_db,
+                                 environ={}) is None
+        with plan_db() as db:
+            set_tenant_plan(db, 1, "free")
+            db.commit()
+        assert tenant_plan_limit(1, session_factory=plan_db,
+                                 environ={}) == PLAN_LIMITS["free"]
+    finally:
+        ratelimit._cache.invalidate()
+
+
 def test_plan_limit_enforced_by_middleware_and_isolated(monkeypatch):
     from app.observability import RateLimiter
 

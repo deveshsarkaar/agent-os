@@ -159,9 +159,15 @@ def tenant_plan_limit(tenant_id: int, session_factory=None,
     """
     if tenant_id is None:
         return None
-    cached = _cache.get(tenant_id)
-    if cached is not _MISS:
-        return cached
+    # The cache is keyed by tenant only, so it is only valid for the
+    # default store/environment. Explicit session_factory/environ
+    # (tests, alternate stores) must bypass it, otherwise a value
+    # cached from another store leaks across (order-dependent bug).
+    use_cache = session_factory is None and environ is None
+    if use_cache:
+        cached = _cache.get(tenant_id)
+        if cached is not _MISS:
+            return cached
     result = None
     try:
         factory = session_factory if session_factory is not None else SessionLocal
@@ -179,5 +185,6 @@ def tenant_plan_limit(tenant_id: int, session_factory=None,
         logger.warning("tenant plan lookup failed; using flat limit",
                        exc_info=True)
         return None
-    _cache.put(tenant_id, result)
+    if use_cache:
+        _cache.put(tenant_id, result)
     return result

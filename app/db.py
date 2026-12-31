@@ -128,6 +128,8 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "leads",
     "properties",
     "site_visits",
+    "mcp_servers",
+    "mcp_tool_permissions",
     "tenant_plans",
 })
 
