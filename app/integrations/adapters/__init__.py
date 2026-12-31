@@ -8,6 +8,7 @@ from .apollo import ADAPTER as APOLLO
 from .brevo import ADAPTER as BREVO
 from .buffer import ADAPTER as BUFFER
 from .cashfree import ADAPTER as CASHFREE
+from .digio import ADAPTER as DIGIO
 from .exa import ADAPTER as EXA
 from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
@@ -64,6 +65,7 @@ ALL_ADAPTERS: list[Adapter] = [
     FRESHSALES, ZOHO_BIGIN,
     CASHFREE, PAYU,
     INTERAKT, GUPSHUP,
+    DIGIO,
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
     NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM, NOBROKER,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,

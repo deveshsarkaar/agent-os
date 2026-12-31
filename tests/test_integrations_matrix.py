@@ -385,6 +385,24 @@ SUCCESS_CASES: dict[str, dict] = {
         },
         "reference": "ee4a68a0-1203-4c85-8dc3-49d0b3226a35"
     },
+    "digio": {
+        "tool": "digio_create_esign_request",
+        "params": {
+            "file_name": "vendor-agreement.pdf",
+            "file_data": "JVBERi0xLjcKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK",
+            "signers": [
+                {
+                    "identifier": "vendor@example.com",
+                    "name": "Vendor"
+                }
+            ]
+        },
+        "body": {
+            "id": "DID-1234567890",
+            "agreement_status": "requested"
+        },
+        "reference": "DID-1234567890"
+    },
 }
 
 

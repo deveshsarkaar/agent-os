@@ -516,6 +516,14 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "gupshup_send_template": "paid",
         },
     },
+    "digio": {
+        "name": "Digio",
+        "auth_kind": "basic_auth",
+        "scopes": [],
+        "tools": {
+            "digio_create_esign_request": "paid",
+        },
+    },
 }
 
 
