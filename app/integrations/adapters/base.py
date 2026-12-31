@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import os
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from urllib.parse import unquote, urlsplit
 
 import httpx
 
+from . import _quota
 from ._resilience import (
     RETRYABLE_METHODS,
     RETRYABLE_STATUSES,
@@ -25,6 +27,26 @@ class IntegrationError(Exception):
 
 class NotConfigured(IntegrationError):
     """One or more of the adapter's required environment variables are absent."""
+
+
+class RateLimited(IntegrationError):
+    """This tenant has used up the provider quota for this adapter.
+
+    The request was never sent. ``retry_after`` is how long the sliding window
+    needs before it admits another call.
+    """
+
+    def __init__(self, message: str, retry_after: float = 0.0) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+# An idempotency key declared by a tool's input schema reaches ``call`` through
+# this context, so every adapter gets the same deduplication without repeating
+# the wiring in each one.
+_DECLARED_IDEMPOTENCY: ContextVar[str | None] = ContextVar(
+    "adapter_declared_idempotency", default=None
+)
 
 
 @dataclass(frozen=True)
@@ -85,7 +107,16 @@ class Adapter:
             raise IntegrationError(f"{self.key}: params must be an object")
         if any(name not in params for name in tool["input_schema"].get("required", ())):
             raise IntegrationError(f"{self.key}: missing required input")
-        return self._execute(action, params)
+        declared = (
+            params.get("idempotency_key")
+            if "idempotency_key" in tool["input_schema"].get("properties", {})
+            else None
+        )
+        token = _DECLARED_IDEMPOTENCY.set(declared if isinstance(declared, str) else None)
+        try:
+            return self._execute(action, params)
+        finally:
+            _DECLARED_IDEMPOTENCY.reset(token)
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
         raise NotImplementedError
@@ -106,9 +137,15 @@ class Adapter:
         the call is safe: reads, or a call carrying an idempotency key. Anything
         else is attempted exactly once, so a message, call or payment is never
         sent twice by this layer.
+
+        Every attempt passes the shared per-tenant quota first. When the tenant
+        has used its allowance the call fails with ``RateLimited`` and no
+        request leaves the process.
         """
         self._check_configured()
         headers = dict(kwargs.pop("headers", None) or {})
+        if idempotency_key is None:
+            idempotency_key = _DECLARED_IDEMPOTENCY.get()
         if idempotency_key is not None:
             headers[self.IDEMPOTENCY_HEADER] = self._idempotency_value(idempotency_key)
         retryable = method.upper() in RETRYABLE_METHODS or any(
@@ -121,6 +158,11 @@ class Adapter:
         while True:
             attempt += 1
             record_attempts(attempt)
+            admission = _quota.check(self.key)
+            if not admission.allowed:
+                raise RateLimited(
+                    f"{self.key}: rate limit exceeded", admission.retry_after
+                )
             try:
                 response = self._round_trip(build())
             except httpx.TransportError:
