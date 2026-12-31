@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import type { Lead } from "@/lib/types";
 import { ago, inr } from "@/lib/format";
@@ -45,7 +46,7 @@ export default function LeadsView() {
         <div>
           <span className="kicker">Lead inbox</span>
           <h1>Leads</h1>
-          <p>Newest enquiries for this tenant, straight from the leads API. Budget stays a dash when the lead did not share it.</p>
+          <p>Newest enquiries for this tenant, straight from the leads API. Open a name for the full lead detail. Budget stays a dash when the lead did not share it.</p>
         </div>
         <span className="pill"><i />{leads ? leads.length + " leads" : "loading"}</span>
       </div>
@@ -87,7 +88,7 @@ export default function LeadsView() {
               <tbody>
                 {rows.map((l) => (
                   <tr key={l.id}>
-                    <td><b>{l.name}</b></td>
+                    <td><Link className="lead-link" href={"/leads/" + l.id} title="Open lead detail"><b>{l.name}</b></Link></td>
                     <td>{l.phone}</td>
                     <td><span className="badge warm">{l.source}</span></td>
                     <td>{inr(l.budget)}</td>

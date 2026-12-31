@@ -440,3 +440,71 @@ export interface CreateVisitPayload {
   property_id: number;
   slot_at: string;
 }
+
+
+/** GET /api/followups row and list response. */
+export interface FollowUpTask {
+  id: number;
+  tenant_id?: number;
+  lead_id: number;
+  visit_id: number | null;
+  title: string;
+  note: string;
+  channel: string;
+  status: string;
+  due_at: string | null;
+  completed_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FollowupsResponse {
+  followups: FollowUpTask[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /api/reports/daily?day=YYYY-MM-DD. Untracked values are null, never zero. */
+export interface ReportsDaily {
+  day: string;
+  leads: number | null;
+  median_first_reply_seconds: number | null;
+  visits_booked: number | null;
+  approvals_waiting: number | null;
+  cost_per_lead: number | null;
+  whatsapp_text?: string;
+}
+
+/** GET /api/outreach/status — capability names only, never credential values. */
+export interface OutreachChannelStatus {
+  status?: string;
+  provider?: string;
+  credential_source?: string | null;
+  reason?: string;
+}
+
+export interface OutreachStatus {
+  tenant_id: number;
+  configured_channel?: string | null;
+  channels: Record<string, OutreachChannelStatus>;
+}
+
+/** GET /api/outreach/sends row. */
+export interface OutreachSend {
+  record_id: number;
+  tenant_id?: number;
+  channel?: string | null;
+  recipient?: string | null;
+  subject?: string;
+  status?: string | null;
+  attempts?: number;
+  provider_id?: string | null;
+  error_code?: string | null;
+  error?: string | null;
+  created_at?: string | null;
+}
+
+export interface OutreachSendsResponse {
+  sends: OutreachSend[];
+}

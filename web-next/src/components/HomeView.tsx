@@ -135,6 +135,7 @@ export default function HomeView() {
       </div>
 
       <nav className="suite-links" aria-label="Real estate suite and entry points">
+        <Link href="/presales">Presales command centre</Link>
         <Link href="/builder-projects">Builder projects</Link>
         <Link href="/channel-partners">Channel partners</Link>
         <Link href="/rental-management">Rental management</Link>
