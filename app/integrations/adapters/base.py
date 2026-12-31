@@ -7,6 +7,17 @@ from urllib.parse import unquote, urlsplit
 
 import httpx
 
+from ._resilience import (
+    RETRYABLE_METHODS,
+    RETRYABLE_STATUSES,
+    attempt_budget,
+    backoff_delay,
+    policy_from_env,
+    record_attempts,
+    retry_after_seconds,
+    sleep,
+)
+
 
 class IntegrationError(Exception):
     """The adapter could not complete an operation."""
@@ -42,6 +53,12 @@ class Adapter:
     auth: tuple[str, ...] = ()
     base_url: str
 
+    #: Header a provider reads to deduplicate a repeated request. A caller that
+    #: sets it makes its own POST safe to retry; adapters whose provider uses a
+    #: different header name override it.
+    IDEMPOTENCY_HEADER = "Idempotency-Key"
+    DEFAULT_TIMEOUT_SECONDS = 15.0
+
     def configured(self) -> bool:
         """Check presence, not validity or live connectivity."""
         return all(os.getenv(name, "").strip() for name in self.auth)
@@ -75,15 +92,52 @@ class Adapter:
 
     def call(
         self, method: str, path: str, *, base_url: str | None = None,
-        auth: tuple[str, str] | httpx.BasicAuth | None = None, **kwargs,
+        auth: tuple[str, str] | httpx.BasicAuth | None = None,
+        idempotency_key: str | None = None, **kwargs,
     ) -> httpx.Response:
-        """Send one request, with no redirects, retries, proxies, or URL logging.
+        """Send one request, with no redirects, proxies, or URL logging.
 
         Paths are relative to the configured HTTPS provider base. A regional
         base override must come from trusted, provider-specific configuration.
         Mock ``httpx.HTTPTransport.handle_request`` to inspect prepared requests.
+
+        A provider that is busy (429, 5xx) or unreachable is retried with
+        exponential backoff, honouring ``Retry-After``, but only when repeating
+        the call is safe: reads, or a call carrying an idempotency key. Anything
+        else is attempted exactly once, so a message, call or payment is never
+        sent twice by this layer.
         """
         self._check_configured()
+        headers = dict(kwargs.pop("headers", None) or {})
+        if idempotency_key is not None:
+            headers[self.IDEMPOTENCY_HEADER] = self._idempotency_value(idempotency_key)
+        retryable = method.upper() in RETRYABLE_METHODS or any(
+            name.lower() == self.IDEMPOTENCY_HEADER.lower() for name in headers
+        )
+        policy = policy_from_env()
+        attempts = attempt_budget(retryable, policy)
+        build = self._request_factory(method, path, base_url, auth, headers, kwargs)
+        attempt = 0
+        while True:
+            attempt += 1
+            record_attempts(attempt)
+            try:
+                response = self._round_trip(build())
+            except httpx.TransportError:
+                if attempt < attempts:
+                    sleep(backoff_delay(attempt, policy))
+                    continue
+                raise IntegrationError(f"{self.key}: request failed") from None
+            if 200 <= response.status_code < 300:
+                return response
+            if response.status_code in RETRYABLE_STATUSES and attempt < attempts:
+                wait = retry_after_seconds(response, policy)
+                sleep(backoff_delay(attempt, policy) if wait is None else wait)
+                continue
+            raise IntegrationError(f"{self.key}: HTTP {response.status_code}")
+
+    def _request_factory(self, method, path, base_url, auth, headers, kwargs):
+        """Validate the URL once and build a fresh request for every attempt."""
         try:
             root = (base_url or self.base_url).rstrip("/")
             parsed = urlsplit(root)
@@ -99,26 +153,55 @@ class Adapter:
             ):
                 raise ValueError
             url = f"{root}/{path.lstrip('/')}" if path else root
-            request = httpx.Request(method, url, **kwargs)
-            request.extensions["timeout"] = httpx.Timeout(15.0).as_dict()
-            request.extensions["trace"] = _redact_transport_trace
-            if auth is not None:
-                basic = httpx.BasicAuth(*auth) if isinstance(auth, tuple) else auth
-                request = next(basic.auth_flow(request))
-            # Client.request logs the complete URL at INFO, including any key
-            # required by a provider in its path or query. Use the HTTPX
-            # transport directly instead; it does not emit that request log.
-            with httpx.HTTPTransport() as transport:
-                response = transport.handle_request(request)
-                try:
-                    if not 200 <= response.status_code < 300:
-                        raise IntegrationError(f"{self.key}: HTTP {response.status_code}")
-                    response.read()
-                finally:
-                    response.close()
-            return response
-        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError):
+            timeout = httpx.Timeout(self._timeout_seconds()).as_dict()
+        except (httpx.InvalidURL, OSError, ValueError, TypeError):
             raise IntegrationError(f"{self.key}: request failed") from None
+
+        def build() -> httpx.Request:
+            try:
+                request = httpx.Request(method, url, headers=headers or None, **kwargs)
+                request.extensions["timeout"] = dict(timeout)
+                request.extensions["trace"] = _redact_transport_trace
+                if auth is not None:
+                    basic = httpx.BasicAuth(*auth) if isinstance(auth, tuple) else auth
+                    request = next(basic.auth_flow(request))
+                return request
+            except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, TypeError):
+                raise IntegrationError(f"{self.key}: request failed") from None
+
+        return build
+
+    def _round_trip(self, request: httpx.Request) -> httpx.Response:
+        """One transport round trip; the response is read and closed either way."""
+        # Client.request logs the complete URL at INFO, including any key
+        # required by a provider in its path or query. Use the HTTPX
+        # transport directly instead; it does not emit that request log.
+        with httpx.HTTPTransport() as transport:
+            response = transport.handle_request(request)
+            try:
+                response.read()
+            finally:
+                response.close()
+        return response
+
+    def _timeout_seconds(self) -> float:
+        raw = os.getenv("ADAPTER_HTTP_TIMEOUT_SECONDS", "").strip()
+        try:
+            value = float(raw) if raw else self.DEFAULT_TIMEOUT_SECONDS
+        except ValueError:
+            return self.DEFAULT_TIMEOUT_SECONDS
+        if value != value or not 1.0 <= value <= 60.0:
+            return self.DEFAULT_TIMEOUT_SECONDS
+        return value
+
+    def _idempotency_value(self, value: object) -> str:
+        """A key the provider can deduplicate on: printable, bounded, non-empty."""
+        if (
+            not isinstance(value, str) or not 1 <= len(value) <= 255
+            or any(not 32 <= ord(char) <= 126 for char in value)
+        ):
+            raise IntegrationError(f"{self.key}: invalid idempotency key")
+        return value
 
     def json(self, response: httpx.Response) -> dict:
         """Read a provider JSON object without exposing parse input on error."""

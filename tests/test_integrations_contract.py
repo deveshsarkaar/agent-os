@@ -149,9 +149,10 @@ def test_request_timeout_reference_and_no_credential_logging(monkeypatch, caplog
     ("malformed", "example: invalid JSON response"),
     ("nonobject", "example: expected a JSON object"),
 ])
-def test_error_is_safe_and_never_retries_or_redirects(monkeypatch, caplog, scenario, message):
+def test_error_is_safe_and_retries_only_transient_read_failures(monkeypatch, caplog, scenario, message):
     token = "fake-token-must-not-leak"
     monkeypatch.setenv("EXAMPLE_ADAPTER_TOKEN", token)
+    monkeypatch.setenv("ADAPTER_RETRY_BASE_SECONDS", "0")
     requests = []
 
     def handler(request):
@@ -172,7 +173,10 @@ def test_error_is_safe_and_never_retries_or_redirects(monkeypatch, caplog, scena
     assert str(raised.value) == message
     assert raised.value.__cause__ is None
     assert token not in caplog.text
-    assert len(requests) == 1
+    # A read that could not reach the provider is retried within the bounded
+    # budget. A redirect, an auth failure or a malformed body answers the same
+    # way again, so it reaches the caller after one attempt.
+    assert len(requests) == (3 if scenario == "timeout" else 1)
 
 
 @pytest.mark.parametrize("case", ["accepted", "redirect", "transport_failure"])
