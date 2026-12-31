@@ -223,7 +223,7 @@ def _register_all_models() -> None:
     from ..brain import store as _brain_store  # noqa: F401
     from .. import budgets  # noqa: F401
     from ..decisions import store as _decision_store  # noqa: F401
-    from .. import followup, leads, properties, visits  # noqa: F401
+    from .. import followup, leads, presales, properties, visits  # noqa: F401
     from ..tool_safety import mcp_registry  # noqa: F401  (mcp_servers,
     # mcp_tool_permissions: tenant tables, RLS-covered via db.py)
 
