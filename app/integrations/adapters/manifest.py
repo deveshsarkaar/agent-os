@@ -383,6 +383,14 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
         "tools": {"google_ads_ingest_lead_conversion": "write"},
     },
+    "digio": {
+        "name": "Digio",
+        "auth_kind": "basic_auth",
+        "scopes": [],
+        "tools": {
+            "digio_create_esign_request": "paid",
+        },
+    },
 }
 
 
