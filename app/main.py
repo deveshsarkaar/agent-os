@@ -286,6 +286,8 @@ def create_app() -> FastAPI:
 
     from .reports.routes import router as reports_router
     app.include_router(reports_router)
+    from .ops.routes import router as ops_router
+    app.include_router(ops_router)
     from .company.routes import router as company_router
     app.include_router(company_router)
     from .integrations.routes import router as integrations_router
