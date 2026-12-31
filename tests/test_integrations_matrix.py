@@ -22,7 +22,6 @@ import httpx
 import pytest
 
 from app.integrations.adapters import ALL_ADAPTERS
-from app.integrations.adapters import _quota
 from app.integrations.adapters import base as base_module
 from app.integrations.adapters.base import IntegrationError, NotConfigured
 
@@ -241,13 +240,6 @@ SUCCESS_CASES: dict[str, dict] = {
 }
 
 
-@pytest.fixture(autouse=True)
-def clean_state():
-    _quota.reset()
-    yield
-    _quota.reset()
-
-
 @pytest.fixture
 def http(monkeypatch):
     """A transport the test drives: replies queue up, nothing reaches a network."""
@@ -431,7 +423,13 @@ def test_contract_matrix_report_is_current():
         item["provider_error"] in {"covered", "not_applicable_webhook_only"}
         for item in report["adapters"]
     )
-    assert REPORT_PATH.read_text(encoding="utf-8") == rendered, (
+    # Compare after normalising line endings and the trailing newline a web
+    # editor may add, so the report is stable whoever commits it.
+    on_disk = REPORT_PATH.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    assert on_disk == rendered.strip(), (
         "contract_matrix.json is stale; regenerate it with UPDATE_CONTRACT_MATRIX=1"
     )
-    assert REPORT_MARKDOWN_PATH.read_text(encoding="utf-8") == markdown
+    markdown_on_disk = (
+        REPORT_MARKDOWN_PATH.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    )
+    assert markdown_on_disk == markdown.strip()
