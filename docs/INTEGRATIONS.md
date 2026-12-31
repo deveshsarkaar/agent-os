@@ -99,6 +99,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Serper | `serper` | lead_research | read | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
 | Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
+| MSG91 | `msg91` | outreach | paid | `MSG91_AUTH_KEY` | 1 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
 | SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 1 |
 | Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
@@ -108,6 +109,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
 | Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
+| Salesforce | `salesforce` | sales | write | `SALESFORCE_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL` | 3 |
 | Stripe | `stripe` | sales | paid | `STRIPE_SECRET_KEY` | 1 |
 | Zoho CRM | `zoho_crm` | sales | write | `ZOHO_CRM_ACCESS_TOKEN`, `ZOHO_CRM_API_DOMAIN` | 5 |
 
@@ -391,6 +393,29 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
 
 **Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
+
+### `msg91` - MSG91
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://control.msg91.com` |
+| Approval class | paid |
+| Credentials | `MSG91_AUTH_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** MSG91 dashboard → Settings → API keys; copy the auth key into `MSG91_AUTH_KEY`. The SMS template itself must be DLT-approved in the MSG91 console before its ID will send.
+
+**Verify.** `python scripts/check_msg91.py` when present (prints `SKIP` without credentials), otherwise call `msg91_send_flow_sms` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `msg91_send_flow_sms` | paid | Send one DLT-approved SMS template to up to 100 recipients. |
+
+**Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint.
+
 
 ### `resend` - Resend
 
@@ -707,6 +732,55 @@ CRM records, visit scheduling and payment links.
 
 **Notes.** Private-app tokens are per-portal. The exact scopes each tool needs are listed in the manifest.
 
+### `leadsquared` - LeadSquared
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api-in21.leadsquared.com` |
+| Approval class | write |
+| Credentials | `LEADSQUARED_ACCESS_KEY`, `LEADSQUARED_SECRET_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** LeadSquared → Settings → API and Webhooks → API keys; the access key and secret key are issued as a pair. Set `LEADSQUARED_API_HOST` only when the account lives on another regional host (the default is `https://api-in21.leadsquared.com`).
+
+**Verify.** `python scripts/check_leadsquared.py` when present (prints `SKIP` without credentials), otherwise call `leadsquared_create_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `leadsquared_create_lead` | write | Create a LeadSquared lead with an email or phone and optional contact fields. |
+| `leadsquared_update_lead` | write | Update supplied fields on an existing LeadSquared lead by lead ID. |
+| `leadsquared_get_lead` | read | Read one LeadSquared lead by lead ID. |
+
+**Notes.** Lead IDs are LeadSquared's UUIDs: updates and lookups need the full UUID, not the display number.
+
+
+### `leegality` - Leegality
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://app1.leegality.com` |
+| Approval class | paid |
+| Credentials | `LEEGALITY_AUTH_TOKEN` |
+| Auth kind | api_key |
+
+**Where to get it.** Leegality → Settings → API token, plus a published eSign workflow profile ID. Sandbox accounts set `LEEGALITY_BASE_URL=https://sandbox.leegality.com`; production uses `https://app1.leegality.com`.
+
+**Verify.** `python scripts/check_leegality.py` when present (prints `SKIP` without credentials), otherwise call `leegality_create_sign_request` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `leegality_create_sign_request` | paid | Send a PDF for eSigning through a published Leegality workflow. |
+| `leegality_get_document_status` | read | Read the current status of one Leegality document by document ID. |
+
+**Notes.** Metered per e-signing run, so the signing request is `paid`; `leegality_get_document_status` is read-only. v3 authenticates with `X-Auth-Token` only, so no bearer header is sent alongside it.
+
+
 ### `pipedrive` - Pipedrive
 
 | | |
@@ -751,6 +825,32 @@ CRM records, visit scheduling and payment links.
 | `razorpay_create_payment_link` | paid | Create a Razorpay Standard Payment Link without sending it to a customer. |
 
 **Notes.** A payment link is created without notifying the customer, so sending the link is a separate step. Creating one is a paid-class action because it creates a payable instrument.
+
+### `salesforce` - Salesforce
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://login.salesforce.com` |
+| Approval class | write |
+| Credentials | `SALESFORCE_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL` |
+| Auth kind | oauth2_token |
+| Provider scopes | `api`, `refresh_token` |
+
+**Where to get it.** Salesforce → Setup → App Manager → your connected app, or `sf org display` from a logged-in CLI. The connector needs `SALESFORCE_ACCESS_TOKEN` and `SALESFORCE_INSTANCE_URL`, the org's own `https://<org>.my.salesforce.com` instance.
+
+**Verify.** `python scripts/check_salesforce.py` when present (prints `SKIP` without credentials), otherwise call `salesforce_create_lead` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `salesforce_create_lead` | write | Create a Salesforce lead with last name, company and optional contact fields. |
+| `salesforce_update_lead` | write | Update supplied fields on an existing Salesforce lead by its record ID. |
+| `salesforce_find_leads` | read | Find leads by exact email or phone and return their IDs and statuses. |
+
+**Notes.** The instance URL is validated against `*.my.salesforce.com`, `*.salesforce.com` and `*.force.com`, so a caller cannot point the token at another host. `SALESFORCE_API_VERSION` defaults to 62.0.
+
 
 ### `stripe` - Stripe
 

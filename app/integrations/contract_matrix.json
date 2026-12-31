@@ -1,5 +1,5 @@
 {
-  "adapter_count": 35,
+  "adapter_count": 39,
   "adapters": [
     {
       "auth": [
@@ -355,6 +355,61 @@
     },
     {
       "auth": [
+        "LEADSQUARED_ACCESS_KEY",
+        "LEADSQUARED_SECRET_KEY"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "leadsquared",
+      "provider_error": "covered",
+      "success_tool": "leadsquared_create_lead",
+      "tools": [
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "leadsquared_create_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "leadsquared_update_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "leadsquared_get_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "LEEGALITY_AUTH_TOKEN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "leegality",
+      "provider_error": "covered",
+      "success_tool": "leegality_create_sign_request",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "leegality_create_sign_request",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "leegality_get_document_status",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "LINKEDIN_ACCESS_TOKEN"
       ],
       "department": "content",
@@ -438,6 +493,24 @@
         {
           "invalid_input": "covered",
           "name": "meta_lead_ads_get_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "MSG91_AUTH_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "msg91",
+      "provider_error": "covered",
+      "success_tool": "msg91_send_flow_sms",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "msg91_send_flow_sms",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -560,6 +633,37 @@
         {
           "invalid_input": "covered",
           "name": "retell_create_phone_call",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "SALESFORCE_ACCESS_TOKEN",
+        "SALESFORCE_INSTANCE_URL"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "salesforce",
+      "provider_error": "covered",
+      "success_tool": "salesforce_create_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "salesforce_create_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "salesforce_update_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "salesforce_find_leads",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -857,5 +961,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 69
+  "tool_count": 78
 }
