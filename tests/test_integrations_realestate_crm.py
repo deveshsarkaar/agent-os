@@ -83,7 +83,10 @@ def test_manifest_classes(adapter, credentials):
     manifest = build_manifest(adapter)
     classes = {tool["name"]: tool["approval_class"] for tool in manifest["tools"]}
     if adapter is msg91.ADAPTER:
-        assert classes == {"msg91_send_flow_sms": "paid"}
+        assert classes == {
+            "msg91_send_flow_sms": "paid",
+            "msg91_add_dlt_template": "write",
+        }
     elif adapter is leegality.ADAPTER:
         assert classes == {
             "leegality_create_sign_request": "paid",
