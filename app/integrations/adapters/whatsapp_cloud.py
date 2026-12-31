@@ -3,6 +3,13 @@
 import os
 import re
 
+from ..webhook_security import WebhookRejected, verify_webhook
+from ._receipts import (
+    MAX_BODY_BYTES,
+    ReceiptError,
+    parse_whatsapp_statuses,
+    validate_tracking_id,
+)
 from ._visit_messages import VISIT_KINDS, VisitInputError, parse_visit, whatsapp_body_parameters
 from .base import Adapter, AdapterResult, IntegrationError
 
@@ -67,14 +74,45 @@ class WhatsAppCloudAdapter(Adapter):
                                   "description": "Visit start as an ISO 8601 timestamp with a UTC offset."},
                     "agent_name": {"type": "string", "minLength": 1, "maxLength": 120},
                     "reschedule_url": {"type": "string", "minLength": 1, "maxLength": 2048},
+                    "tracking_id": {
+                        "type": "string", "minLength": 1, "maxLength": 512,
+                        "description": (
+                            "Your own reference for this message, e.g. the visit id. The provider "
+                            "echoes it on every delivery receipt for the message."
+                        ),
+                    },
                 },
                 "required": ["kind", "to", "lead_name", "property_name", "starts_at",
                              "agent_name", "reschedule_url"],
                 "additionalProperties": False,
             },
+        }, {
+            "name": "whatsapp_cloud_parse_delivery_receipts",
+            "description": (
+                "Verify a WhatsApp Cloud status callback (X-Hub-Signature-256 over the raw body) "
+                "and normalize it into delivery receipts: which message, which state, when, and "
+                "the tracking id the send echoed back. Parses locally and sends no request."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "raw_body": {
+                        "type": "string", "minLength": 1,
+                        "description": "The exact request body the provider sent, before any JSON parsing.",
+                    },
+                    "signature": {
+                        "type": "string", "minLength": 1,
+                        "description": "The X-Hub-Signature-256 header value, as sha256=<hex>.",
+                    },
+                },
+                "required": ["raw_body", "signature"],
+                "additionalProperties": False,
+            },
         }]
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
+        if action == "whatsapp_cloud_parse_delivery_receipts":
+            return self._delivery_receipts(action, params)
         phone_id = self.secret("WHATSAPP_PHONE_ID")
         if not re.fullmatch(r"[0-9]+", phone_id):
             raise IntegrationError("whatsapp_cloud: invalid configured phone ID")
@@ -135,8 +173,39 @@ class WhatsAppCloudAdapter(Adapter):
             "parameters": [{"type": "text", "text": value}
                            for value in whatsapp_body_parameters(visit)],
         }]
-        return self._template({"name": name, "language": {"code": language},
+        body = self._template({"name": name, "language": {"code": language},
                                "components": components}, recipient)
+        try:
+            tracking_id = validate_tracking_id(params.get("tracking_id"))
+        except ReceiptError as error:
+            raise IntegrationError(f"whatsapp_cloud: {error}") from None
+        if tracking_id is not None:
+            # The provider echoes this on every status for the message, which is
+            # how a receipt is matched back to the visit it belongs to.
+            body["biz_opaque_callback_data"] = tracking_id
+        return body
+
+    def _delivery_receipts(self, action: str, params: dict) -> AdapterResult:
+        """Verify and normalize one status callback; nothing leaves the process."""
+        raw, signature = params.get("raw_body"), params.get("signature")
+        if not isinstance(raw, str) or not raw.strip():
+            raise IntegrationError("whatsapp_cloud: raw_body is required")
+        if not isinstance(signature, str) or not signature.strip():
+            raise IntegrationError("whatsapp_cloud: signature is required")
+        body = raw.encode("utf-8")
+        if len(body) > MAX_BODY_BYTES:
+            raise IntegrationError("whatsapp_cloud: raw_body is too large")
+        try:
+            event = verify_webhook("whatsapp_cloud", {"X-Hub-Signature-256": signature}, body)
+        except WebhookRejected as error:
+            # ``reason`` is a fixed code from the verifier, never request data.
+            raise IntegrationError(f"whatsapp_cloud: webhook rejected ({error.reason})") from None
+        try:
+            receipts = parse_whatsapp_statuses(event.payload)
+        except ReceiptError as error:
+            raise IntegrationError(f"whatsapp_cloud: {error}") from None
+        return self.result(action, "", {"count": len(receipts),
+                                        "receipts": [receipt.as_dict() for receipt in receipts]})
 
     @staticmethod
     def _components(components: object) -> list[dict]:
