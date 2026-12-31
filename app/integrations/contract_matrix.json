@@ -109,6 +109,12 @@
           "name": "exotel_list_calls",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "exotel_call_event",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -830,6 +836,12 @@
           "name": "vapi_delete_call",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "vapi_call_event",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -961,5 +973,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 78
+  "tool_count": 80
 }

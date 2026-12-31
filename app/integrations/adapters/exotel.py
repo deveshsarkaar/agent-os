@@ -1,12 +1,14 @@
-"""Exotel Voice v1: connect two numbers, read one call, list call records."""
+"""Exotel Voice v1: connect two numbers, read one call, list records, read events."""
 
 from datetime import datetime, timedelta
 
+from ._call_events import CallEventMixin, exotel_call_event
 from ._calling import (
     E164,
     accepted,
     account_segment,
     count,
+    https_url,
     optional_text,
     path_segment,
     phone,
@@ -18,6 +20,7 @@ from .base import Adapter, AdapterResult, IntegrationError
 _CONNECT = "exotel_connect_call"
 _GET = "exotel_get_call"
 _LIST = "exotel_list_calls"
+_EVENT = "exotel_call_event"
 
 _HOSTS = {"singapore": "https://api.exotel.com", "mumbai": "https://api.in.exotel.com"}
 _STATUS = r"completed|failed|busy|no-answer"
@@ -27,11 +30,16 @@ _FORMAT = "%Y-%m-%d %H:%M:%S"
 _MAX_WINDOW = timedelta(days=31)
 
 
-class ExotelAdapter(Adapter):
+class ExotelAdapter(CallEventMixin, Adapter):
     key = "exotel"
     department = "calling"
     auth = ("EXOTEL_ACCOUNT_SID", "EXOTEL_API_KEY", "EXOTEL_API_TOKEN", "EXOTEL_REGION")
     base_url = _HOSTS["singapore"]
+
+    provider = "exotel"
+    webhook_secret_env = "EXOTEL_WEBHOOK_SECRET"
+    event_action = _EVENT
+    display = "Exotel"
 
     def tools(self) -> list[dict]:
         return [
@@ -46,6 +54,34 @@ class ExotelAdapter(Adapter):
                         "type": "string",
                         "minLength": 1,
                         "description": "ExoPhone virtual number.",
+                    },
+                    "status_callback": {
+                        "type": "string",
+                        "description": "HTTPS URL Exotel POSTs the call status "
+                        "to when the call reaches a terminal state.",
+                    },
+                    "status_callback_json": {
+                        "type": "boolean",
+                        "description": "Ask Exotel for a JSON callback body "
+                        "instead of its default form encoding.",
+                    },
+                    "status_callback_events": {
+                        "type": "string",
+                        "enum": ["terminal", "answered", "both"],
+                        "description": "Which callbacks to receive: only the "
+                        "terminal status, the answered event as well, or both.",
+                    },
+                    "custom_field": {
+                        "type": "string",
+                        "description": "Up to 128 characters of reference data "
+                        "(for example a lead id) Exotel echoes back in the "
+                        "status callback.",
+                    },
+                    "time_limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 14400,
+                        "description": "Maximum call duration in seconds.",
                     },
                 },
                 ("from_number", "to_number", "caller_id"),
@@ -105,6 +141,7 @@ class ExotelAdapter(Adapter):
                 },
                 ("created_from", "created_to"),
             ),
+            self.event_tool(),
         ]
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
@@ -112,6 +149,8 @@ class ExotelAdapter(Adapter):
             return self._connect(action, params)
         if action == _GET:
             return self._get(action, params)
+        if action == _EVENT:
+            return self.call_event(action, params)
         return self._list(action, params)
 
     def _host(self) -> str:
@@ -133,13 +172,39 @@ class ExotelAdapter(Adapter):
             base_url=self._host(),
             auth=(self.secret("EXOTEL_API_KEY"), self.secret("EXOTEL_API_TOKEN")),
             headers={"Accept": "application/json"},
-            data={
-                "From": text(params, "from_number", self.key, E164),
-                "To": text(params, "to_number", self.key, E164),
-                "CallerId": text(params, "caller_id", self.key),
-            },
+            data=self._connect_form(params),
         )
         return accepted(self, action, self.json(response), "Call", "Sid")
+
+    def _connect_form(self, params: dict) -> dict:
+        form: dict = {
+            "From": text(params, "from_number", self.key, E164),
+            "To": text(params, "to_number", self.key, E164),
+            "CallerId": text(params, "caller_id", self.key),
+        }
+        callback = optional_text(params, "status_callback", self.key)
+        if callback is not None:
+            form["StatusCallback"] = https_url(self.key, callback, "status_callback")
+            if params.get("status_callback_json") is True:
+                form["StatusCallbackContentType"] = "application/json"
+            events = _callback_events(params.get("status_callback_events"))
+            if events:
+                form["StatusCallbackEvents"] = events
+        elif params.get("status_callback_json") is True or params.get(
+            "status_callback_events"
+        ) is not None:
+            raise IntegrationError(
+                f"{self.key}: status_callback is required with its options"
+            )
+        custom = optional_text(params, "custom_field", self.key, r".{1,128}")
+        if custom is not None:
+            form["CustomField"] = custom
+        if params.get("time_limit") is not None:
+            form["TimeLimit"] = str(count(params, "time_limit", self.key, 1, 14400))
+        return form
+
+    def map_event(self, payload: dict, received_at: object) -> dict:
+        return exotel_call_event(self.key, payload, received_at)
 
     def _get(self, action: str, params: dict) -> AdapterResult:
         account = self._account()
@@ -187,6 +252,21 @@ class ExotelAdapter(Adapter):
         if not isinstance(payload.get("Calls"), list):
             raise IntegrationError(f"{self.key}: response missing calls")
         return self.result(action, "", payload)
+
+
+def _callback_events(value: object) -> list[str]:
+    """Read which callbacks to subscribe to; Exotel takes a list of event names."""
+    if value is None:
+        return []
+    if value == "terminal":
+        return ["terminal"]
+    if value == "answered":
+        return ["answered"]
+    if value == "both":
+        return ["terminal", "answered"]
+    raise IntegrationError(
+        "exotel: status_callback_events must be terminal, answered or both"
+    )
 
 
 def _window(params: dict) -> str:
