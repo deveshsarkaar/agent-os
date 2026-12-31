@@ -125,3 +125,18 @@ def load_all_packs(production=False):
                 raise
             _log.exception("skipping broken pack %s", key)
     return out
+
+# --- Generic pack engine (TASK 2A) ---
+from .engine import (  # noqa: E402,F401
+    CompiledPackGraph,
+    KpiCollector,
+    PackGraph,
+    PackRunError,
+    PackRunner,
+    load_pack_file,
+    load_pack_json,
+    load_runner_pack,
+    normalize_pack,
+    parse_pack,
+    validate_engine_pack,
+)
