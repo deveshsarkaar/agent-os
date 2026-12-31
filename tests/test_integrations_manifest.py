@@ -35,6 +35,8 @@ _PAID_TOOLS = {
     "razorpay_create_payment_link",
     "stripe_create_payment_link",
     "heygen_create_avatar_video",
+    "cashfree_create_payment_link",
+    "payu_create_payment_link",
 }
 
 
