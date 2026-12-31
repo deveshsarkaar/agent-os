@@ -290,6 +290,8 @@ def create_app() -> FastAPI:
     app.include_router(company_router)
     from .integrations.routes import router as integrations_router
     app.include_router(integrations_router)
+    from .tool_safety.routes import router as tool_safety_router
+    app.include_router(tool_safety_router)
     # ---- auth
     from .visits.routes import router as visits_router
     app.include_router(visits_router)
