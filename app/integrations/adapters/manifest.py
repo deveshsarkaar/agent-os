@@ -276,7 +276,11 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "Serper",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"serper_search": "read", "serper_places": "read"},
+        "tools": {
+            "serper_search": "read",
+            "serper_places": "read",
+            "serper_locality_keywords": "read",
+        },
     },
     "firecrawl": {
         "name": "Firecrawl",
@@ -362,6 +366,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "auth_kind": "api_key",
         "scopes": [],
         "tools": {"heygen_create_avatar_video": "paid"},
+    },
+    "meta_lead_ads": {
+        "name": "Meta lead ads",
+        "auth_kind": "oauth2_token",
+        "scopes": ["leads_retrieval"],
+        "tools": {
+            "meta_lead_ads_verify_webhook": "read",
+            "meta_lead_ads_parse_webhook": "read",
+            "meta_lead_ads_get_lead": "read",
+        },
+    },
+    "google_ads": {
+        "name": "Google Ads",
+        "auth_kind": "oauth2_token",
+        "scopes": ["https://www.googleapis.com/auth/datamanager"],
+        "tools": {"google_ads_ingest_lead_conversion": "write"},
     },
 }
 
