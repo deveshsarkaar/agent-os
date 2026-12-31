@@ -44,6 +44,8 @@ _CATALOG = [
     ('sales', 'zoho_books', 'Zoho Books', 'auth', 'https://www.zoho.com/books', False, ('ZOHO_BOOKS_CLIENT_ID', 'ZOHO_BOOKS_CLIENT_SECRET')),
     ('sales', 'razorpay', 'Razorpay', 'api_key', 'https://razorpay.com', False, ('RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET')),
     ('sales', 'stripe', 'Stripe', 'api_key', 'https://stripe.com', False, ('STRIPE_SECRET_KEY',)),
+    ('sales', 'cashfree', 'Cashfree', 'api_key', 'https://www.cashfree.com', True, ('CASHFREE_CLIENT_ID', 'CASHFREE_CLIENT_SECRET')),
+    ('sales', 'payu', 'PayU', 'auth', 'https://payu.in', True, ('PAYU_CLIENT_ID', 'PAYU_CLIENT_SECRET', 'PAYU_MERCHANT_ID')),
     ('lead_research', 'apollo', 'Apollo', 'api_key', 'https://www.apollo.io', False, ('APOLLO_API_KEY',)),
     ('lead_research', 'hunter_io', 'Hunter.io', 'api_key', 'https://hunter.io', False, ('HUNTER_API_KEY',)),
     ('lead_research', 'clay', 'Clay', 'api_key', 'https://www.clay.com', False, ('CLAY_API_KEY',)),

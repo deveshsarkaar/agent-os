@@ -1,5 +1,5 @@
 {
-  "adapter_count": 35,
+  "adapter_count": 37,
   "adapters": [
     {
       "auth": [
@@ -56,6 +56,25 @@
         {
           "invalid_input": "covered",
           "name": "buffer_create_update",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "CASHFREE_CLIENT_ID",
+        "CASHFREE_CLIENT_SECRET"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "cashfree",
+      "provider_error": "covered",
+      "success_tool": "cashfree_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "cashfree_create_payment_link",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -463,6 +482,26 @@
     },
     {
       "auth": [
+        "PAYU_CLIENT_ID",
+        "PAYU_CLIENT_SECRET",
+        "PAYU_MERCHANT_ID"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "payu",
+      "provider_error": "covered",
+      "success_tool": "payu_create_payment_link",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "payu_create_payment_link",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "PIPEDRIVE_API_TOKEN"
       ],
       "department": "sales",
@@ -857,5 +896,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 69
+  "tool_count": 71
 }
