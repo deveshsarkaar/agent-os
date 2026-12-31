@@ -226,6 +226,8 @@ def _register_all_models() -> None:
     from .. import followup, leads, properties, visits  # noqa: F401
     from ..tool_safety import mcp_registry  # noqa: F401  (mcp_servers,
     # mcp_tool_permissions: tenant tables, RLS-covered via db.py)
+    from .. import presales  # noqa: F401  (presales_*: tenant tables,
+    # RLS-covered via db.py)
 
 
 if __name__ == "__main__":

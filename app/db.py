@@ -130,6 +130,11 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "site_visits",
     "mcp_servers",
     "mcp_tool_permissions",
+    # P1 presales speed-to-lead (app.presales)
+    "presales_call_attempts",
+    "presales_outbound_queue",
+    "presales_brochures",
+    "presales_whatsapp_sessions",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
