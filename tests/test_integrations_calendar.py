@@ -63,6 +63,7 @@ def test_tools_and_unconfigured_behaviour(fake_http):
     requests, _ = fake_http
     names = {tool["name"] for tool in CALENDAR.tools()}
     assert names == {
+        "google_calendar_list_visit_events",
         "google_calendar_find_visit_slots",
         "google_calendar_create_visit_event",
         "google_calendar_update_visit_event",
@@ -206,6 +207,8 @@ def test_create_visit_event_without_reminders_or_location(monkeypatch, fake_http
     {"starts_at": "2027-01-04T11:00:00"},
     {"reminder_minutes": [1, 2, 3, 4, 5, 6]},
     {"send_updates": "everyone"},
+    {"event_id": "NotBase32Hex"},
+    {"event_id": "abc"},
 ])
 def test_create_visit_event_refuses_invalid_input_before_any_request(monkeypatch, fake_http, overrides):
     requests, _ = fake_http
@@ -294,3 +297,155 @@ def test_unsafe_configuration_is_refused_before_any_request(
         CALENDAR.execute(action, params)
     assert value not in str(raised.value)
     assert requests == []
+
+
+LISTING = {
+    "kind": "calendar#events",
+    "items": [
+        {
+            "id": "visit1abc",
+            "status": "confirmed",
+            "summary": "Site visit - Palm Grove 3BHK",
+            "start": {"dateTime": "2027-01-04T11:00:00+05:30"},
+            "end": {"dateTime": "2027-01-04T11:45:00+05:30"},
+            "attendees": [{"email": "asha@example.org"}],
+        },
+        {
+            "id": "cancelled1",
+            "status": "cancelled",
+            "start": {"dateTime": "2027-01-04T12:00:00+05:30"},
+            "end": {"dateTime": "2027-01-04T12:30:00+05:30"},
+        },
+    ],
+}
+
+
+def test_list_visit_events_reads_the_window_and_skips_cancelled(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json=LISTING))
+    result = CALENDAR.execute("google_calendar_list_visit_events", {
+        "time_min": "2027-01-04T00:00:00+05:30",
+        "time_max": "2027-01-05T00:00:00+05:30",
+        "query": "Palm Grove",
+        "max_results": 5,
+    })
+    (request,) = requests
+    assert request.method == "GET"
+    assert str(request.url).split("?")[0] == (
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+    )
+    assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+    params = request.url.params
+    assert params["timeMin"] == "2027-01-04T00:00:00+05:30"
+    assert params["timeMax"] == "2027-01-05T00:00:00+05:30"
+    assert params["singleEvents"] == "true"
+    assert params["orderBy"] == "startTime"
+    assert params["maxResults"] == "5"
+    assert params["q"] == "Palm Grove"
+    assert result.reference == ""
+    assert result.raw["events"] == [{
+        "event_id": "visit1abc",
+        "summary": "Site visit - Palm Grove 3BHK",
+        "start": "2027-01-04T11:00:00+05:30",
+        "end": "2027-01-04T11:45:00+05:30",
+        "attendees": ["asha@example.org"],
+    }]
+
+
+def test_list_visit_events_refuses_a_bad_window_before_any_request(monkeypatch, fake_http):
+    requests, _ = fake_http
+    configure(monkeypatch)
+    with pytest.raises(IntegrationError, match="invalid input for google_calendar_list_visit_events"):
+        CALENDAR.execute("google_calendar_list_visit_events", {
+            "time_min": "2027-01-05T00:00:00+05:30",
+            "time_max": "2027-01-04T00:00:00+05:30",
+        })
+    assert requests == []
+
+
+@pytest.mark.parametrize("body,message", [
+    ({"items": "none"}, "response lacks the event list"),
+    ({"items": [{"start": {"dateTime": "2027-01-04T11:00:00+05:30"}}]}, "response lacks an event ID"),
+    ({"items": [{"id": "visit1abc", "start": {}, "end": {"dateTime": "2027-01-04T11:45:00+05:30"}}]},
+     "malformed event start"),
+])
+def test_list_visit_events_refuses_a_malformed_answer(monkeypatch, fake_http, body, message):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json=body))
+    with pytest.raises(IntegrationError, match=message):
+        CALENDAR.execute("google_calendar_list_visit_events", {
+            "time_min": "2027-01-04T00:00:00+05:30",
+            "time_max": "2027-01-05T00:00:00+05:30",
+        })
+    assert len(requests) == 1
+
+
+def test_reschedule_by_start_keeps_the_visit_length(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={
+        "start": {"dateTime": "2027-01-04T11:00:00+05:30"},
+        "end": {"dateTime": "2027-01-04T11:45:00+05:30"},
+    }))
+    responses.append(httpx.Response(200, json={"id": EVENT_ID}))
+    result = CALENDAR.execute("google_calendar_update_visit_event", {
+        "event_id": EVENT_ID,
+        "starts_at": "2027-01-06T16:00:00+05:30",
+    })
+    read, patch = requests
+    assert read.method == "GET"
+    assert read.url.path == f"/calendar/v3/calendars/primary/events/{EVENT_ID}"
+    assert read.url.params["fields"] == "start,end"
+    assert patch.method == "PATCH"
+    assert json.loads(patch.content) == {
+        "start": {"dateTime": "2027-01-06T16:00:00+05:30", "timeZone": "Asia/Kolkata"},
+        "end": {"dateTime": "2027-01-06T16:45:00+05:30", "timeZone": "Asia/Kolkata"},
+    }
+    assert result.reference == EVENT_ID
+
+
+def test_reschedule_by_end_keeps_the_visit_length(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={
+        "start": {"dateTime": "2027-01-04T11:00:00+05:30"},
+        "end": {"dateTime": "2027-01-04T11:45:00+05:30"},
+    }))
+    responses.append(httpx.Response(200, json={"id": EVENT_ID}))
+    CALENDAR.execute("google_calendar_update_visit_event", {
+        "event_id": EVENT_ID,
+        "ends_at": "2027-01-07T10:00:00+05:30",
+    })
+    read, patch = requests
+    assert read.method == "GET"
+    assert json.loads(patch.content) == {
+        "start": {"dateTime": "2027-01-07T09:15:00+05:30", "timeZone": "Asia/Kolkata"},
+        "end": {"dateTime": "2027-01-07T10:00:00+05:30", "timeZone": "Asia/Kolkata"},
+    }
+
+
+def test_reschedule_refuses_an_all_day_event(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={
+        "start": {"date": "2027-01-04"},
+        "end": {"date": "2027-01-05"},
+    }))
+    with pytest.raises(IntegrationError, match="only a timed event can be moved"):
+        CALENDAR.execute("google_calendar_update_visit_event", {
+            "event_id": EVENT_ID,
+            "starts_at": "2027-01-06T16:00:00+05:30",
+        })
+    assert len(requests) == 1
+
+
+def test_create_visit_event_sends_a_client_chosen_id(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={"id": "visit42abc"}))
+    result = CALENDAR.execute("google_calendar_create_visit_event", {**EVENT, "event_id": "visit42abc"})
+    (request,) = requests
+    assert json.loads(request.content)["id"] == "visit42abc"
+    assert result.reference == "visit42abc"

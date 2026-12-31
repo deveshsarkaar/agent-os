@@ -284,6 +284,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "auth_kind": "oauth2_token",
         "scopes": ["https://www.googleapis.com/auth/calendar"],
         "tools": {
+            "google_calendar_list_visit_events": "read",
             "google_calendar_find_visit_slots": "read",
             "google_calendar_create_visit_event": "write",
             "google_calendar_update_visit_event": "write",
@@ -380,6 +381,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "instagram_graph_create_carousel": "write",
             "instagram_graph_get_media_status": "read",
             "instagram_graph_publish_media": "write",
+            "instagram_graph_get_publishing_limit": "read",
         },
     },
     "linkedin": {
@@ -401,7 +403,11 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "Buffer",
         "auth_kind": "oauth2_token",
         "scopes": [],
-        "tools": {"buffer_create_update": "write"},
+        "tools": {
+            "buffer_create_update": "write",
+            "buffer_list_organizations": "read",
+            "buffer_list_channels": "read",
+        },
     },
     "heygen": {
         "name": "HeyGen",
