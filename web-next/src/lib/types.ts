@@ -372,3 +372,29 @@ export interface AuthMe {
   name: string;
   tenant_id: number;
 }
+
+/** Live backend event delivered by GET /api/events (SSE). */
+export interface BackendEvent {
+  id?: string;
+  ts?: number;
+  kind?: string;
+  payload?: Record<string, unknown> | null;
+}
+
+/** GET /api/integrations catalog item and response. */
+export interface IntegrationItem {
+  key: string;
+  name: string;
+  department: string;
+  kind: string;
+  website?: string;
+  implemented: boolean;
+  connected: boolean;
+  status: string;
+}
+
+export interface IntegrationsResponse {
+  integrations: IntegrationItem[];
+  departments?: Record<string, IntegrationItem[]>;
+  count?: number;
+}

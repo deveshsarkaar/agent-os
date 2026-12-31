@@ -45,7 +45,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {item.label}
             </Link>
           ))}
+          <Link href="/settings/connectors" className={isActive("/settings") ? "on" : undefined}>Settings</Link>
         </nav>
+        <Link href="/settings/connectors" className="settings-link-mobile" aria-label="Settings and connectors">⚙</Link>
       </header>
 
       <main className="content">{children}</main>

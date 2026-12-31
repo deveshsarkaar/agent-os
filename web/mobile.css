@@ -146,3 +146,11 @@
   .topbar .welcome h1{font-size:15px!important}
   .big-row b,.m-appr-num{font-size:27px!important}
 }
+
+/* ==== FE-PROD mobile polish: approvals card stays comfortable ==== */
+@media (max-width: 1024px) {
+  .triple .approvals-card { padding: 12px 12px 11px !important; }
+  .triple .approvals-card .big-row, .triple .approvals-card .m-appr-num { align-items: center; flex-wrap: wrap; }
+  .triple .approvals-card .m-appr-num { font-size: 28px; }
+  .meeting { flex: 0 0 auto; min-height: 0; }
+}
