@@ -28,6 +28,25 @@ rollback decision tree — follow `docs/POSTGRES_CUTOVER_RUNBOOK.md`.
   `app/migrations/postgres_rls.py` / `init_db()`. See "Row-level security"
   below. SQLite is unchanged and remains the default.
 
+## Registry audit + dry-run (2D)
+
+Every tenant table must be both RLS-registered (`RLS_TENANT_TABLES`) and
+model-registered (discoverable by the ORM guard via `Base.registry`,
+import-order independent through `app.db.register_all_models()` — the one
+canonical model-module list used by boot, the migration runner and the
+cutover). Audit the current schema and print the planned DDL without
+writing anything or needing a Postgres URL:
+
+```bash
+python -m app.migrations.postgres_rls --dry-run-audit   # exit 1 on any gap
+```
+
+Counts are computed from the live metadata, never hard-coded. The cutover
+dry-run (`python -m app.migrations.cutover`, default mode) likewise writes
+nothing; see `docs/POSTGRES_CUTOVER_RUNBOOK.md`. Decision-layer tables
+(`decision_policies`, `decision_metrics`) are model-registered but keep
+their predicate-required contract in the ORM guard.
+
 ## The psycopg driver ships in the image (M-PROD-04)
 
 `DATABASE_URL=postgres://...` is normalised to `postgresql+psycopg://...`,
