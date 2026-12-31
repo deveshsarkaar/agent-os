@@ -12,6 +12,9 @@ class HousingComAdapter(PortalLeadAdapter):
     action = _ACTION
     auth = (_TOKEN,)
     token_env = _TOKEN
+    signature_env = "HOUSING_COM_WEBHOOK_SECRET"
+    signature_header = "X-Housing-Signature"
+    timestamp_header = "X-Housing-Timestamp"
     base_url = "https://housing.com"
     aliases = {
         "name": ("name", "full_name", "customer_name", "client_name"),
