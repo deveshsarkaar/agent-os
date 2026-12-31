@@ -3,6 +3,11 @@
 Retries, backoff and Retry-After already have focused tests. These are the
 tickets that must hold for the whole fleet rather than for one adapter: one
 timeout, one tenant quota, and one idempotency path.
+
+Operators tune the three seams with environment variables, all read per call:
+``ADAPTER_HTTP_TIMEOUT_SECONDS``, ``ADAPTER_QUOTA_REQUESTS`` /
+``ADAPTER_QUOTA_WINDOW_SECONDS`` / ``ADAPTER_QUOTA_ENABLED``, and
+``ADAPTER_RETRY_*`` for the retry budget.
 """
 from __future__ import annotations
 
