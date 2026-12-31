@@ -289,3 +289,10 @@ def get_tenant_row(db, model, row_id: int, tenant_id: int):
     reveal the row exists.
     """
     return db.scalar(tenant_select(model, tenant_id).where(model.id == row_id))
+
+
+# M4: register the real-estate deep-flow tables in the metadata wherever
+# core models are imported, so create_all / the migration runner / the
+# RLS coverage check always see them.  Imported last: app.realestate
+# reads utcnow from this module.
+from . import realestate as _realestate  # noqa: E402,F401
