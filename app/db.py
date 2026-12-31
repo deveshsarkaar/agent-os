@@ -130,6 +130,8 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "site_visits",
     "mcp_servers",
     "mcp_tool_permissions",
+    "crm_activities",
+    "crm_outbox",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
