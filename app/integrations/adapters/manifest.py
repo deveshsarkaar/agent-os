@@ -222,6 +222,33 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "zoho_crm_list_deal_stages": "read",
         },
     },
+    "freshsales": {
+        "name": "Freshsales",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "freshsales_create_contact": "write",
+            "freshsales_find_contact": "read",
+            "freshsales_create_deal": "write",
+            "freshsales_list_deal_stages": "read",
+        },
+    },
+    "zoho_bigin": {
+        "name": "Zoho Bigin",
+        "auth_kind": "oauth2_token",
+        "scopes": [
+            "ZohoBigin.modules.contacts.CREATE",
+            "ZohoBigin.modules.contacts.READ",
+            "ZohoBigin.modules.pipelines.CREATE",
+            "ZohoBigin.settings.fields.READ",
+        ],
+        "tools": {
+            "zoho_bigin_create_contact": "write",
+            "zoho_bigin_find_contact": "read",
+            "zoho_bigin_create_pipeline_record": "write",
+            "zoho_bigin_list_pipeline_stages": "read",
+        },
+    },
     "pipedrive": {
         "name": "Pipedrive",
         "auth_kind": "api_key",
@@ -317,6 +344,12 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "auth_kind": "webhook_token",
         "scopes": [],
         "tools": {"housing_com_ingest_lead": "write"},
+    },
+    "nobroker": {
+        "name": "NoBroker lead webhook",
+        "auth_kind": "webhook_token",
+        "scopes": [],
+        "tools": {"nobroker_ingest_lead": "write"},
     },
     "meta_graph": {
         "name": "Meta Graph",
