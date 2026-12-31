@@ -36,7 +36,9 @@ _PAID_TOOLS = {
     "stripe_create_payment_link",
     "heygen_create_avatar_video",
     "msg91_send_flow_sms",
-    "leegality_create_sign_request",
+    "leegality_create_sign_request",    "cashfree_create_payment_link",
+    "payu_create_payment_link",
+
 }
 
 
