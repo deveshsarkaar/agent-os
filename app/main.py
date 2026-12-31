@@ -278,6 +278,8 @@ def create_app() -> FastAPI:
 
     from .properties.routes import router as property_router
     app.include_router(property_router)
+    from .realestate.routes import router as realestate_router  # M4
+    app.include_router(realestate_router)
 
     @app.get("/api/ready")
     def ready(db: Session = Depends(get_db)) -> Dict[str, Any]:
