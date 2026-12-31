@@ -38,6 +38,12 @@ class _TemplateMessage(BaseModel):
         Field(max_length=30, description="Template placeholders in the order they occur."),
     ] = Field(default_factory=list)
     media: _Media | None = None
+    idempotency_key: Annotated[
+        str,
+        Field(min_length=1, max_length=255, pattern=r"^[!-~]+$",
+              description="Your own key for this request. The adapter sends it as Idempotency-Key, "
+                          "so a retried call cannot create a second object."),
+    ] | None = None
 
 
 class GupshupAdapter(Adapter):

@@ -40,10 +40,21 @@ def test_tool_contract():
     assert GBP.auth == ("GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN",)
     assert GBP.base_url == "https://mybusiness.googleapis.com"
     tools = {tool["name"]: tool for tool in GBP.tools()}
-    assert set(tools) == {"google_business_list_reviews", "google_business_reply_to_review"}
+    assert set(tools) == {
+        "google_business_list_reviews",
+        "google_business_get_review",
+        "google_business_reply_to_review",
+        "google_business_delete_reply",
+    }
     assert tools["google_business_list_reviews"]["input_schema"]["required"] == ["account_id", "location_id"]
+    assert tools["google_business_get_review"]["input_schema"]["required"] == [
+        "account_id", "location_id", "review_id",
+    ]
     assert tools["google_business_reply_to_review"]["input_schema"]["required"] == [
         "account_id", "location_id", "review_id", "comment",
+    ]
+    assert tools["google_business_delete_reply"]["input_schema"]["required"] == [
+        "account_id", "location_id", "review_id",
     ]
     for tool in tools.values():
         assert tool["input_schema"]["additionalProperties"] is False
@@ -105,6 +116,72 @@ def test_reply_puts_a_review_reply(monkeypatch, fake_http):
     assert result.ok and result.reference == "2026-12-31T04:00:00Z"
 
 
+def test_get_review_reads_the_documented_path(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={
+        "reviewId": REVIEW,
+        "starRating": "FIVE",
+        "comment": "Sold our flat in a week.",
+        "reviewReply": {"comment": "Thank you!", "updateTime": "2026-12-30T09:00:00Z"},
+    }))
+    result = GBP.execute("google_business_get_review", {
+        "account_id": ACCOUNT, "location_id": LOCATION, "review_id": REVIEW,
+    })
+    request = requests[0]
+    assert request.method == "GET"
+    assert request.url.path == f"/v4/accounts/{ACCOUNT}/locations/{LOCATION}/reviews/{REVIEW}"
+    assert dict(request.url.params) == {}
+    assert request.headers["authorization"] == f"Bearer {TOKEN}"
+    assert result.ok and result.reference == REVIEW
+    assert result.raw["reviewReply"]["comment"] == "Thank you!"
+
+
+@pytest.mark.parametrize("body,problem", [
+    ({"reviewId": "someone-elses-review"}, "provider answered about another review"),
+    ({"starRating": "FIVE"}, "response did not confirm the review"),
+])
+def test_get_review_refuses_an_answer_about_another_review(monkeypatch, fake_http, body, problem):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json=body))
+    with pytest.raises(IntegrationError, match=problem):
+        GBP.execute("google_business_get_review", {
+            "account_id": ACCOUNT, "location_id": LOCATION, "review_id": REVIEW,
+        })
+    assert len(requests) == 1
+
+
+def test_delete_reply_deletes_the_documented_path(monkeypatch, fake_http):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(200, json={}))
+    result = GBP.execute("google_business_delete_reply", {
+        "account_id": ACCOUNT, "location_id": LOCATION, "review_id": REVIEW,
+    })
+    request = requests[0]
+    assert request.method == "DELETE"
+    assert request.url.path == f"/v4/accounts/{ACCOUNT}/locations/{LOCATION}/reviews/{REVIEW}/reply"
+    assert request.content == b""
+    assert result.ok and result.reference == REVIEW
+    assert result.raw == {"review_id": REVIEW, "reply": "deleted"}
+
+
+@pytest.mark.parametrize("reply", [
+    {"status_code": 200, "json": {"error": {"message": "review not found"}}},
+    {"status_code": 200, "content": b"<html>sign in</html>"},
+])
+def test_delete_reply_refuses_an_unconfirmed_answer(monkeypatch, fake_http, reply):
+    requests, responses = fake_http
+    configure(monkeypatch)
+    responses.append(httpx.Response(**reply))
+    with pytest.raises(IntegrationError, match="google_business"):
+        GBP.execute("google_business_delete_reply", {
+            "account_id": ACCOUNT, "location_id": LOCATION, "review_id": REVIEW,
+        })
+    assert len(requests) == 1
+
+
 @pytest.mark.parametrize("action,params,problem", [
     ("google_business_list_reviews", {"account_id": "../etc", "location_id": LOCATION}, "invalid or missing account_id"),
     ("google_business_list_reviews", {"account_id": ACCOUNT, "location_id": "a/b"}, "invalid or missing location_id"),
@@ -112,6 +189,10 @@ def test_reply_puts_a_review_reply(monkeypatch, fake_http):
     ("google_business_list_reviews", {"account_id": ACCOUNT, "location_id": LOCATION, "order_by": "starRating"}, "invalid order_by"),
     ("google_business_reply_to_review", {"account_id": ACCOUNT, "location_id": LOCATION,
                              "review_id": REVIEW, "comment": "   "}, "comment must be 1-4096"),
+    ("google_business_get_review", {"account_id": ACCOUNT, "location_id": LOCATION,
+                                    "review_id": "../reviews"}, "invalid or missing review_id"),
+    ("google_business_delete_reply", {"account_id": ACCOUNT, "location_id": LOCATION,
+                                       "review_id": "a/b"}, "invalid or missing review_id"),
 ])
 def test_input_is_validated_before_transport(monkeypatch, fake_http, action, params, problem):
     requests, _ = fake_http
