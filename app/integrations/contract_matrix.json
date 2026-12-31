@@ -1,5 +1,5 @@
 {
-  "adapter_count": 39,
+  "adapter_count": 42,
   "adapters": [
     {
       "auth": [
@@ -131,6 +131,43 @@
         {
           "invalid_input": "covered",
           "name": "firecrawl_search",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "FRESHSALES_API_KEY",
+        "FRESHSALES_HOST"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "freshsales",
+      "provider_error": "covered",
+      "success_tool": "freshsales_create_contact",
+      "tools": [
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "freshsales_create_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "freshsales_find_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "freshsales_create_deal",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "freshsales_list_deal_stages",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -536,6 +573,24 @@
     },
     {
       "auth": [
+        "NOBROKER_WEBHOOK_TOKEN"
+      ],
+      "department": "lead_research",
+      "http_success": "covered",
+      "key": "nobroker",
+      "provider_error": "not_applicable_webhook_only",
+      "success_tool": "nobroker_ingest_lead",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "nobroker_ingest_lead",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "PIPEDRIVE_API_TOKEN"
       ],
       "department": "sales",
@@ -911,6 +966,43 @@
     },
     {
       "auth": [
+        "ZOHO_BIGIN_ACCESS_TOKEN",
+        "ZOHO_BIGIN_API_DOMAIN"
+      ],
+      "department": "sales",
+      "http_success": "covered",
+      "key": "zoho_bigin",
+      "provider_error": "covered",
+      "success_tool": "zoho_bigin_create_contact",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_create_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_find_contact",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "zoho_bigin_create_pipeline_record",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "zoho_bigin_list_pipeline_stages",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "ZOHO_CRM_ACCESS_TOKEN",
         "ZOHO_CRM_API_DOMAIN"
       ],
@@ -961,5 +1053,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 78
+  "tool_count": 87
 }
