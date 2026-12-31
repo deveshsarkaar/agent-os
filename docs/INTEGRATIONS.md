@@ -60,11 +60,16 @@ These apply to every adapter and are read per call, so an operator can change th
    `true` only means every credential variable is non-empty. It does not prove the
    key is valid.
 3. **Does the provider accept it?**
-   Run the sandbox smoke script for that connector when it is present -
+   Run the sandbox smoke script for that connector -
    `python scripts/check_<key>.py`. It makes one real call when the credential is
-   set and prints `SKIP` when it is not, and it never prints a secret. Where no
-   script exists yet, call the first tool listed for the connector with a narrow
-   input and confirm a provider reference comes back.
+   set and prints `SKIP` when it is not, and it never prints a secret.
+   `python scripts/check_all.py` runs every connector's check and ends with a
+   coverage line, `coverage: 43 adapters - 19 read, 5 local, 19 write-gated`,
+   then `summary: N ok, N skipped, N failed`. A check either reads provider data,
+   parses a sample webhook delivery locally, or - for a connector whose only
+   tools write or spend - stays gated until `CHECK_ALLOW_WRITE=1` and the
+   `CHECK_*` identifiers in `scripts/check_common.py` are set, so a plain run
+   never sends a message or spends money.
 4. **Does a webhook verify?** Send the provider's own test event (most dashboards
    have a "send test" button) and confirm a `202`/`200` and no
    `WebhookRejected` in the log.
@@ -82,6 +87,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Twilio Programmable Voice | `twilio_voice` | calling | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 1 |
 | Vapi | `vapi` | calling | paid | `VAPI_API_KEY` | 5 |
 | Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 1 |
+| Google Business Profile | `google_business` | content | write | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` | 2 |
 | HeyGen | `heygen` | content | paid | `HEYGEN_API_KEY` | 1 |
 | Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 4 |
 | LinkedIn | `linkedin` | content | write | `LINKEDIN_ACCESS_TOKEN` | 2 |
@@ -102,7 +108,10 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | MSG91 | `msg91` | outreach | paid | `MSG91_AUTH_KEY` | 2 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
 | SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 2 |
+| SendGrid Inbound Parse | `sendgrid_inbound` | outreach | read | `SENDGRID_INBOUND_PARSE_TOKEN` | 1 |
+| Slack | `slack` | outreach | write | `SLACK_BOT_TOKEN` | 2 |
 | Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
+| Twilio Programmable Messaging | `twilio_sms` | outreach | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 2 |
 | Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
 | WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 6 |
 | Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
@@ -395,7 +404,7 @@ A property visit has three lifecycle messages: `confirmation` when the slot is b
 | `brevo_send_email` | write | Send one transactional email from a verified sender using Brevo. |
 | `brevo_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected. `brevo_send_visit_email` sends one lead one visit message: a display name, a comma-separated list or an angle-bracket address is refused rather than guessed at.
+**Notes.** The sender address or its domain must be validated in Brevo, or mail is rejected.
 
 ### `msg91` - MSG91
 
@@ -418,8 +427,10 @@ A property visit has three lifecycle messages: `confirmation` when the slot is b
 | `msg91_send_flow_sms` | paid | Send one DLT-approved SMS template to up to 100 recipients. |
 | `msg91_add_dlt_template` | write | Register an SMS template on MSG91 with its DLT template ID and sender ID. |
 
-**Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint. Indian carriers reject a send whose header is not the DLT-registered sender, so `msg91_send_flow_sms` takes an optional `sender` (the 6-character DLT header) when the flow leaves it open. `msg91_add_dlt_template` posts the template body, the sender ID, the template name and the DLT template ID from the DLT portal, and returns MSG91's template ID; the template still has to be approved at the carrier before a send will deliver.
+**Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint.
 
+
+**DLT.** Indian carriers reject a send whose header is not the DLT-registered sender, so `msg91_send_flow_sms` takes an optional `sender` (the 6-character DLT header) when the flow leaves it open. `msg91_add_dlt_template` posts the template body, the sender ID, the template name and the DLT template ID from the DLT portal, and returns MSG91's template ID; the template still has to be approved at the carrier before a send will deliver.
 
 ### `resend` - Resend
 
@@ -465,7 +476,53 @@ A property visit has three lifecycle messages: `confirmation` when the slot is b
 | `sendgrid_send_email` | write | Submit one email from a verified sender using SendGrid. |
 | `sendgrid_send_visit_email` | write | Send the site-visit email for a booked, upcoming or missed visit, with the same copy the WhatsApp templates use. |
 
-**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves. `sendgrid_send_visit_email` sends both parts (plain text and HTML) so the visit reads the same in either client, and refuses an address list rather than picking one recipient.
+**Notes.** Sender authentication (domain or single sender) must be verified before mail leaves.
+
+### `sendgrid_inbound` - SendGrid Inbound Parse
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.sendgrid.com` |
+| Approval class | read |
+| Credentials | `SENDGRID_INBOUND_PARSE_TOKEN` |
+| Auth kind | webhook_token |
+
+**Where to get it.** You choose this token: a long random string that appears both in the Inbound Parse destination URL and in the server environment. SendGrid sends nothing that identifies it, so the URL token is the whole credential.
+
+**Verify.** `python scripts/check_sendgrid_inbound.py` checks the configured token against a sample delivery and prints `OK` or `SKIP`. It parses locally and sends no request.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `sendgrid_inbound_parse` | read | Verify a delivery's token and normalize sender, recipients, subject, text, html and attachment metadata. Parses locally; sends no request. |
+
+**Notes.** Point the receiving domain's MX record at `mx.sendgrid.net` and set the destination URL under Settings > Inbound Parse. The base URL above only describes the provider; parsing never calls it, and attachment URLs are not fetched from here.
+
+### `slack` - Slack
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://slack.com` |
+| Approval class | write |
+| Credentials | `SLACK_BOT_TOKEN` |
+| Auth kind | bearer_token |
+| Provider scopes | `chat:write`, `channels:read` |
+
+**Where to get it.** api.slack.com/apps > Create New App > OAuth & Permissions: add the bot scopes `chat:write` and `channels:read`, install the app to the workspace and copy the Bot User OAuth Token.
+
+**Verify.** `python scripts/check_slack.py` calls `conversations.list` with a limit of one and prints `OK` with the page cursor, or `SKIP` without the token.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `slack_post_message` | write | Post one message to a channel, optionally in a thread and with Block Kit blocks. |
+| `slack_list_channels` | read | List the channels the bot's token can see, one page at a time. |
+
+**Notes.** Slack answers a refused call with HTTP 200 and `ok: false`, so the adapter reads the body, not the status. The bot must be invited to a private channel before it can post there.
 
 ### `telegram` - Telegram Bot API
 
@@ -488,6 +545,29 @@ A property visit has three lifecycle messages: `confirmation` when the slot is b
 | `telegram_send_message` | write | Send one text message to a chat the Telegram bot can access. |
 
 **Notes.** A bot can only message a chat that has started it.
+
+### `twilio_sms` - Twilio Programmable Messaging
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.twilio.com` |
+| Approval class | paid |
+| Credentials | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Twilio Console > Account Info for the Account SID, and Account > API keys & tokens to create a Standard key: the key SID and secret authenticate the request, and the key can be revoked without rotating the account auth token.
+
+**Verify.** `python scripts/check_twilio_sms.py` reads one existing message named by `CHECK_TWILIO_MESSAGE_SID` and never sends. Sending needs `CHECK_ALLOW_WRITE=1` and a destination, because every SMS is billed.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `twilio_sms_send_message` | paid | Send one SMS from a number or messaging service. |
+| `twilio_sms_get_message` | read | Read one message: status, segments, price and error code. |
+
+**Notes.** SMS is billed per segment, so a long body costs more than one message. Twilio has no idempotency key, so a send is attempted exactly once and is never retried automatically. Indian destinations need DLT registration and an approved sender.
 
 ### `wabridge` - Wabridge
 
@@ -542,7 +622,7 @@ A property visit has three lifecycle messages: `confirmation` when the slot is b
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
 
-**Templates.** The two template tools work on the WhatsApp Business Account, so they need `WHATSAPP_BUSINESS_ACCOUNT_ID` (WhatsApp Manager → Account tools → Account info) in addition to the token. `whatsapp_cloud_create_template` submits a name, language, category (`UTILITY`, `MARKETING` or `AUTHENTICATION`) and Meta's component array; the template is not usable until Meta approves it, and `whatsapp_cloud_list_templates` reports `APPROVED`, `PENDING`, `REJECTED`, `PAUSED`, `DISABLED` or `IN_APPEAL` with the quality score and rejection reason. Visit templates are created once and then named through `WHATSAPP_VISIT_TEMPLATE_CONFIRMATION`, `..._REMINDER` and `..._NO_SHOW_RECOVERY`.
+**Templates.** The two template tools work on the WhatsApp Business Account, so they need `WHATSAPP_BUSINESS_ACCOUNT_ID` (WhatsApp Manager, Account tools, Account info) in addition to the token. `whatsapp_cloud_create_template` submits a name, language, category (`UTILITY`, `MARKETING` or `AUTHENTICATION`) and Meta's component array; the template is not usable until Meta approves it, and `whatsapp_cloud_list_templates` reports `APPROVED`, `PENDING`, `REJECTED`, `PAUSED`, `DISABLED` or `IN_APPEAL` with the quality score and rejection reason. Visit templates are created once and then named through `WHATSAPP_VISIT_TEMPLATE_CONFIRMATION`, `..._REMINDER` and `..._NO_SHOW_RECOVERY`.
 
 **Delivery receipts.** Subscribe the app's `messages` webhook field, then pass each delivery's raw body and its `X-Hub-Signature-256` header to `whatsapp_cloud_parse_delivery_receipts`. It verifies the signature with `WHATSAPP_APP_SECRET`, refuses a stale or replayed delivery, and returns one receipt per status with the message id, the state (`sent`, `delivered`, `read`, `failed`), the trigger time and, for a failure, the provider's error code. Give `whatsapp_cloud_send_visit_message` a `tracking_id` (the visit id) and the provider echoes it back as `biz_opaque_callback_data`, so a receipt names the visit it is about. A status of `played` is documented for voice messages only and is ignored here.
 
@@ -940,6 +1020,30 @@ Publishing and rendering: social posts, video renders, uploads.
 | `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
 
 **Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
+
+### `google_business` - Google Business Profile
+
+| | |
+|---|---|
+| Department | content |
+| Base URL | `https://mybusiness.googleapis.com` |
+| Approval class | write |
+| Credentials | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` |
+| Auth kind | oauth2_token |
+| Provider scopes | `https://www.googleapis.com/auth/business.manage` |
+
+**Where to get it.** Google Cloud project with the Business Profile API enabled, an OAuth consent screen, and an access token for an account that manages the location, carrying `https://www.googleapis.com/auth/business.manage`.
+
+**Verify.** `python scripts/check_google_business.py` lists one review for `CHECK_GBP_ACCOUNT_ID` and `CHECK_GBP_LOCATION_ID`, and prints `SKIP` when either is unset.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `google_business_list_reviews` | read | List a verified location's reviews with its average rating and review count. |
+| `google_business_reply_to_review` | write | Create or replace the public reply to one review on a verified location. |
+
+**Notes.** A reply is published publicly under the business name, and `google_business_reply_to_review` replaces an existing reply rather than adding a second one. Only verified locations answer, and the account and location IDs are the numeric ones the Business Profile APIs use.
 
 ### `heygen` - HeyGen
 
