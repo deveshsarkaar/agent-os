@@ -109,6 +109,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "exotel_connect_call": "paid",
             "exotel_get_call": "read",
             "exotel_list_calls": "read",
+            "exotel_call_event": "read",
         },
     },
     "vapi": {
@@ -121,6 +122,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "vapi_list_calls": "read",
             "vapi_update_call": "write",
             "vapi_delete_call": "write",
+            "vapi_call_event": "read",
         },
     },
     "retell": {

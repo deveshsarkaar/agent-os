@@ -105,3 +105,40 @@ def accepted(
     if not isinstance(reference, str) or not reference.strip():
         raise IntegrationError(f"{adapter.key}: response missing call reference")
     return adapter.result(action, reference, raw)
+
+
+def string_map(
+    provider: str, value: object, name: str, *, entries: int = 20
+) -> dict[str, str] | None:
+    """Validate an optional provider metadata object of short string values."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise IntegrationError(f"{provider}: {name} must be an object")
+    if len(value) > entries:
+        raise IntegrationError(f"{provider}: {name} has too many entries")
+    cleaned: dict[str, str] = {}
+    for key, item in value.items():
+        if not isinstance(key, str) or not key.strip() or len(key) > 64:
+            raise IntegrationError(f"{provider}: invalid {name} key")
+        if isinstance(item, bool) or not isinstance(item, (str, int, float)):
+            raise IntegrationError(f"{provider}: {name} values must be strings")
+        cleaned[key] = str(item)
+        if len(cleaned[key]) > 256:
+            raise IntegrationError(f"{provider}: {name} value is too long")
+    return cleaned
+
+
+def https_url(provider: str, value: object, name: str) -> str:
+    """Validate a callback URL the provider will POST to."""
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or len(value) > 2048
+        or any(character.isspace() for character in value.strip())
+    ):
+        raise IntegrationError(f"{provider}: {name} must be an HTTPS URL")
+    url = value.strip()
+    if not url.startswith("https://") or len(url) == len("https://"):
+        raise IntegrationError(f"{provider}: {name} must be an HTTPS URL")
+    return url

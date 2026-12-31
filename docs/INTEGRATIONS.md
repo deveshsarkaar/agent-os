@@ -687,6 +687,8 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 
 Outbound voice: click-to-call, programmable calls and AI voice agents.
 
+**Call events.** The providers that push call status callbacks (Vapi, Exotel) expose one more tool that verifies a delivery and maps it onto a canonical call event: the call with its status, disposition (`connected`, `no_answer`, `busy`, `voicemail`, `failed`, `in_progress` or `unknown`), direction, both numbers, times, duration and recording, the lead it belongs to, and the CRM activity a sync should record (`activity`, `outcome`, `suggested_lead_status`). `suggested_lead_status` is a canonical hint - `contacted`, `attempted`, `unreachable` - that a CRM adapter maps onto its own stages; it is never a provider picklist value. The tool takes the exact raw request body, so a signature over those bytes verifies, and `event_key` is stable per call and event, so a provider retry lands on the same event. A delivery the replay guard has already accepted is answered with `duplicate: true` instead of an error.
+
 ### `exotel` - Exotel
 
 | | |
@@ -708,8 +710,9 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `exotel_connect_call` | paid | Call an agent's number first, then dial and connect the customer's number. |
 | `exotel_get_call` | read | Read one Exotel call: status, duration, price, recording and, with details, per-leg information. |
 | `exotel_list_calls` | read | List Exotel call records for one DateCreated window, optionally filtered by status, page size or cursor. |
+| `exotel_call_event` | read | Verify one Exotel voice status callback and map it onto the canonical call event: status, disposition, lead and CRM activity. |
 
-**Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet.
+**Notes.** `exotel_connect_call` is metered per call. A trial account can only dial numbers allowed on it, so a rejected call usually means the destination is not allowed yet. Pass `status_callback` to receive the status callback, `status_callback_json` for a JSON body instead of Exotel's default form encoding (both are accepted), `status_callback_events` to add the answered event, `custom_field` (128 characters) to carry a lead reference through, and `time_limit` for a maximum call duration. Exotel retries a callback up to twice, so a repeated delivery is acknowledged with `duplicate: true`. Callback times are account-local wall-clock time with no zone, and the canonical event keeps them as Exotel states them rather than guessing a zone.
 
 ### `knowlarity` - Knowlarity
 
@@ -822,8 +825,9 @@ Outbound voice: click-to-call, programmable calls and AI voice agents.
 | `vapi_list_calls` | read | List this organization's Vapi calls, newest first, optionally filtered by assistant, phone number, call ID or a created/updated time window. |
 | `vapi_update_call` | write | Set the reference name Vapi stores on a call, for example a lead or contact reference. |
 | `vapi_delete_call` | write | Delete a Vapi call record by ID. |
+| `vapi_call_event` | read | Verify one Vapi server-message delivery and map it onto the canonical call event: status, disposition, lead and CRM activity. |
 
-**Notes.** `vapi_delete_call` deletes the call record, not just a tag. Calls are metered per minute.
+**Notes.** `vapi_delete_call` deletes the call record, not just a tag. Calls are metered per minute. `vapi_create_call` can tag the call with a reference `name` and a `metadata` object such as `lead_id` and `crm_deal_id`; the adapter reads both back in `vapi_call_event`. Vapi sends an `end-of-call-report` for calls that never connect too, with empty conversation fields, and can deliver the same report twice: the second delivery is acknowledged with `duplicate: true`. `VAPI_WEBHOOK_SECRET` is the shared secret Vapi sends as `X-Vapi-Secret`, or the key of a custom HMAC credential whose signature arrives on `x-signature` with `x-timestamp`.
 
 ## Sales / CRM
 
