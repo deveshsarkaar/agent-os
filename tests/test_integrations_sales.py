@@ -360,3 +360,244 @@ def test_http_errors_expose_provider_and_status_not_response_body(
             {"line_items": [{"price_id": "price_Alpha", "quantity": 1}]},
         )
     assert len(requests) == 1
+
+
+# --- Deal stage sync (Ticket 4) -------------------------------------------------
+
+_PIPELINES = {
+    "results": [
+        {
+            "id": "701",
+            "label": "Sales Pipeline",
+            "stages": [
+                {"id": "101", "label": "Appointment Scheduled"},
+                {"id": "102", "label": "Visit Done"},
+            ],
+        },
+        {
+            "id": "702",
+            "label": "Rentals",
+            "stages": [{"id": "201", "label": "Visit Done"}],
+        },
+    ]
+}
+
+
+@pytest.fixture
+def mock_sequence(monkeypatch):
+    """Answer a fixed list of (status, json) responses, in order."""
+
+    def install(*responses):
+        requests = []
+        remaining = list(responses)
+
+        def handler(request):
+            requests.append(request)
+            assert remaining, "Unexpected provider HTTP request"
+            status, raw = remaining.pop(0)
+            return httpx.Response(status, json=raw) if raw is not None else httpx.Response(status)
+
+        transport = httpx.MockTransport(handler)
+        monkeypatch.setattr(
+            httpx.HTTPTransport,
+            "handle_request",
+            lambda self, request: transport.handle_request(request),
+        )
+        return requests
+
+    return install
+
+
+def test_hubspot_update_deal_stage_by_id(credentials, mock_sequence):
+    requests = mock_sequence((200, {"id": "15", "properties": {"dealstage": "102"}}))
+    result = hubspot.ADAPTER.execute(
+        "hubspot_update_deal_stage", {"deal_id": "15", "stage_id": "102"}
+    )
+    (request,) = requests
+    assert request.method == "PATCH"
+    assert str(request.url) == "https://api.hubapi.com/crm/v3/objects/deals/15"
+    assert request.headers["Authorization"] == "Bearer fixture-token"
+    assert json.loads(request.content) == {"properties": {"dealstage": "102"}}
+    assert result.reference == "15"
+
+
+def test_hubspot_update_deal_stage_by_label_resolves_the_pipeline_stage(
+    credentials, mock_sequence
+):
+    requests = mock_sequence((200, _PIPELINES), (200, {"id": "15"}))
+    result = hubspot.ADAPTER.execute(
+        "hubspot_update_deal_stage",
+        {"deal_id": "15", "stage_label": "visit done", "pipeline_id": "702"},
+    )
+    lookup, patch = requests
+    assert lookup.method == "GET"
+    assert str(lookup.url) == "https://api.hubapi.com/crm/v3/pipelines/deals?pipelineId=702"
+    assert json.loads(patch.content) == {"properties": {"dealstage": "201"}}
+    assert result.reference == "15"
+
+
+def test_hubspot_ambiguous_stage_label_is_refused(credentials, mock_sequence):
+    requests = mock_sequence((200, _PIPELINES))
+    with pytest.raises(IntegrationError, match="stage label matches no single pipeline stage"):
+        hubspot.ADAPTER.execute(
+            "hubspot_update_deal_stage", {"deal_id": "15", "stage_label": "Visit Done"}
+        )
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("params", [
+    {"deal_id": "15"},
+    {"deal_id": "15", "stage_id": "102", "stage_label": "Visit Done"},
+    {"deal_id": "../notes", "stage_id": "102"},
+])
+def test_hubspot_deal_stage_refuses_invalid_input(credentials, monkeypatch, params):
+    with pytest.raises(IntegrationError, match="invalid input for hubspot_update_deal_stage"):
+        hubspot.ADAPTER.execute("hubspot_update_deal_stage", params)
+
+
+def test_hubspot_find_deal_returns_the_first_match(credentials, mock_sequence):
+    raw = {"total": 1, "results": [{"id": "15", "properties": {"dealname": "Asha - 3BHK"}}]}
+    requests = mock_sequence((200, raw))
+    result = hubspot.ADAPTER.execute("hubspot_find_deal", {"query": "Asha"})
+    (request,) = requests
+    assert request.method == "POST"
+    assert str(request.url) == "https://api.hubapi.com/crm/v3/objects/deals/search"
+    assert json.loads(request.content) == {
+        "query": "Asha",
+        "limit": 5,
+        "properties": ["dealname", "dealstage", "pipeline", "amount", "closedate"],
+    }
+    assert result.reference == "15" and result.raw == raw
+
+
+def test_hubspot_find_deal_with_no_match_has_no_reference(credentials, mock_sequence):
+    requests = mock_sequence((200, {"total": 0, "results": []}))
+    result = hubspot.ADAPTER.execute(
+        "hubspot_find_deal", {"query": "nothing", "pipeline_id": "701"}
+    )
+    (request,) = requests
+    assert json.loads(request.content)["filterGroups"] == [
+        {"filters": [{"propertyName": "pipeline", "operator": "EQ", "value": "701"}]}
+    ]
+    assert result.reference == ""
+
+
+def test_hubspot_create_deal(credentials, mock_sequence):
+    requests = mock_sequence((201, {"id": "88"}))
+    result = hubspot.ADAPTER.execute("hubspot_create_deal", {
+        "dealname": "Asha - Palm Grove 3BHK",
+        "stage_id": "101",
+        "pipeline_id": "701",
+        "amount": "5500000.00",
+        "close_date": "2027-02-01",
+    })
+    (request,) = requests
+    assert request.method == "POST"
+    assert str(request.url) == "https://api.hubapi.com/crm/v3/objects/deals"
+    assert json.loads(request.content) == {"properties": {
+        "dealname": "Asha - Palm Grove 3BHK",
+        "dealstage": "101",
+        "pipeline": "701",
+        "amount": "5500000.00",
+        "closedate": "2027-02-01",
+    }}
+    assert result.reference == "88"
+
+
+def test_zoho_update_deal_stage(credentials, mock_sequence):
+    requests = mock_sequence(
+        (200, {"data": [{"status": "success", "code": "SUCCESS", "details": {"id": "70"}}]})
+    )
+    result = zoho_crm.ADAPTER.execute(
+        "zoho_crm_update_deal_stage", {"deal_id": "70", "stage": "Site Visit Done"}
+    )
+    (request,) = requests
+    assert request.method == "PUT"
+    assert str(request.url) == "https://sandbox.zohoapis.in/crm/v8/Deals"
+    assert request.headers["Authorization"] == "Zoho-oauthtoken fixture-token"
+    assert json.loads(request.content) == {
+        "data": [{"id": "70", "Stage": "Site Visit Done"}],
+        "trigger": [],
+        "skip_feature_execution": [{"name": "cadences"}],
+    }
+    assert result.reference == "70"
+
+
+def test_zoho_find_deal_builds_a_criteria_search(credentials, mock_sequence):
+    raw = {"data": [{"id": "70", "Deal_Name": "Asha - 3BHK", "Stage": "Qualification"}]}
+    requests = mock_sequence((200, raw))
+    result = zoho_crm.ADAPTER.execute(
+        "zoho_crm_find_deal", {"field": "Phone", "operator": "contains", "value": "9876543210"}
+    )
+    (request,) = requests
+    assert request.method == "GET"
+    assert str(request.url).startswith("https://sandbox.zohoapis.in/crm/v8/Deals/search?")
+    assert dict(request.url.params) == {
+        "criteria": "(Phone:contains:9876543210)",
+        "fields": "Deal_Name,Stage,Amount,Pipeline,Closing_Date",
+        "per_page": "5",
+    }
+    assert result.reference == "70" and result.raw == raw
+
+
+def test_zoho_find_deal_treats_204_as_no_match(credentials, mock_sequence):
+    requests = mock_sequence((204, None))
+    result = zoho_crm.ADAPTER.execute("zoho_crm_find_deal", {"value": "nothing"})
+    assert len(requests) == 1
+    assert result.reference == "" and result.raw == {"data": []}
+
+
+@pytest.mark.parametrize("value", ["(Phone:equals:1)", "x)y", "back\\slash"])
+def test_zoho_find_deal_refuses_criteria_injection(credentials, value):
+    with pytest.raises(IntegrationError, match="invalid input for zoho_crm_find_deal"):
+        zoho_crm.ADAPTER.execute("zoho_crm_find_deal", {"value": value})
+
+
+def test_zoho_create_deal(credentials, mock_sequence):
+    requests = mock_sequence(
+        (200, {"data": [{"status": "success", "code": "SUCCESS", "details": {"id": "71"}}]})
+    )
+    result = zoho_crm.ADAPTER.execute("zoho_crm_create_deal", {
+        "deal_name": "Asha - Palm Grove 3BHK",
+        "stage": "Qualification",
+        "amount": "5500000",
+        "closing_date": "2027-02-01",
+    })
+    (request,) = requests
+    assert request.method == "POST"
+    assert json.loads(request.content)["data"] == [{
+        "Deal_Name": "Asha - Palm Grove 3BHK",
+        "Stage": "Qualification",
+        "Amount": "5500000",
+        "Closing_Date": "2027-02-01",
+    }]
+    assert result.reference == "71"
+
+
+def test_zoho_list_deal_stages(credentials, mock_sequence):
+    requests = mock_sequence((200, {"fields": [
+        {"api_name": "Deal_Name", "data_type": "text"},
+        {"api_name": "Stage", "data_type": "picklist", "pick_list_values": [
+            {"display_value": "Qualification", "actual_value": "Qualification"},
+            {"display_value": "Site Visit Done", "actual_value": "Visit Done"},
+            {"display_value": "Closed Lost", "actual_value": "Closed Lost"},
+        ]},
+    ]}))
+    result = zoho_crm.ADAPTER.execute("zoho_crm_list_deal_stages", {})
+    (request,) = requests
+    assert str(request.url) == "https://sandbox.zohoapis.in/crm/v8/settings/fields?module=Deals"
+    assert result.raw["stages"] == [
+        {"label": "Qualification", "value": "Qualification"},
+        {"label": "Site Visit Done", "value": "Visit Done"},
+        {"label": "Closed Lost", "value": "Closed Lost"},
+    ]
+    assert result.reference == ""
+
+
+def test_zoho_deal_stage_sync_never_fakes_success(credentials, mock_sequence):
+    mock_sequence((200, {"data": [{"status": "error", "code": "INVALID_DATA",
+                                   "details": {"id": "70"}}]}))
+    with pytest.raises(IntegrationError, match="did not confirm the deal stage change"):
+        zoho_crm.ADAPTER.execute(
+            "zoho_crm_update_deal_stage", {"deal_id": "70", "stage": "Nope"}
+        )
