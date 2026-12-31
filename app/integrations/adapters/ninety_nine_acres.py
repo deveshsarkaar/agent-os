@@ -12,6 +12,9 @@ class NinetyNineAcresAdapter(PortalLeadAdapter):
     action = _ACTION
     auth = (_TOKEN,)
     token_env = _TOKEN
+    signature_env = "NINETY_NINE_ACRES_WEBHOOK_SECRET"
+    signature_header = "X-99acres-Signature"
+    timestamp_header = "X-99acres-Timestamp"
     base_url = "https://www.99acres.com"
     aliases = {
         "name": ("name", "lead_name", "customer_name", "client_name"),

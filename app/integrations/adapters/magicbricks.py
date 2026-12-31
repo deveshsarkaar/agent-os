@@ -12,6 +12,9 @@ class MagicBricksAdapter(PortalLeadAdapter):
     action = _ACTION
     auth = (_TOKEN,)
     token_env = _TOKEN
+    signature_env = "MAGICBRICKS_WEBHOOK_SECRET"
+    signature_header = "X-MagicBricks-Signature"
+    timestamp_header = "X-MagicBricks-Timestamp"
     base_url = "https://www.magicbricks.com"
     aliases = {
         "name": ("name", "lead_name", "customer_name", "contact_name"),
