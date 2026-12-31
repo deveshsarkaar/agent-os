@@ -10,6 +10,7 @@ from .buffer import ADAPTER as BUFFER
 from .exa import ADAPTER as EXA
 from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
+from .freshsales import ADAPTER as FRESHSALES
 from .google_ads import ADAPTER as GOOGLE_ADS
 from .google_calendar import ADAPTER as GOOGLE_CALENDAR
 from .heygen import ADAPTER as HEYGEN
@@ -26,6 +27,7 @@ from .meta_graph import ADAPTER as META_GRAPH
 from .meta_lead_ads import ADAPTER as META_LEAD_ADS
 from .msg91 import ADAPTER as MSG91
 from .ninety_nine_acres import ADAPTER as NINETY_NINE_ACRES
+from .nobroker import ADAPTER as NOBROKER
 from .pipedrive import ADAPTER as PIPEDRIVE
 from .plivo import ADAPTER as PLIVO
 from .razorpay import ADAPTER as RAZORPAY
@@ -42,6 +44,7 @@ from .vapi import ADAPTER as VAPI
 from .wabridge import ADAPTER as WABRIDGE
 from .whatsapp_cloud import ADAPTER as WHATSAPP_CLOUD
 from .youtube_data import ADAPTER as YOUTUBE_DATA
+from .zoho_bigin import ADAPTER as ZOHO_BIGIN
 from .zoho_crm import ADAPTER as ZOHO_CRM
 
 __all__ = ["ALL_ADAPTERS", "get_adapter"]
@@ -50,8 +53,9 @@ ALL_ADAPTERS: list[Adapter] = [
     TWILIO_VOICE, EXOTEL, VAPI, RETELL, PLIVO, KNOWLARITY,
     RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE,
     HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR,
+    FRESHSALES, ZOHO_BIGIN,
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
-    NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM,
+    NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM, NOBROKER,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
     GOOGLE_ADS, SALESFORCE, LEADSQUARED, MSG91, LEEGALITY,
 ]
