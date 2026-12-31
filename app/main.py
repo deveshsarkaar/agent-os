@@ -31,8 +31,9 @@ from .models import (Agent, AuditEvent, EventOutbox, Industry, Membership, TaskR
 from .orchestrator import APPROVAL_STEPS, decide, enqueue, claim, complete, fail, request_approval
 from .runtime import get_provider
 from .observability import HardeningMiddleware
-from .security import (current_user, hash_password, issue_token, resolve_tenant,
-                       revoke_token, verify_password)
+from .security import (current_user, demo_read_tenant_id, hash_password,
+                       issue_token, resolve_tenant, revoke_token,
+                       verify_password)
 from .taxonomy import preview, seed_taxonomy
 from .tooling import grant_permissions, tools_for_agent
 from .voice.profiles import resolve_voice_profile
@@ -225,7 +226,14 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Workforce OS", version=settings.app_version, lifespan=lifespan)
+    # Production never serves the API schema/docs publicly; other
+    # environments keep them for local development.
+    _prod = settings.environment.strip().lower() in ("production", "prod")
+    app = FastAPI(title="AI Workforce OS", version=settings.app_version,
+                  lifespan=lifespan,
+                  openapi_url=None if _prod else "/openapi.json",
+                  docs_url=None if _prod else "/docs",
+                  redoc_url=None if _prod else "/redoc")
     # M-PROD-07: rate limits, security headers, X-Request-ID, JSON logs.
     app.add_middleware(HardeningMiddleware)
     from .tenants.routes import router as tenants_router
@@ -362,6 +370,9 @@ def create_app() -> FastAPI:
         return result
 
     # ---- dashboard contract (kept for the existing UI)
+    # Demo reads are behind demo_read_tenant_id: public only in DEMO_MODE
+    # (explicit demo tenant), otherwise a bearer token is required (401)
+    # and X-Tenant-Id can only select among the caller's memberships.
     # Pack-aware demo reads (M-PROD-02): optional ?pack=<slug> or X-Pack
     # header (query wins). No pack = the legacy real-estate demo response,
     # unchanged keys. A pack = that pack's demo profile, department
@@ -369,12 +380,12 @@ def create_app() -> FastAPI:
     @app.get("/api/bootstrap")
     def bootstrap(pack: Optional[str] = Query(default=None),
                   x_pack: str = Header(default="", alias="X-Pack"),
-                  tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+                  tenant_id: int = Depends(demo_read_tenant_id),
+                  db: Session = Depends(get_db)) -> Dict[str, Any]:
         pack_key = requested_pack(pack, x_pack)
         if pack_key is not None:
             return pack_payload(db, pack_key)
-        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-        tenant_id = tenant_row.id if tenant_row else 1
+        tenant_row = db.get(Tenant, tenant_id)
         agents = [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
         pending = [{"thread_id": r.idempotency_key, "run_id": r.id,
                     "leads": json.loads(r.payload).get("lead", {}), "next": ["send"]}
@@ -388,7 +399,8 @@ def create_app() -> FastAPI:
     @app.get("/api/kpis")
     def kpis(pack: Optional[str] = Query(default=None),
              x_pack: str = Header(default="", alias="X-Pack"),
-             tenant: str = Header(default=""), db: Session = Depends(get_db)) -> Dict[str, Any]:
+             tenant_id: int = Depends(demo_read_tenant_id),
+             db: Session = Depends(get_db)) -> Dict[str, Any]:
         """Numbers the office shows. Every value is counted from rows, never invented.
 
         With a pack, exactly that pack's KPI keys come back (DB counts or
@@ -397,8 +409,6 @@ def create_app() -> FastAPI:
         pack_key = requested_pack(pack, x_pack)
         if pack_key is not None:
             return pack_payload(db, pack_key)["kpis"]
-        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-        tenant_id = tenant_row.id if tenant_row else 1
         start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         runs = db.scalars(select(WorkflowRun).where(
             WorkflowRun.tenant_id == tenant_id, WorkflowRun.created_at >= start)).all()
@@ -416,28 +426,27 @@ def create_app() -> FastAPI:
     @app.get("/api/agents")
     def list_agents(pack: Optional[str] = Query(default=None),
                     x_pack: str = Header(default="", alias="X-Pack"),
-                    tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+                    tenant_id: int = Depends(demo_read_tenant_id),
+                    db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
         pack_key = requested_pack(pack, x_pack)
         if pack_key is not None:
             return pack_payload(db, pack_key)["agents"]
-        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-        tenant_id = tenant_row.id if tenant_row else 1
         return [agent_dict(a, tools_for_agent(db, a)) for a in db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)).all()]
 
     @app.get("/api/departments")
     def list_departments(pack: Optional[str] = Query(default=None),
                          x_pack: str = Header(default="", alias="X-Pack"),
-                         tenant: str = Header(default=""), db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
+                         tenant_id: int = Depends(demo_read_tenant_id),
+                    db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
         pack_key = requested_pack(pack, x_pack)
         if pack_key is not None:
             return pack_payload(db, pack_key)["departments"]
-        tenant_row = db.scalar(select(Tenant).where(Tenant.slug == settings.demo_tenant_slug))
-        tenant_id = tenant_row.id if tenant_row else 1
         return department_cards(db, tenant_id)
 
     @app.get("/api/industry-demo")
     def industry_demo(pack: Optional[str] = Query(default=None),
                       x_pack: str = Header(default="", alias="X-Pack"),
+                      tenant_id: int = Depends(demo_read_tenant_id),
                       db: Session = Depends(get_db)) -> Dict[str, Any]:
         """Combined pack demo: company + departments + agents + kpis.
 

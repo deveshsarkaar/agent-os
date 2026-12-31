@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import func, select
@@ -314,6 +315,29 @@ def pending_payloads(db: Session,
                 WorkflowRun.status == "running")).all()]
 
 
+@contextmanager
+def _pack_tenant_scope(db: Session, pack_key: str):
+    """Seed/read the pack demo tenant under its own tenant binding."""
+    from ..db import bind_tenant
+    previous_id = db.info.get("tenant_id")
+    previous_guard = db.info.get("tenant_guard", False)
+    db.info.pop("tenant_id", None)
+    db.info.pop("tenant_guard", None)
+    try:
+        tenant = ensure_pack_demo(db, pack_key)
+        if tenant is not None:
+            bind_tenant(db, tenant.id)
+            tenant = db.get(Tenant, tenant.id)
+        yield tenant
+    finally:
+        if previous_id is None:
+            db.info.pop("tenant_id", None)
+            db.info.pop("tenant_guard", None)
+        else:
+            bind_tenant(db, previous_id)
+            db.info["tenant_guard"] = previous_guard
+
+
 def pack_payload(db: Session, pack_key: str) -> Dict[str, Any]:
     """Combined demo payload: company + departments + agents + kpis.
 
@@ -331,16 +355,21 @@ def pack_payload(db: Session, pack_key: str) -> Dict[str, Any]:
                                         recent_activity_for, services_for)
     from ..reports.pack_kpis import business_strip, with_kpi_aliases
     pack = load_known_pack(pack_key)
-    tenant = ensure_pack_demo(db, pack_key)
-    agents = agent_payloads(db, tenant, pack)
-    return {"pack": pack_key,
-            "company": enrich_company(pack),
-            "services": services_for(pack),
-            "departments": department_cards(pack, agents),
-            "agents": agents,
-            "kpis": with_kpi_aliases(
-                kpis_for(db, tenant, pack),
-                business_strip(db, tenant.id if tenant else None)),
-            "recent_activity": recent_activity_for(db, tenant, pack),
-            "connectors": [], "templates": {},
-            "pending": pending_payloads(db, tenant)}
+    # Callers now arrive bound to their resolved tenant (demo guard);
+    # seeding/reading another pack's demo tenant under that binding
+    # would trip the tenant guard, so scope to the pack tenant and
+    # restore the caller's binding afterwards (same pattern as
+    # app.company.pack_surface._pack_tenant_scope).
+    with _pack_tenant_scope(db, pack_key) as tenant:
+        agents = agent_payloads(db, tenant, pack)
+        return {"pack": pack_key,
+                "company": enrich_company(pack),
+                "services": services_for(pack),
+                "departments": department_cards(pack, agents),
+                "agents": agents,
+                "kpis": with_kpi_aliases(
+                    kpis_for(db, tenant, pack),
+                    business_strip(db, tenant.id if tenant else None)),
+                "recent_activity": recent_activity_for(db, tenant, pack),
+                "connectors": [], "templates": {},
+                "pending": pending_payloads(db, tenant)}
