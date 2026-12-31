@@ -218,7 +218,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `HOUSING_COM_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and hand to your Housing.com account manager. Housing signs each delivery with it.
+**Where to get it.** A token you generate and hand to your Housing.com account manager, plus a signature secret you agree with them (`HOUSING_COM_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_housing_com.py` when present (prints `SKIP` without credentials), otherwise call `housing_com_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -226,9 +226,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `housing_com_ingest_lead` | write | Verify and map one Housing.com lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only: this connector receives enquiries, it never calls Housing.
+**Signed deliveries.** Set `HOUSING_COM_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-Housing-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-Housing-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls Housing. A lead whose buyer and property already arrived is flagged `duplicate: true` instead of being counted twice.
 
 ### `hunter` - Hunter.io
 
@@ -263,7 +265,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `MAGICBRICKS_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and register with your MagicBricks relationship manager.
+**Where to get it.** A token you generate and register with your MagicBricks relationship manager, plus a signature secret you agree with them (`MAGICBRICKS_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_magicbricks.py` when present (prints `SKIP` without credentials), otherwise call `magicbricks_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -271,9 +273,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `magicbricks_ingest_lead` | write | Verify and map one MagicBricks lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted.
+**Signed deliveries.** Set `MAGICBRICKS_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-MagicBricks-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-MagicBricks-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only. The delivery may arrive as URL parameters or as JSON; both are accepted, and the signature covers whichever body the portal sends. A lead whose buyer and property already arrived is flagged `duplicate: true` instead of being counted twice.
 
 ### `meta_lead_ads` - Meta lead ads
 
@@ -310,7 +314,7 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 | Credentials | `NINETY_NINE_ACRES_WEBHOOK_TOKEN` |
 | Auth kind | webhook_token |
 
-**Where to get it.** A token you generate and hand to your 99acres account manager.
+**Where to get it.** A token you generate and hand to your 99acres account manager, plus a signature secret you agree with them (`NINETY_NINE_ACRES_WEBHOOK_SECRET`).
 
 **Verify.** `python scripts/check_ninety_nine_acres.py` when present (prints `SKIP` without credentials), otherwise call `ninety_nine_acres_ingest_lead` with a narrow input and check a provider reference comes back.
 
@@ -318,9 +322,11 @@ Finding and enriching leads, reading the web, and receiving portal enquiries.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key. |
+| `ninety_nine_acres_ingest_lead` | write | Verify and map one 99acres lead webhook delivery onto the canonical lead record, with a stable dedupe key and a duplicate flag for a lead already delivered. |
 
-**Notes.** Inbound only: this connector receives enquiries, it never calls 99acres.
+**Signed deliveries.** Set `NINETY_NINE_ACRES_WEBHOOK_SECRET` and pass the request `headers` and the exact `raw_body` to the tool. Every delivery must then carry `X-99acres-Signature: sha256=<hex>`, the HMAC-SHA256 of `"<X-99acres-Timestamp>.<raw body>"`. A missing or wrong signature, a timestamp more than five minutes old (or more than a minute ahead), and a signature already accepted are all refused as `PortalWebhookRejected` and no lead is created. Until the secret is set a token-only delivery is accepted and marked `signature_verified: false`, so signing is turned on deliberately rather than by accident.
+
+**Notes.** Inbound only: this connector receives enquiries, it never calls 99acres. Each mapped lead carries `duplicate: true` when the same buyer and property have already arrived in this process, so a portal retry does not create a second enquiry.
 
 ### `serper` - Serper
 
@@ -1096,5 +1102,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 
