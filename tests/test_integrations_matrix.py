@@ -266,6 +266,24 @@ SUCCESS_CASES: dict[str, dict] = {
                    "event_timestamp": "2026-01-01T00:00:00Z", "gclid": "abc123"},
         "body": {"requestId": "req-1"}, "reference": "req-1",
     },
+    "digio": {
+        "tool": "digio_create_esign_request",
+        "params": {
+            "file_name": "vendor-agreement.pdf",
+            "file_data": "JVBERi0xLjcKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK",
+            "signers": [
+                {
+                    "identifier": "vendor@example.com",
+                    "name": "Vendor"
+                }
+            ]
+        },
+        "body": {
+            "id": "DID-1234567890",
+            "agreement_status": "requested"
+        },
+        "reference": "DID-1234567890"
+    },
 }
 
 
