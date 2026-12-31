@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aarogya Medicos · Medical Store pack · Agent OS</title>
+  <meta name="description" content="Medical store pack UI preview: counter order desk, refill reminders, expiry and purchase suggestions, udhaar ledger, and a wholesaler view.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="medical-store.css">
+</head>
+<body>
+<div class="ms-page">
+  <header class="ms-hdr">
+    <div class="ms-wrap ms-hdr-in">
+      <a class="ms-brand" href="index.html" aria-label="Agent OS home">
+        <span class="ms-brand-mark" aria-hidden="true">M</span>
+        <span class="ms-brand-text"><strong>Aarogya Medicos</strong><span>Medical Store pack · Counter + Wholesale</span></span>
+      </a>
+      <nav class="ms-nav" aria-label="Health vertical">
+        <a href="index.html">Home</a>
+        <a href="clinic-campus.html">Clinic 3D</a>
+        <a href="medical-store.html" class="on" aria-current="page">Medical Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="ms-wrap ms-main">
+    <div class="ms-mode-row">
+      <div class="ms-mode" role="group" aria-label="Shop type">
+        <button type="button" class="ms-mode-btn on" data-mode="retail" aria-pressed="true">Retail chemist</button>
+        <button type="button" class="ms-mode-btn" data-mode="wholesale" aria-pressed="false">Wholesaler</button>
+      </div>
+      <span class="ms-pill">UI preview · backend pending</span>
+    </div>
+
+    <section class="ms-intro">
+      <h1 id="msTitle">Retail medical store ka AI counter</h1>
+      <p id="msSub">WhatsApp par prescription photo, refill reminder, expiry alert aur udhaar — ek hi jagah.</p>
+    </section>
+
+    <section class="ms-kpis" id="msKpis" aria-label="Key numbers"></section>
+
+    <section class="ms-tabs">
+      <div class="ms-tabbar" role="tablist" aria-label="Medical store sections">
+        <button type="button" class="ms-tab on" role="tab" data-tab="orders" aria-selected="true">Orders</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="refill" aria-selected="false">Refill</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="stock" aria-selected="false">Stock &amp; expiry</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="purchase" aria-selected="false">Purchase</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="ledger" aria-selected="false">Udhaar</button>
+      </div>
+
+      <div class="ms-panel" data-panel="orders" role="tabpanel">
+        <div class="ms-panel-head"><h2 id="msOrdersTitle">WhatsApp order queue</h2><span class="ms-sub" id="msOrdersNote"></span></div>
+        <div id="msOrders" class="ms-list"></div>
+      </div>
+
+      <div class="ms-panel" data-panel="refill" role="tabpanel" hidden>
+        <div class="ms-panel-head"><h2>Refill reminders</h2><span class="ms-sub">Dawai khatam hone se pehle message</span></div>
+        <div id="msRefill" class="ms-table-wrap"></div>
+      </div>
+
+      <div class="ms-panel" data-panel="stock" role="tabpanel" hidden>
+        <div class="ms-panel-head"><h2>Stock &amp; expiry</h2><span class="ms-sub">Near-expiry pehle, phir low stock</span></div>
+        <div id="msExpiry" class="ms-table-wrap"></div>
+        <div id="msLow" class="ms-table-wrap"></div>
+      </div>
+
+      <div class="ms-panel" data-panel="purchase" role="tabpanel" hidden>
+        <div class="ms-panel-head"><h2 id="msPurchaseTitle">Purchase suggestion</h2><span class="ms-sub">Fast movers ka order</span></div>
+        <div id="msPurchase" class="ms-table-wrap"></div>
+      </div>
+
+      <div class="ms-panel" data-panel="ledger" role="tabpanel" hidden>
+        <div class="ms-panel-head"><h2>Udhaar &amp; payments</h2><span class="ms-sub">Outstanding aur reminder</span></div>
+        <div id="msLedger" class="ms-table-wrap"></div>
+      </div>
+    </section>
+
+    <section class="ms-agents">
+      <h2>Team (proposed pack)</h2>
+      <div id="msAgents" class="ms-agent-grid"></div>
+    </section>
+
+    <p class="ms-note">Ye Medical Store pack ke liye UI preview hai. Buttons backend se connected nahi hain; pack, actions aur connectors real estate 100% hone ke baad banenge.</p>
+  </main>
+
+  <footer class="ms-ftr"><div class="ms-wrap">Aarogya Medicos · Medical Store pack preview · Agent OS</div></footer>
+</div>
+<script src="medical-store.js" defer></script>
+</body>
+</html>
