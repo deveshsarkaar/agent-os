@@ -81,9 +81,9 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Retell AI | `retell` | calling | paid | `RETELL_API_KEY` | 1 |
 | Twilio Programmable Voice | `twilio_voice` | calling | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 1 |
 | Vapi | `vapi` | calling | paid | `VAPI_API_KEY` | 5 |
-| Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 1 |
+| Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 3 |
 | HeyGen | `heygen` | content | paid | `HEYGEN_API_KEY` | 1 |
-| Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 4 |
+| Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 5 |
 | LinkedIn | `linkedin` | content | write | `LINKEDIN_ACCESS_TOKEN` | 2 |
 | Meta Graph | `meta_graph` | content | write | `META_ACCESS_TOKEN` | 1 |
 | YouTube Data | `youtube_data` | content | write | `YOUTUBE_ACCESS_TOKEN` | 1 |
@@ -105,7 +105,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
 | Wabridge | `wabridge` | outreach | paid | `WABRIDGE_APP_KEY`, `WABRIDGE_AUTH_KEY`, `WABRIDGE_DEVICE_ID`, `WABRIDGE_TEMPLATE_ID` | 2 |
 | WhatsApp Cloud API | `whatsapp_cloud` | outreach | paid | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | 3 |
-| Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 4 |
+| Google Calendar | `google_calendar` | sales | write | `GOOGLE_CALENDAR_ACCESS_TOKEN` | 5 |
 | HubSpot | `hubspot` | sales | write | `HUBSPOT_ACCESS_TOKEN` | 6 |
 | Pipedrive | `pipedrive` | sales | write | `PIPEDRIVE_API_TOKEN` | 2 |
 | Razorpay | `razorpay` | sales | paid | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | 1 |
@@ -697,12 +697,17 @@ CRM records, visit scheduling and payment links.
 
 | Tool | Approval | What it does |
 |---|---|---|
+| `google_calendar_list_visit_events` | read | List the visits already on the calendar in a window, with their event IDs, so one can be rescheduled or cancelled. |
 | `google_calendar_find_visit_slots` | read | List free visit slots in a window, from the calendar's busy blocks. |
-| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. |
-| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. |
+| `google_calendar_create_visit_event` | write | Create a visit event with the lead as attendee and optional reminders. Pass an event ID of your own to make the create safe to retry. |
+| `google_calendar_update_visit_event` | write | Move or edit an existing visit event, e.g. to reschedule it. With only the new start (or only the new end) the visit keeps its length. |
 | `google_calendar_cancel_visit_event` | write | Cancel a visit event and notify its attendees. |
 
 **Notes.** The adapter never stores or refreshes the token; the connector layer does. Push notifications carry no signature - the channel token is the only secret (`GOOGLE_CALENDAR_CHANNEL_TOKEN`).
+
+The reschedule path is the documented one: `events.patch` replaces only the fields it is sent, so a caller that moves just the start would otherwise keep the old end and either shorten the visit or send an event that ends before it starts. When the caller supplies one boundary the adapter reads the event first (`fields=start,end`) and writes both, keeping the visit's length; an all-day event is refused because it has no time of day to move.
+
+`google_calendar_create_visit_event` accepts an `event_id` of the caller's own choosing (Google's base32hex rule: lowercase `a`-`v` and digits, 5 to 1024 characters). Google answers a repeat of the same ID with a conflict instead of creating a second visit, which makes a retry after a timeout safe.
 
 ### `hubspot` - HubSpot
 
@@ -923,9 +928,11 @@ Publishing and rendering: social posts, video renders, uploads.
 
 | Tool | Approval | What it does |
 |---|---|---|
-| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. |
+| `buffer_create_update` | write | Create a text update for one Buffer channel, with explicit scheduling mode and type. Use mode customScheduled with due_at for an exact publish time. |
+| `buffer_list_organizations` | read | List the Buffer organizations this API key can post for, with their IDs. |
+| `buffer_list_channels` | read | List one organization's connected channels: id, network, name and whether the channel is connected, locked, paused, or able to publish automatically. |
 
-**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter.
+**Notes.** The token is a static OAuth token; refreshing it belongs to the connector layer, not this adapter. Buffer takes every call as one GraphQL POST to `https://api.buffer.com`. Scheduling mode decides who owns the time: `addToQueue`, `shareNext` and `shareNow` leave it to Buffer, while `customScheduled` is the only mode that takes `due_at`, so the adapter requires a time for it and refuses one for the others instead of silently posting at Buffer's next slot. A refused post reports Buffer's own typed reason (`MutationError` and its subtypes, such as `LimitReachedError`); the top-level `errors` array is never echoed. A post needs a channel ID: read the organization with `buffer_list_organizations`, then its channels with `buffer_list_channels`. For a channel that only accepts reminders, check `hasActiveMemberDevice` and pass `schedulingType: notification`.
 
 ### `heygen` - HeyGen
 
@@ -972,8 +979,9 @@ Publishing and rendering: social posts, video renders, uploads.
 | `instagram_graph_create_carousel` | write | Create an unpublished carousel container from two to twenty hosted HTTPS image URLs. Item containers are created first; publish the carousel container only once it is FINISHED. |
 | `instagram_graph_get_media_status` | read | Read an Instagram container's status. Publish only when FINISHED. |
 | `instagram_graph_publish_media` | write | Publish an existing Instagram container once its status is FINISHED. |
+| `instagram_graph_get_publishing_limit` | read | Read how much of this account's 24-hour publishing quota is used. Publishing stops at the quota, so check it before a batch of listing posts. |
 
-**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish.
+**Notes.** Publishing is two steps (create the container, then publish it), and only professional (business/creator) accounts can publish. An image post may carry `alt_text` (up to 1,000 characters); Meta does not accept it for Reels, so the adapter refuses it there. `instagram_graph_get_publishing_limit` returns `quota_usage` with the account's `quota_total` and `quota_duration` when Meta reports them - read the cap from there rather than hardcoding one, because Meta's own documents give more than one figure.
 
 ### `linkedin` - LinkedIn
 
@@ -1096,5 +1104,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 
