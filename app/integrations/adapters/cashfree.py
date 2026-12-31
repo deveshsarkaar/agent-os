@@ -44,6 +44,12 @@ class _PaymentLink(BaseModel):
               description="Your own id for this link. Cashfree rejects a repeat of it, so it deduplicates."),
     ] | None = None
     expiry_time: Annotated[str, Field(pattern=_TIMESTAMP)] | None = None
+    idempotency_key: Annotated[
+        str,
+        Field(min_length=1, max_length=255, pattern=r"^[!-~]+$",
+              description="Your own key for this request. The adapter sends it as Idempotency-Key, "
+                          "so a retried call cannot create a second object."),
+    ] | None = None
 
 
 class CashfreeAdapter(Adapter):
