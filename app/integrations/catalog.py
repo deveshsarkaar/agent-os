@@ -36,6 +36,8 @@ _CATALOG = [
     ('outreach', 'x', 'X', 'auth', 'https://x.com', False, ('X_API_KEY', 'X_API_SECRET')),
     ('outreach', 'telegram', 'Telegram', 'api_key', 'https://telegram.org', True, ('TELEGRAM_BOT_TOKEN',)),
     ('outreach', 'brevo', 'Brevo', 'api_key', 'https://www.brevo.com', False, ('BREVO_API_KEY',)),
+    ('outreach', 'interakt', 'Interakt', 'api_key', 'https://www.interakt.shop', True, ('INTERAKT_API_KEY')),
+    ('outreach', 'gupshup', 'Gupshup', 'api_key', 'https://www.gupshup.io', True, ('GUPSHUP_API_KEY', 'GUPSHUP_APP_NAME', 'GUPSHUP_SOURCE_NUMBER')),
     ('sales', 'hubspot', 'HubSpot', 'auth', 'https://www.hubspot.com', False, ('HUBSPOT_ACCESS_TOKEN',)),
     ('sales', 'salesforce', 'Salesforce', 'auth', 'https://www.salesforce.com', False, ('SALESFORCE_CLIENT_ID', 'SALESFORCE_CLIENT_SECRET')),
     ('sales', 'zoho_crm', 'Zoho CRM', 'auth', 'https://www.zoho.com/crm', False, ('ZOHO_CRM_CLIENT_ID', 'ZOHO_CRM_CLIENT_SECRET')),
