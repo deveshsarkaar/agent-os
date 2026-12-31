@@ -416,6 +416,7 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "tools": {
             "meta_lead_ads_verify_webhook": "read",
             "meta_lead_ads_parse_webhook": "read",
+            "meta_lead_ads_ingest_delivery": "write",
             "meta_lead_ads_get_lead": "read",
         },
     },
@@ -423,7 +424,10 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "Google Ads",
         "auth_kind": "oauth2_token",
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
-        "tools": {"google_ads_ingest_lead_conversion": "write"},
+        "tools": {
+            "google_ads_ingest_lead_form": "write",
+            "google_ads_ingest_lead_conversion": "write",
+        },
     },
     "salesforce": {
         "name": "Salesforce",
