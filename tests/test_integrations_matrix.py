@@ -38,6 +38,8 @@ EXTRA_ENV: dict[str, dict[str, str]] = {
     "telegram": {"TELEGRAM_BOT_TOKEN": "123456:fake-token"},
     "whatsapp_cloud": {"WHATSAPP_PHONE_ID": "1234567890"},
     "zoho_crm": {"ZOHO_CRM_API_DOMAIN": "https://www.zohoapis.in"},
+    "zoho_bigin": {"ZOHO_BIGIN_API_DOMAIN": "https://www.zohoapis.in"},
+    "freshsales": {"FRESHSALES_HOST": "acme.myfreshworks.com"},
     "wabridge": {"WABRIDGE_TEMPLATE_ID": "visit_confirmation"},
 }
 
@@ -126,6 +128,17 @@ SUCCESS_CASES: dict[str, dict] = {
         "params": {"name": "Jain"},
         "status": 201, "body": {"success": True, "data": {"id": 1}}, "reference": "1",
     },
+    "freshsales": {
+        "tool": "freshsales_create_contact",
+        "params": {"email": "a@example.com"},
+        "status": 201, "body": {"contact": {"id": 1}}, "reference": "1",
+    },
+    "zoho_bigin": {
+        "tool": "zoho_bigin_create_contact",
+        "params": {"last_name": "Jain"},
+        "body": {"data": [{"code": "SUCCESS", "status": "success", "details": {"id": "1"}}]},
+        "reference": "1",
+    },
     "razorpay": {
         "tool": "razorpay_create_payment_link",
         "params": {"amount": 100, "currency": "INR"},
@@ -187,6 +200,11 @@ SUCCESS_CASES: dict[str, dict] = {
     },
     "housing_com": {
         "tool": "housing_com_ingest_lead",
+        "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
+        "transport": False, "reference": None,
+    },
+    "nobroker": {
+        "tool": "nobroker_ingest_lead",
         "params": {"token": "fake-value", "payload": {"phone": "+919876543210"}},
         "transport": False, "reference": None,
     },
