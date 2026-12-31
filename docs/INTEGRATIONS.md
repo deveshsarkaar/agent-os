@@ -75,6 +75,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 
 | Connector | Key | Department | Approval | Credentials | Tools |
 |---|---|---|---|---|---|
+| Digio | `digio` | sales | paid | `DIGIO_CLIENT_ID`, `DIGIO_CLIENT_SECRET` | 1 |
 | Exotel | `exotel` | calling | paid | `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_REGION` | 3 |
 | Knowlarity | `knowlarity` | calling | paid | `KNOWLARITY_SR_API_KEY`, `KNOWLARITY_APPLICATION_ACCESS_KEY` | 1 |
 | Plivo | `plivo` | calling | paid | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN` | 1 |
@@ -805,6 +806,28 @@ CRM records, visit scheduling and payment links.
 
 **Notes.** Pre-issued access token only. Zoho tokens expire; the connector layer regenerates them.
 
+### `digio` - Digio
+
+| | |
+|---|---|
+| Department | sales |
+| Base URL | `https://api.digio.in` |
+| Approval class | paid |
+| Credentials | `DIGIO_CLIENT_ID`, `DIGIO_CLIENT_SECRET` |
+| Auth kind | basic_auth |
+
+**Where to get it.** Digio's developer console issues a client id and client secret, which the API takes as HTTP Basic credentials. The sandbox and production environments are separate, with their own keys and their own document ids.
+
+**Verify.** `python scripts/check_digio.py` when present (prints `SKIP` without credentials), otherwise call `digio_create_esign_request` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `digio_create_esign_request` | paid | Send a PDF out for Digio eSign and return the Digio document id. Signing is metered per document by Digio. |
+
+**Notes.** `file_data` is the PDF itself, base64-encoded, and the adapter rejects anything that does not decode to a PDF (`%PDF-`) before a request is made; the decoded size is capped at 5 MB. The document id the response carries (`DID...`) is what every later status, download and cancel call takes. Digio meters eSign per document, so creating a request is a `paid` action, and `notify_signers`/`send_sign_link` are on by default because a request nobody hears about cannot be signed.
+
 ## Content
 
 Publishing and rendering: social posts, video renders, uploads.
@@ -1000,5 +1023,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 
