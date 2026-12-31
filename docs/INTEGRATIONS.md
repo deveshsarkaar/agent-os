@@ -99,6 +99,8 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Serper | `serper` | lead_research | not declared | `SERPER_API_KEY` | 3 |
 | Tavily | `tavily` | lead_research | read | `TAVILY_API_KEY` | 1 |
 | Brevo | `brevo` | outreach | write | `BREVO_API_KEY` | 1 |
+| Gupshup | `gupshup` | outreach | paid | `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME`, `GUPSHUP_SOURCE_NUMBER` | 1 |
+| Interakt | `interakt` | outreach | paid | `INTERAKT_API_KEY` | 1 |
 | Resend | `resend` | outreach | write | `RESEND_API_KEY` | 2 |
 | SendGrid | `sendgrid` | outreach | write | `SENDGRID_API_KEY` | 1 |
 | Telegram Bot API | `telegram` | outreach | write | `TELEGRAM_BOT_TOKEN` | 1 |
@@ -510,6 +512,50 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
+
+### `interakt` - Interakt
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.interakt.ai` |
+| Approval class | paid |
+| Credentials | `INTERAKT_API_KEY` |
+| Auth kind | api_key |
+
+**Where to get it.** Interakt dashboard -> Settings -> Developer Settings -> Secret Key. Public API access is not available on the Starter plan, and each plan caps requests per minute (300 on Growth, 600 on Advanced).
+
+**Verify.** `python scripts/check_interakt.py` when present (prints `SKIP` without credentials), otherwise call `interakt_send_template` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `interakt_send_template` | paid | Send an approved Interakt WhatsApp template to one number. A template message is billed per message by WhatsApp. |
+
+**Notes.** The API key is the whole credential and travels in an `Authorization: Basic` header, which is why the manifest calls it an `api_key`. The template must already be approved in the Interakt account. The response carries a message id and no delivery status: sent, delivered, read and failed arrive on Interakt's message webhooks. A `campaign_id` makes the send visible in the dashboard campaign analytics.
+
+### `gupshup` - Gupshup
+
+| | |
+|---|---|
+| Department | outreach |
+| Base URL | `https://api.gupshup.io` |
+| Approval class | paid |
+| Credentials | `GUPSHUP_API_KEY`, `GUPSHUP_APP_NAME`, `GUPSHUP_SOURCE_NUMBER` |
+| Auth kind | api_key |
+
+**Where to get it.** Gupshup dashboard -> your WhatsApp app -> API key, plus the app name and the registered WhatsApp source number the app sends from.
+
+**Verify.** `python scripts/check_gupshup.py` when present (prints `SKIP` without credentials), otherwise call `gupshup_send_template` with a narrow input and check a provider reference comes back.
+
+**Tools.**
+
+| Tool | Approval | What it does |
+|---|---|---|
+| `gupshup_send_template` | paid | Send an approved Gupshup WhatsApp template to one number. A template message is billed per message by WhatsApp. |
+
+**Notes.** Gupshup takes the key in its own `apikey` header and the whole message as one urlencoded form field holding JSON, so the adapter encodes it rather than sending JSON. A successful call only means the message was accepted: the response is `submitted` with a message id, and delivery arrives on the callback URL. The app name (`src.name`) and the source number are configuration, not secrets.
 
 ## Calling
 
@@ -1000,5 +1046,4 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-
 

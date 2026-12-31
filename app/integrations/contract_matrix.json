@@ -1,5 +1,5 @@
 {
-  "adapter_count": 35,
+  "adapter_count": 37,
   "adapters": [
     {
       "auth": [
@@ -192,6 +192,26 @@
     },
     {
       "auth": [
+        "GUPSHUP_API_KEY",
+        "GUPSHUP_APP_NAME",
+        "GUPSHUP_SOURCE_NUMBER"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "gupshup",
+      "provider_error": "covered",
+      "success_tool": "gupshup_send_template",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "gupshup_send_template",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
         "HEYGEN_API_KEY"
       ],
       "department": "content",
@@ -329,6 +349,24 @@
         {
           "invalid_input": "covered",
           "name": "instagram_graph_publish_media",
+          "not_configured": "covered",
+          "schema": "covered"
+        }
+      ]
+    },
+    {
+      "auth": [
+        "INTERAKT_API_KEY"
+      ],
+      "department": "outreach",
+      "http_success": "covered",
+      "key": "interakt",
+      "provider_error": "covered",
+      "success_tool": "interakt_send_template",
+      "tools": [
+        {
+          "invalid_input": "covered",
+          "name": "interakt_send_template",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -857,5 +895,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 69
+  "tool_count": 71
 }

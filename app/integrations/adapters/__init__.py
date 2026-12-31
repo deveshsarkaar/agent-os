@@ -12,11 +12,13 @@ from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
 from .google_ads import ADAPTER as GOOGLE_ADS
 from .google_calendar import ADAPTER as GOOGLE_CALENDAR
+from .gupshup import ADAPTER as GUPSHUP
 from .heygen import ADAPTER as HEYGEN
 from .hubspot import ADAPTER as HUBSPOT
 from .housing_com import ADAPTER as HOUSING_COM
 from .hunter import ADAPTER as HUNTER
 from .instagram_graph import ADAPTER as INSTAGRAM_GRAPH
+from .interakt import ADAPTER as INTERAKT
 from .knowlarity import ADAPTER as KNOWLARITY
 from .linkedin import ADAPTER as LINKEDIN
 from .magicbricks import ADAPTER as MAGICBRICKS
@@ -44,7 +46,7 @@ __all__ = ["ALL_ADAPTERS", "get_adapter"]
 
 ALL_ADAPTERS: list[Adapter] = [
     TWILIO_VOICE, EXOTEL, VAPI, RETELL, PLIVO, KNOWLARITY,
-    RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE,
+    RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE, INTERAKT, GUPSHUP,
     HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR,
     APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
     NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM,
