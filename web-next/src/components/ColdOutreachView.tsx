@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { errText, fmtDateTime, presalesApi } from "@/lib/presales";
 import { compact } from "@/lib/format";
 import { PendingPanel, SkeletonCards } from "@/components/Skeleton";
-import type { CompanyOverview, OutreachSend, OutreachStatus } from "@/lib/types";
+import type { CompanyOverview, OutreachChannelStatus, OutreachSend, OutreachStatus } from "@/lib/types";
 import PresalesNav from "@/components/PresalesNav";
 
 function runTone(status: unknown): string {
@@ -137,7 +137,7 @@ export default function ColdOutreachView() {
           ) : (
             <ul className="list">
               {channels.map((key) => {
-                const ch = status.channels[key] || {};
+                const ch: OutreachChannelStatus = status.channels[key] || {};
                 return (
                   <li className="row ps-channel" key={key}>
                     <div className="grow">
