@@ -109,7 +109,8 @@ def _whatsapp_capability(tenant_id: int) -> Dict[str, Any]:
             return {"status": "connected", "provider": "wabridge",
                     "credential_source": "tenant_ref",
                     "reason": "tenant Wabridge credentials configured"}
-        return {"status": "needs_creds", "provider": "wabridge",
+        return {"status": "needs_creds", "delivery_state": "not_connected",
+                "provider": "wabridge",
                 "credential_source": "tenant_ref",
                 "reason": "tenant Wabridge credentials are incomplete"}
     if WhatsAppTransport().configured():
@@ -118,8 +119,8 @@ def _whatsapp_capability(tenant_id: int) -> Dict[str, Any]:
         return {"status": "connected", "provider": provider,
                 "credential_source": "deployment_env",
                 "reason": "deployment WhatsApp credentials configured"}
-    return {"status": "needs_creds", "provider": "wabridge",
-            "credential_source": None,
+    return {"status": "needs_creds", "delivery_state": "not_connected",
+            "provider": "wabridge", "credential_source": None,
             "reason": "Wabridge/WhatsApp credentials are not configured"}
 
 
@@ -203,6 +204,27 @@ def _save(db: Session, tenant_id: int, payload: Dict[str, Any],
     return row
 
 
+def _delivery_state(payload: Dict[str, Any]) -> str:
+    """Operator-facing honest state, derived for old records too.
+
+    ``sent`` only when the provider accepted; ``not_connected`` when
+    credentials are missing (nothing was attempted); ``dry_run`` for
+    the demo tenant; ``failed`` when the provider was reached and
+    refused/timed out. There is deliberately no ``queued``: the body
+    is never stored (hash only), so nothing here can be auto-retried
+    later -- claiming "queued" would be a fake promise. A transient
+    failure is ``failed`` + ``retryable: true``; the caller re-sends.
+    """
+    if payload.get("delivery_state"):
+        return str(payload["delivery_state"])
+    status = payload.get("status")
+    if status == "sent":
+        return "sent"
+    if payload.get("error_code") == "needs_creds":
+        return "not_connected"
+    return str(status or "unknown")
+
+
 def _public(row: EventOutbox, duplicate: bool = False) -> Dict[str, Any]:
     payload = json.loads(row.payload or "{}")
     return {"record_id": row.id, "tenant_id": row.tenant_id,
@@ -210,6 +232,8 @@ def _public(row: EventOutbox, duplicate: bool = False) -> Dict[str, Any]:
             "recipient": payload.get("recipient"),
             "subject": payload.get("subject", ""),
             "status": payload.get("status"),
+            "delivery_state": _delivery_state(payload),
+            "retryable": bool(payload.get("retryable", False)),
             "attempts": payload.get("attempts", 0),
             "provider_id": payload.get("provider_id"),
             "error_code": payload.get("error_code"),
@@ -440,6 +464,7 @@ class OutreachRouter:
         }
         if capability["status"] == "not_available":
             payload.update(status="not_available",
+                           delivery_state="not_available", retryable=False,
                            error_code="not_available",
                            error=capability["reason"])
             row = _save(db, tenant_id, payload)
@@ -449,6 +474,8 @@ class OutreachRouter:
         if capability["status"] == "needs_creds" or is_demo:
             payload.update(
                 status="dry_run",
+                delivery_state="dry_run" if is_demo else "not_connected",
+                retryable=False,
                 error_code="demo_tenant" if is_demo else "needs_creds",
                 error="demo tenant sends are dry-run only" if is_demo
                 else capability["reason"])
@@ -465,7 +492,8 @@ class OutreachRouter:
             try:
                 provider_id = self._dispatch(
                     channel, tenant_id, recipient, text, subject, template)
-                payload.update(status="sent", attempts=attempts,
+                payload.update(status="sent", delivery_state="sent",
+                               retryable=False, attempts=attempts,
                                provider_id=provider_id or None,
                                error_code=None, error=None)
                 return _public(_save(db, tenant_id, payload, row))
@@ -483,7 +511,13 @@ class OutreachRouter:
                 last_error = exc
                 break
         code = getattr(last_error, "code", None) or "send_failed"
-        payload.update(status="failed", attempts=attempts,
+        # WhatsApp/provider down: honest "failed", never fake "sent"
+        # and never "queued" (body is not stored, so no auto-retry
+        # exists). Transient codes are retryable by the caller.
+        retryable = code in _TRANSIENT_CODES or code == "http_429" \
+            or code.startswith("http_5")
+        payload.update(status="failed", delivery_state="failed",
+                       retryable=retryable, attempts=attempts,
                        error_code=code,
                        error=_redact(str(last_error)))
         result = _public(_save(db, tenant_id, payload, row))

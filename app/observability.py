@@ -15,6 +15,9 @@ loops, not normal dashboard/demo traffic.
     RATE_LIMIT_WINDOW_SECONDS        default 60
     RATE_LIMIT_TOKEN_PER_WINDOW      default 3000  (per bearer token / IP)
     RATE_LIMIT_TENANT_PER_WINDOW     default 10000 (per tenant / user / IP)
+    RATE_LIMIT_EXPENSIVE_PER_WINDOW  default 60    (per tenant / IP, only
+                                     POST agent ask/ask-stream +
+                                     outreach send: provider quota)
     RATE_LIMIT_ENABLED               default 1 (0 disables, e.g. load tests)
     SECURITY_HSTS                    default auto (https / forwarded https)
     SECURITY_CSP                     override, or "off" to omit
@@ -38,6 +41,14 @@ import uuid
 logger = logging.getLogger("agentos.http")
 
 EXEMPT_PATHS = frozenset({"/healthz", "/readyz", "/api/health", "/api/ready"})
+
+_EXPENSIVE_PATH_RE = re.compile(
+    r"^(/api/agents/\d+/ask(/stream)?|/api/outreach/send)$")
+
+
+def _is_expensive_path(path: str) -> bool:
+    """Provider-spending POSTs: Gemini ask/TTS and outreach sends."""
+    return bool(_EXPENSIVE_PATH_RE.match(path or ""))
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SENSITIVE_KEY_RE = re.compile(
     r"(authorization|cookie|password|passwd|secret|token|api[_-]?key|"
@@ -236,6 +247,13 @@ class HardeningMiddleware:
         token_key, tenant_key, label = self._buckets(scope)
         token_limit = _env_int("RATE_LIMIT_TOKEN_PER_WINDOW", 3000)
         tenant_limit = _env_int("RATE_LIMIT_TENANT_PER_WINDOW", 10000)
+        if scope.get("method") == "POST" and _is_expensive_path(path):
+            expensive_limit = _env_int(
+                "RATE_LIMIT_EXPENSIVE_PER_WINDOW", 60)
+            allowed, retry = self.limiter.check(
+                tenant_key + ":expensive", expensive_limit, window)
+            if not allowed:
+                return retry, label
         if token_key == tenant_key:
             # Unauthenticated: both buckets are the client IP. Count the
             # request once, against the tighter of the two limits.

@@ -318,24 +318,34 @@ def ask(agent_id: int, req: AskRequest, tenant_id: int = Depends(_tenant),
     history = _clean_history(req.history)
     question = _question_with_history(text, history)
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI") or "").strip()
+    # Honest state (production drill): a fallback answer must never be
+    # indistinguishable from a Gemini answer. ``source`` says who wrote
+    # the text; ``gemini_status`` is ok / not_connected (no key) /
+    # unavailable (key set, Gemini down); ``audio_status`` likewise.
     answer: Optional[str] = None
+    gemini_status = "not_connected"
     if api_key:
         try:
             answer = gemini_answer(api_key, ctx, question, req.language)
+            gemini_status = "ok" if answer else "unavailable"
         except Exception:
-            answer = None
+            answer, gemini_status = None, "unavailable"
+    source = "gemini" if answer else "fallback"
     if not answer:
         answer = _fallback_answer(ctx, text)
     audio_base64: Optional[str] = None
     audio_mime: Optional[str] = None
+    audio_status = "not_connected" if not api_key else "unavailable"
     if api_key:
         try:
             audio_base64, audio_mime = gemini_tts(
                 api_key, answer, profile["voice"])
+            audio_status = "ok" if audio_base64 else "unavailable"
         except Exception:
             audio_base64, audio_mime = None, None
     return {"answer": answer, "audio_base64": audio_base64,
-            "audio_mime": audio_mime}
+            "audio_mime": audio_mime, "source": source,
+            "gemini_status": gemini_status, "audio_status": audio_status}
 
 
 @router.post("/{agent_id}/ask/stream")
@@ -389,7 +399,8 @@ async def ask_stream(agent_id: int, req: AskRequest,
                 if emitted or audio_seen:
                     answer = "".join(answer_parts).strip()
                     yield emit({"type": "done", "answer": answer,
-                                "model": active_model,
+                                "model": active_model, "source": "gemini",
+                                "gemini_status": "ok",
                                 "audio_mime": "audio/pcm;rate=24000"})
                     return
             except Exception:
@@ -397,29 +408,42 @@ async def ask_stream(agent_id: int, req: AskRequest,
                     yield emit({"type": "error",
                                 "message": "Live audio stream interrupted"})
                     return
-        try:
-            if api_key:
+        # Same honest state as /ask: who wrote the text, and whether
+        # Gemini is ok / not_connected / unavailable. Never label a
+        # Gemini answer "fallback" or a fallback answer as Gemini.
+        gemini_status = "not_connected"
+        answer = None
+        if api_key:
+            try:
                 answer = await asyncio.to_thread(
                     gemini_answer, api_key, ctx,
                     _question_with_history(text, history), req.language)
-            else:
-                answer = _fallback_answer(ctx, text)
-        except Exception:
+                gemini_status = "ok" if answer else "unavailable"
+            except Exception:
+                answer, gemini_status = None, "unavailable"
+        source = "gemini" if answer else "fallback"
+        if not answer:
             answer = _fallback_answer(ctx, text)
         yield emit({"type": "text", "text": answer})
         audio_base64 = None
         audio_mime = None
+        audio_status = "not_connected" if not api_key else "unavailable"
         if api_key:
             try:
                 audio_base64, audio_mime = await asyncio.to_thread(
                     gemini_tts, api_key, answer, profile["voice"])
+                audio_status = "ok" if audio_base64 else "unavailable"
             except Exception:
                 audio_base64, audio_mime = None, None
         if audio_base64:
             yield emit({"type": "audio", "audio_base64": audio_base64,
                         "audio_mime": audio_mime, "mime": audio_mime,
                         "format": "file"})
+        # "model": "fallback" keeps its long-standing meaning (the
+        # non-live path); "source" is who actually wrote the text.
         yield emit({"type": "done", "answer": answer, "model": "fallback",
+                    "source": source, "gemini_status": gemini_status,
+                    "audio_status": audio_status,
                     "audio_mime": audio_mime})
 
     return StreamingResponse(events(), media_type="application/x-ndjson",
