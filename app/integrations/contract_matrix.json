@@ -175,6 +175,18 @@
           "name": "google_business_reply_to_review",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_business_get_review",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_business_delete_reply",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -1053,5 +1065,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 85
+  "tool_count": 87
 }
