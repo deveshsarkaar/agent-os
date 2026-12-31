@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#061326">
+  <title>Ghar Leads · Real Estate Office</title>
+  <meta name="description" content="Photoreal 3D real estate office hub for listings, builder inventory, channel partners and rentals.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/real-estate-suite.css">
+</head>
+<body class="">
+<header class="res-top">
+  <div class="res-wrap res-top-in">
+    <a class="res-brand" href="/real-estate-office.html" aria-label="Ghar Leads Real Estate">
+      <span class="res-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/></svg></span>
+      <span><b>Ghar Leads</b><em>Real Estate · AI Workforce</em></span>
+    </a>
+    <nav class="res-nav" aria-label="Real estate suite"><a href="/real-estate-office.html" class="on">Office</a><a href="/property-listings.html">Listings</a><a href="/builder-projects.html">Builders</a><a href="/channel-partners.html">Partners</a><a href="/rental-management.html">Rentals</a></nav>
+    <a class="res-top-cta" href="/ghar-leads.html">Open AI Workforce</a>
+    <button class="res-burger" id="resBurger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="resMnav">☰</button>
+  </div>
+  <nav class="res-mnav" id="resMnav" aria-label="Mobile navigation"><a href="/real-estate-office.html" class="on">Office</a><a href="/property-listings.html">Listings</a><a href="/builder-projects.html">Builders</a><a href="/channel-partners.html">Partners</a><a href="/rental-management.html">Rentals</a><a href="/ghar-leads.html">Open AI Workforce</a></nav>
+</header>
+<main>
+  <section class="res-office-stage">
+    <img src="/assets/real-estate-office-3d.jpg" alt="Photoreal 3D real estate office with Indian agents, model apartments and client desks" width="1536" height="864">
+    <div class="res-wrap res-office-copy">
+      <div class="res-kicker"><i></i>Photoreal 3D Office · Real Estate</div>
+      <h1>One office.<br><span>Every deal</span> in view.</h1>
+      <p>Walk the floor where your AI workforce runs real estate: listings, builder inventory, channel partners and rentals — with real people in every seat and the Muse API behind the desk.</p>
+      <div class="res-hero-actions">
+        <a class="res-btn res-btn-primary" href="/property-listings.html">Browse listings →</a>
+        <a class="res-btn res-btn-ghost" href="/builder-projects.html">Open builder desk</a>
+      </div>
+      <div class="res-hero-stats">
+        <div class="res-hero-stat"><b>4</b><span>REAL ESTATE DESKS</span></div>
+        <div class="res-hero-stat"><b>24×7</b><span>AI WORKFORCE</span></div>
+        <div class="res-hero-stat"><b id="officeLiveCount">—</b><span>LIVE MUSE API</span></div>
+      </div>
+    </div>
+    <button class="res-hotspot" type="button" style="left:6%;top:37%" data-target="#floorPeople" aria-label="Reception desk"><span>Reception · Front desk</span></button>
+    <button class="res-hotspot" type="button" style="left:44%;top:35%" data-target="#floorModules" aria-label="Sales floor"><span>Sales floor · Project table</span></button>
+    <button class="res-hotspot right" type="button" style="left:67%;top:27%" data-target="#floorModules" aria-label="Legal desk"><span>Legal · Documentation</span></button>
+    <button class="res-hotspot right" type="button" style="left:88%;top:45%" data-target="#floorModules" aria-label="Partner desk"><span>Channel partner desk</span></button>
+    <button class="res-hotspot right" type="button" style="left:85%;top:69%" data-target="#floorModules" aria-label="Rental desk"><span>Rentals · Tenant care</span></button>
+  </section>
+  <div class="res-wrap res-office-dock" id="floorModules">
+    <div class="res-office-dock-grid">
+      <a class="res-module" href="/property-listings.html"><i>⌂</i><b>Listings &amp; site visits</b><span>Polished buyer cards, favourites and slot booking on live inventory.</span><em>Open listings →</em></a>
+      <a class="res-module" href="/builder-projects.html"><i>▦</i><b>Builder projects</b><span>Project-wise unit map, price sheet and site-visit slots.</span><em>Open builder desk →</em></a>
+      <a class="res-module" href="/channel-partners.html"><i>⇄</i><b>Channel partners</b><span>Broker roster, lead distribution and commission reminders.</span><em>Open partner desk →</em></a>
+      <a class="res-module" href="/rental-management.html"><i>✓</i><b>Rental &amp; management</b><span>Tenant verification, rent reminders and maintenance tickets.</span><em>Open rental desk →</em></a>
+    </div>
+  </div>
+  <div class="res-wrap res-main" style="padding-top:10px">
+    <div class="res-panel" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div><h3 style="margin:0;font:800 19px Sora,Inter,sans-serif">Office status</h3><p style="margin:5px 0 0;color:var(--res-muted);font-size:12.5px">The photoreal floor is a front-end scene; every live number below comes from the existing Muse API.</p></div>
+      <span class="res-chip orange" id="officeSource">Checking Muse API…</span>
+    </div>
+    <div class="res-toolbar" id="floorPeople">
+      <div><div class="res-kicker"><i></i>People on the floor</div><h2 style="margin-top:10px">Real people. Industry roles.</h2><p>Every desk is staffed for real estate, not a generic call centre.</p></div>
+      <a class="res-btn res-btn-ghost res-btn-sm" href="/ghar-leads.html">Meet the AI team →</a>
+    </div>
+    <div class="res-people">
+      <article class="res-person"><img src="/assets/office-hero.jpg" alt="Receptionist at a premium real estate office" style="object-position:17% 58%;transform:scale(1.85);transform-origin:17% 58%"><span class="res-person-tag"><i></i>Front desk</span><div class="res-person-copy"><b>Reception &amp; first response</b><span>Greets walk-ins, logs enquiries and routes leads in minutes.</span></div></article>
+      <article class="res-person"><img src="/assets/office-hero.jpg" alt="Real estate sales consultant with a client in the office" style="object-position:43% 52%;transform:scale(1.7);transform-origin:43% 52%"><span class="res-person-tag"><i></i>Sales floor</span><div class="res-person-copy"><b>Site Visit Coordinator</b><span>Matches buyers, confirms slots and keeps visits on schedule.</span></div></article>
+      <article class="res-person"><img src="/assets/office-hero.jpg" alt="Real estate agents working at their desks" style="object-position:81% 54%;transform:scale(1.8);transform-origin:81% 54%"><span class="res-person-tag"><i></i>Back office</span><div class="res-person-copy"><b>Legal &amp; documentation</b><span>Checks papers, tracks agreements and flags missing documents.</span></div></article>
+    </div>
+  </div>
+</main>
+<footer class="res-foot">
+  <div class="res-wrap res-foot-in">
+    <span><strong style="color:#fff">Ghar Leads</strong> · Real Estate Suite · powered by the Muse API</span>
+    <span><a href="/real-estate-office.html">Office</a> · <a href="/property-listings.html">Listings</a> · <a href="/builder-projects.html">Builders</a> · <a href="/channel-partners.html">Partners</a> · <a href="/rental-management.html">Rentals</a></span>
+  </div>
+</footer>
+<script src="/real-estate-suite.js" defer></script>
+<script src="/office-hub.js" defer></script>
+</body>
+</html>
