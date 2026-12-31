@@ -383,6 +383,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
         "tools": {"google_ads_ingest_lead_conversion": "write"},
     },
+    "interakt": {
+        "name": "Interakt",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "interakt_send_template": "paid",
+        },
+    },
+    "gupshup": {
+        "name": "Gupshup",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "gupshup_send_template": "paid",
+        },
+    },
 }
 
 
