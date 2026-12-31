@@ -11,14 +11,18 @@ from .exa import ADAPTER as EXA
 from .exotel import ADAPTER as EXOTEL
 from .firecrawl import ADAPTER as FIRECRAWL
 from .google_ads import ADAPTER as GOOGLE_ADS
+from .google_calendar import ADAPTER as GOOGLE_CALENDAR
 from .heygen import ADAPTER as HEYGEN
 from .hubspot import ADAPTER as HUBSPOT
+from .housing_com import ADAPTER as HOUSING_COM
 from .hunter import ADAPTER as HUNTER
 from .instagram_graph import ADAPTER as INSTAGRAM_GRAPH
 from .knowlarity import ADAPTER as KNOWLARITY
 from .linkedin import ADAPTER as LINKEDIN
+from .magicbricks import ADAPTER as MAGICBRICKS
 from .meta_graph import ADAPTER as META_GRAPH
 from .meta_lead_ads import ADAPTER as META_LEAD_ADS
+from .ninety_nine_acres import ADAPTER as NINETY_NINE_ACRES
 from .pipedrive import ADAPTER as PIPEDRIVE
 from .plivo import ADAPTER as PLIVO
 from .razorpay import ADAPTER as RAZORPAY
@@ -41,9 +45,11 @@ __all__ = ["ALL_ADAPTERS", "get_adapter"]
 ALL_ADAPTERS: list[Adapter] = [
     TWILIO_VOICE, EXOTEL, VAPI, RETELL, PLIVO, KNOWLARITY,
     RESEND, SENDGRID, BREVO, TELEGRAM, WHATSAPP_CLOUD, WABRIDGE,
-    HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE,
-    APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA, GOOGLE_ADS,
+    HUBSPOT, ZOHO_CRM, PIPEDRIVE, RAZORPAY, STRIPE, GOOGLE_CALENDAR,
+    APOLLO, HUNTER, SERPER, FIRECRAWL, TAVILY, EXA,
+    NINETY_NINE_ACRES, MAGICBRICKS, HOUSING_COM,
     META_GRAPH, META_LEAD_ADS, INSTAGRAM_GRAPH, LINKEDIN, YOUTUBE_DATA, BUFFER, HEYGEN,
+    GOOGLE_ADS,
 ]
 _BY_KEY = {adapter.key: adapter for adapter in ALL_ADAPTERS}
 
