@@ -210,5 +210,206 @@
         "expected_action": "Stop automated handling and route to a staff member. Do not issue a refund, promise a remedy or request card or bank details."
       }
     ]
+  },
+  "workflow_config": {
+    "pack_id": "ecommerce",
+    "industry": "ecommerce",
+    "version": "1.0.0",
+    "agents": [
+      {
+        "id": "ecommerce_support",
+        "name": "Asha",
+        "role": "Order support assistant",
+        "tools": [
+          "order_lookup",
+          "whatsapp"
+        ],
+        "kpis": [
+          "order_enquiries_resolved"
+        ]
+      },
+      {
+        "id": "ecommerce_inventory",
+        "name": "Neel",
+        "role": "Catalogue operations assistant",
+        "tools": [
+          "inventory_catalog"
+        ],
+        "kpis": [
+          "stock_discrepancies_corrected"
+        ]
+      },
+      {
+        "id": "ecommerce_ads",
+        "name": "Kavya",
+        "role": "Campaign review assistant",
+        "tools": [
+          "campaign_review"
+        ],
+        "kpis": [
+          "order_enquiries_resolved"
+        ]
+      },
+      {
+        "id": "ecommerce_crm",
+        "name": "Arjun",
+        "role": "Customer preferences steward",
+        "tools": [
+          "crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "order_enquiries_resolved"
+        ]
+      },
+      {
+        "id": "ecommerce_billing",
+        "name": "Ritu",
+        "role": "Store billing assistant",
+        "tools": [
+          "billing_helpdesk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "order_enquiries_resolved"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "order_lookup",
+        "name": "Order lookup",
+        "description": "Read verified order and delivery milestones by order reference. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "inventory_catalog",
+        "name": "Inventory and catalogue",
+        "description": "Check stock and flag listing discrepancies for human correction. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "campaign_review",
+        "name": "Campaign review",
+        "description": "Review campaign drafts; publishing stays approval-gated. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "crm",
+        "name": "Customer CRM",
+        "description": "Record preferences and opt-outs. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "billing_helpdesk",
+        "name": "Billing helpdesk",
+        "description": "Route invoice copies and payment disputes to store staff; never take card details. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp messaging",
+        "description": "Message customers about orders and carts within opt-in. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      }
+    ],
+    "kpis": [
+      {
+        "id": "order_enquiries_resolved",
+        "name": "Order enquiries resolved per month",
+        "target": 300
+      },
+      {
+        "id": "stock_discrepancies_corrected",
+        "name": "Stock discrepancies corrected per month",
+        "target": 20
+      }
+    ],
+    "workflows": [
+      {
+        "id": "order_support",
+        "name": "Order status support",
+        "steps": [
+          {
+            "id": "verify_order",
+            "agent": "ecommerce_support",
+            "tool": "order_lookup",
+            "next": "reply_status"
+          },
+          {
+            "id": "reply_status",
+            "agent": "ecommerce_support",
+            "tool": "whatsapp",
+            "next": "route_dispute"
+          },
+          {
+            "id": "route_dispute",
+            "agent": "ecommerce_billing",
+            "tool": "billing_helpdesk",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "stock_sync",
+        "name": "Stock discrepancy correction",
+        "steps": [
+          {
+            "id": "detect_discrepancy",
+            "agent": "ecommerce_inventory",
+            "tool": "inventory_catalog",
+            "next": "flag_for_correction"
+          },
+          {
+            "id": "flag_for_correction",
+            "agent": "ecommerce_inventory",
+            "tool": "inventory_catalog",
+            "next": "notify_support"
+          },
+          {
+            "id": "notify_support",
+            "agent": "ecommerce_support",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "cart_recovery",
+        "name": "Abandoned cart recovery",
+        "steps": [
+          {
+            "id": "check_opt_in",
+            "agent": "ecommerce_crm",
+            "tool": "crm",
+            "next": "send_reminder"
+          },
+          {
+            "id": "send_reminder",
+            "agent": "ecommerce_crm",
+            "tool": "whatsapp",
+            "next": "review_campaign_copy"
+          },
+          {
+            "id": "review_campaign_copy",
+            "agent": "ecommerce_ads",
+            "tool": "campaign_review",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "invoice_copy",
+        "name": "Invoice copy request",
+        "steps": [
+          {
+            "id": "receive_request",
+            "agent": "ecommerce_billing",
+            "tool": "billing_helpdesk",
+            "next": "send_invoice"
+          },
+          {
+            "id": "send_invoice",
+            "agent": "ecommerce_billing",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      }
+    ]
   }
 }

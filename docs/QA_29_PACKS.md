@@ -1,4 +1,4 @@
-# Demo QA checklist: 29 industry packs
+# Demo QA checklist: 31 industry packs
 
 Copy this checklist for each demo. Use a demo account and demo data only. Tick a box only after seeing the check pass. If a check fails or the pack cannot be selected, leave the box blank and record what happened before the demo.
 
@@ -34,6 +34,7 @@ Agent count is the number of agents defined in the pack JSON, not the number of 
 | `professional_services` | Professional Services | 5 | [ ] | [ ] | [ ] |
 | `real_estate` | Real Estate | 30 | [ ] | [ ] | [ ] |
 | `recruitment` | Recruitment & HR | 4 | [ ] | [ ] | [ ] |
+| `restaurant` | Restaurants | 5 | [ ] | [ ] | [ ] |
 | `retail` | Retail & Wholesale | 4 | [ ] | [ ] | [ ] |
 | `saas` | SaaS / Technology | 5 | [ ] | [ ] | [ ] |
 | `search_visibility_agency` | Search Visibility & AI Optimization | 5 | [ ] | [ ] | [ ] |

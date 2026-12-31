@@ -368,5 +368,221 @@
         "promise marks, rank, selection or any result"
       ]
     }
-  ]
+  ],
+  "workflow_config": {
+    "pack_id": "coaching",
+    "industry": "coaching",
+    "version": "1.0.0",
+    "agents": [
+      {
+        "id": "admissions",
+        "name": "Meera",
+        "role": "Admissions coordinator",
+        "tools": [
+          "crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "admissions"
+        ]
+      },
+      {
+        "id": "counselling",
+        "name": "Isha",
+        "role": "Counsellor",
+        "tools": [
+          "crm",
+          "calendar",
+          "whatsapp"
+        ],
+        "kpis": [
+          "demo_classes_booked",
+          "admissions"
+        ]
+      },
+      {
+        "id": "batches",
+        "name": "Kabir",
+        "role": "Batch coordinator",
+        "tools": [
+          "calendar",
+          "crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "demo_classes_booked"
+        ]
+      },
+      {
+        "id": "fees",
+        "name": "Ritu",
+        "role": "Fees coordinator",
+        "tools": [
+          "crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "fee_follow_ups"
+        ]
+      },
+      {
+        "id": "followup",
+        "name": "Ananya",
+        "role": "Follow-up coordinator",
+        "tools": [
+          "crm",
+          "calendar",
+          "whatsapp"
+        ],
+        "kpis": [
+          "demo_classes_booked",
+          "fee_follow_ups",
+          "cost_per_admission"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "crm",
+        "name": "Admissions CRM",
+        "description": "Track enquiries, applications, batch and fee status. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "calendar",
+        "name": "Class calendar",
+        "description": "Book demo classes and check batch schedules. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp messaging",
+        "description": "Message learners and guardians; never promise results or fee waivers. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      }
+    ],
+    "kpis": [
+      {
+        "id": "demo_classes_booked",
+        "name": "Demo classes booked per month",
+        "target": 60
+      },
+      {
+        "id": "admissions",
+        "name": "Admissions confirmed per month",
+        "target": 25
+      },
+      {
+        "id": "fee_follow_ups",
+        "name": "Fee follow-ups completed per month",
+        "target": 40
+      },
+      {
+        "id": "cost_per_admission",
+        "name": "Cost per admission in INR (at most)",
+        "target": 1500
+      }
+    ],
+    "workflows": [
+      {
+        "id": "enquiry_to_demo",
+        "name": "Admission enquiry to demo class",
+        "steps": [
+          {
+            "id": "capture_enquiry",
+            "agent": "admissions",
+            "tool": "crm",
+            "next": "counsel_course_fit"
+          },
+          {
+            "id": "counsel_course_fit",
+            "agent": "counselling",
+            "tool": "whatsapp",
+            "next": "book_demo"
+          },
+          {
+            "id": "book_demo",
+            "agent": "batches",
+            "tool": "calendar",
+            "next": "confirm_demo"
+          },
+          {
+            "id": "confirm_demo",
+            "agent": "followup",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "demo_to_admission",
+        "name": "Demo follow-up to admission",
+        "steps": [
+          {
+            "id": "demo_follow_up",
+            "agent": "followup",
+            "tool": "whatsapp",
+            "next": "application_checklist"
+          },
+          {
+            "id": "application_checklist",
+            "agent": "admissions",
+            "tool": "crm",
+            "next": "confirm_admission"
+          },
+          {
+            "id": "confirm_admission",
+            "agent": "admissions",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "fee_follow_up",
+        "name": "Fee status and follow-up",
+        "steps": [
+          {
+            "id": "check_fee_status",
+            "agent": "fees",
+            "tool": "crm",
+            "next": "send_reminder"
+          },
+          {
+            "id": "send_reminder",
+            "agent": "fees",
+            "tool": "whatsapp",
+            "next": "escalate_waiver_request"
+          },
+          {
+            "id": "escalate_waiver_request",
+            "agent": "followup",
+            "tool": "crm",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "batch_change",
+        "name": "Batch change request",
+        "steps": [
+          {
+            "id": "receive_request",
+            "agent": "batches",
+            "tool": "whatsapp",
+            "next": "check_batch_availability"
+          },
+          {
+            "id": "check_batch_availability",
+            "agent": "batches",
+            "tool": "calendar",
+            "next": "confirm_change"
+          },
+          {
+            "id": "confirm_change",
+            "agent": "batches",
+            "tool": "crm",
+            "next": null
+          }
+        ]
+      }
+    ]
+  }
 }

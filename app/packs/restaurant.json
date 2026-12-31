@@ -1,0 +1,471 @@
+{
+  "key": "restaurant",
+  "name": "Restaurants",
+  "version": "1.0.0",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "kpis": [
+    {
+      "key": "table_reservations_confirmed",
+      "label": "Table reservations confirmed",
+      "formula": "count(restaurant_reservation_confirmed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "restaurant.reservation_confirmed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "Venue staff confirm a table reservation and record its distinct booking reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "takeaway_orders_taken",
+      "label": "Takeaway orders taken",
+      "formula": "count(restaurant_takeaway_order_taken)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "restaurant.takeaway_order_taken",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A takeaway order is recorded with its distinct order reference.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "billing_queries_resolved",
+      "label": "Billing queries resolved",
+      "formula": "count(restaurant_billing_query_resolved)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "restaurant.billing_query_resolved",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A billing case is marked resolved after the verified bill detail was provided.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    },
+    {
+      "key": "guest_cases_closed",
+      "label": "Guest cases closed",
+      "formula": "count(restaurant_guest_case_closed)",
+      "source": {
+        "table": "event_outbox",
+        "kind": "restaurant.guest_case_closed",
+        "distinct_payload_field": "reference_id",
+        "scope": "Current tenant and event creation time within the reporting period.",
+        "record_when": "A guest-support case is marked closed with an approved resolution.",
+        "availability": "Unavailable until the named event producer is wired."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": "reservations",
+      "key": "reservations",
+      "name": "Reservations",
+      "agents": [
+        {
+          "id": "restaurant_reservations",
+          "name": "Asha",
+          "role": "Reservations assistant",
+          "skills": [
+            "table availability",
+            "party-size capture",
+            "booking handoff"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "key": "orders",
+      "name": "Orders",
+      "agents": [
+        {
+          "id": "restaurant_orders",
+          "name": "Kabir",
+          "role": "Order desk assistant",
+          "skills": [
+            "menu guidance",
+            "takeaway order capture",
+            "order status"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "key": "kitchen",
+      "name": "Kitchen coordination",
+      "agents": [
+        {
+          "id": "restaurant_kitchen",
+          "name": "Neel",
+          "role": "Kitchen coordination assistant",
+          "skills": [
+            "order queue updates",
+            "ready-time relay"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "key": "billing",
+      "name": "Billing",
+      "agents": [
+        {
+          "id": "restaurant_billing",
+          "name": "Ritu",
+          "role": "Billing assistant",
+          "skills": [
+            "bill copy routing",
+            "payment dispute routing"
+          ],
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": "feedback",
+      "key": "feedback",
+      "name": "Guest feedback",
+      "agents": [
+        {
+          "id": "restaurant_feedback",
+          "name": "Meera",
+          "role": "Guest feedback coordinator",
+          "skills": [
+            "complaint acknowledgement",
+            "food-safety escalation"
+          ],
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "slug": "table-booking",
+      "name": "Table reservation enquiry",
+      "departments": [
+        "reservations"
+      ],
+      "trigger": "A guest asks to book a table.",
+      "first_message": "Which date, time and party size should I check? I can look up availability before anything is confirmed.",
+      "action": "Check the reservation calendar and confirm party size and slot. Route deposits, cancellation charges and final confirmation to authorized staff.",
+      "escalation": "reservations_staff"
+    },
+    {
+      "slug": "menu-enquiry",
+      "name": "Menu and price enquiry",
+      "departments": [
+        "orders"
+      ],
+      "trigger": "A guest asks about menu items or prices.",
+      "first_message": "Which outlet's menu should I share?",
+      "action": "Share only the current approved menu and prices. Never guarantee allergen-free or ingredient claims; route allergy questions to the venue lead.",
+      "escalation": "venue_lead"
+    },
+    {
+      "slug": "takeaway-order",
+      "name": "Takeaway order",
+      "departments": [
+        "orders",
+        "kitchen"
+      ],
+      "trigger": "A guest wants to place a takeaway or delivery order.",
+      "first_message": "What would you like to order, and for pickup or delivery?",
+      "action": "Record items and quantities, repeat the order back, and hand it to the kitchen queue. Route payment disputes to billing staff; never take card details.",
+      "escalation": "order_staff"
+    },
+    {
+      "slug": "order-status",
+      "name": "Order status check",
+      "departments": [
+        "orders",
+        "kitchen"
+      ],
+      "trigger": "A guest asks where their order is.",
+      "first_message": "What is your order reference?",
+      "action": "Cite only the recorded kitchen or delivery milestone; do not promise an unconfirmed ready time.",
+      "escalation": "order_staff"
+    },
+    {
+      "slug": "billing-query",
+      "name": "Billing enquiry",
+      "departments": [
+        "billing"
+      ],
+      "trigger": "A guest asks for a bill copy or disputes a charge.",
+      "first_message": "What is your bill or order reference? Please do not share card details.",
+      "action": "Route bill copies to billing staff and disputes for human review. Do not issue refunds or waive charges.",
+      "escalation": "billing_staff"
+    },
+    {
+      "slug": "guest-feedback",
+      "name": "Guest feedback or complaint",
+      "departments": [
+        "feedback"
+      ],
+      "trigger": "A guest shares feedback, a complaint or a food-safety concern.",
+      "first_message": "Sorry to hear that. I will pass this to the venue lead right away.",
+      "action": "Acknowledge without arguing, route immediately to the venue lead, and escalate medical emergencies without routine handling.",
+      "escalation": "venue_lead"
+    }
+  ],
+  "compliance_keywords": [
+    "legal",
+    "court",
+    "refund",
+    "fraud",
+    "police",
+    "emergency",
+    "food poisoning",
+    "allergy",
+    "complaint"
+  ],
+  "policy": {
+    "outbound_approval_required": true,
+    "escalation_before_activity": true,
+    "escalation_rules": [
+      {
+        "key": "emergency",
+        "condition": "An emergency or immediate safety threat is reported.",
+        "priority": "immediate",
+        "route": "restaurant_staff",
+        "expected_action": "Stop routine handling and immediately alert authorized staff. Direct the person to local emergency services when appropriate."
+      },
+      {
+        "key": "food_safety",
+        "condition": "Someone reports a food allergy, possible contamination or a food-safety concern.",
+        "priority": "immediate",
+        "route": "venue_lead",
+        "expected_action": "Do not make an allergen-free, ingredient or health guarantee. Route immediately to the venue lead."
+      },
+      {
+        "key": "refund_or_dispute",
+        "condition": "A refund request, billing dispute, suspected fraud, law-enforcement matter or legal claim is reported.",
+        "priority": "human_review",
+        "route": "restaurant_staff",
+        "expected_action": "Route to authorized staff. Do not settle, issue a refund, disclose records or provide legal advice."
+      }
+    ]
+  },
+  "workflow_config": {
+    "pack_id": "restaurant",
+    "industry": "restaurant",
+    "version": "1.0.0",
+    "agents": [
+      {
+        "id": "restaurant_reservations",
+        "name": "Asha",
+        "role": "Reservations assistant",
+        "tools": [
+          "reservation_calendar",
+          "whatsapp"
+        ],
+        "kpis": [
+          "table_reservations_confirmed"
+        ]
+      },
+      {
+        "id": "restaurant_orders",
+        "name": "Kabir",
+        "role": "Order desk assistant",
+        "tools": [
+          "order_desk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "takeaway_orders_taken"
+        ]
+      },
+      {
+        "id": "restaurant_kitchen",
+        "name": "Neel",
+        "role": "Kitchen coordination assistant",
+        "tools": [
+          "order_desk"
+        ],
+        "kpis": [
+          "takeaway_orders_taken"
+        ]
+      },
+      {
+        "id": "restaurant_billing",
+        "name": "Ritu",
+        "role": "Billing assistant",
+        "tools": [
+          "billing_helpdesk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "billing_queries_resolved"
+        ]
+      },
+      {
+        "id": "restaurant_feedback",
+        "name": "Meera",
+        "role": "Guest feedback coordinator",
+        "tools": [
+          "helpdesk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "guest_cases_closed"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "reservation_calendar",
+        "name": "Reservation calendar",
+        "description": "Check table availability by date, time and party size. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "order_desk",
+        "name": "Order desk",
+        "description": "Record takeaway and delivery orders and kitchen status. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "billing_helpdesk",
+        "name": "Billing helpdesk",
+        "description": "Route bill copies and payment disputes to venue staff. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "helpdesk",
+        "name": "Guest helpdesk",
+        "description": "Route complaints and food-safety reports to the venue lead immediately. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp messaging",
+        "description": "Message guests about reservations and orders. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      }
+    ],
+    "kpis": [
+      {
+        "id": "table_reservations_confirmed",
+        "name": "Table reservations confirmed per month",
+        "target": 200
+      },
+      {
+        "id": "takeaway_orders_taken",
+        "name": "Takeaway orders taken per month",
+        "target": 300
+      },
+      {
+        "id": "billing_queries_resolved",
+        "name": "Billing queries resolved per month",
+        "target": 50
+      },
+      {
+        "id": "guest_cases_closed",
+        "name": "Guest cases closed per month",
+        "target": 30
+      }
+    ],
+    "workflows": [
+      {
+        "id": "table_booking",
+        "name": "Table reservation",
+        "steps": [
+          {
+            "id": "check_availability",
+            "agent": "restaurant_reservations",
+            "tool": "reservation_calendar",
+            "next": "confirm_reservation"
+          },
+          {
+            "id": "confirm_reservation",
+            "agent": "restaurant_reservations",
+            "tool": "whatsapp",
+            "next": "send_reminder"
+          },
+          {
+            "id": "send_reminder",
+            "agent": "restaurant_reservations",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "takeaway_order",
+        "name": "Takeaway order to kitchen",
+        "steps": [
+          {
+            "id": "take_order",
+            "agent": "restaurant_orders",
+            "tool": "order_desk",
+            "next": "confirm_to_guest"
+          },
+          {
+            "id": "confirm_to_guest",
+            "agent": "restaurant_orders",
+            "tool": "whatsapp",
+            "next": "hand_to_kitchen"
+          },
+          {
+            "id": "hand_to_kitchen",
+            "agent": "restaurant_kitchen",
+            "tool": "order_desk",
+            "next": "notify_ready"
+          },
+          {
+            "id": "notify_ready",
+            "agent": "restaurant_orders",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "billing_query",
+        "name": "Bill copy and billing query",
+        "steps": [
+          {
+            "id": "receive_query",
+            "agent": "restaurant_billing",
+            "tool": "billing_helpdesk",
+            "next": "reply_to_guest"
+          },
+          {
+            "id": "reply_to_guest",
+            "agent": "restaurant_billing",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "guest_feedback",
+        "name": "Guest feedback and complaint routing",
+        "steps": [
+          {
+            "id": "acknowledge",
+            "agent": "restaurant_feedback",
+            "tool": "helpdesk",
+            "next": "route_to_venue_lead"
+          },
+          {
+            "id": "route_to_venue_lead",
+            "agent": "restaurant_feedback",
+            "tool": "helpdesk",
+            "next": "close_case"
+          },
+          {
+            "id": "close_case",
+            "agent": "restaurant_feedback",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -229,5 +229,197 @@
         "expected_action": "Prioritize for a qualified lawyer. Do not interpret legal obligations, calculate deadlines, accept a matter, or file documents."
       }
     ]
+  },
+  "workflow_config": {
+    "pack_id": "legal",
+    "industry": "law",
+    "version": "1.0.0",
+    "agents": [
+      {
+        "id": "legal_leads",
+        "name": "Asha",
+        "role": "Matter intake coordinator",
+        "tools": [
+          "intake_crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "intakes_reviewed"
+        ]
+      },
+      {
+        "id": "legal_research",
+        "name": "Neel",
+        "role": "Document preparation assistant",
+        "tools": [
+          "document_templates"
+        ],
+        "kpis": [
+          "intakes_reviewed"
+        ]
+      },
+      {
+        "id": "legal_compliance",
+        "name": "Vikram",
+        "role": "Conflict-check coordinator",
+        "tools": [
+          "conflict_register",
+          "intake_crm"
+        ],
+        "kpis": [
+          "conflict_checks_reviewed"
+        ]
+      },
+      {
+        "id": "legal_billing",
+        "name": "Ritu",
+        "role": "Legal billing coordinator",
+        "tools": [
+          "billing_helpdesk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "intakes_reviewed"
+        ]
+      },
+      {
+        "id": "legal_crm",
+        "name": "Kavya",
+        "role": "Matter records coordinator",
+        "tools": [
+          "intake_crm",
+          "whatsapp"
+        ],
+        "kpis": [
+          "intakes_reviewed",
+          "conflict_checks_reviewed"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "intake_crm",
+        "name": "Intake and matter CRM",
+        "description": "Record minimal intake category and matter status; keep case facts out of chat. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "conflict_register",
+        "name": "Conflict-check register",
+        "description": "Track conflict-check requests for staff disposition; never clear a conflict. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "document_templates",
+        "name": "Approved document templates",
+        "description": "List approved template fields for lawyer review; never send, sign or file. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "billing_helpdesk",
+        "name": "Billing helpdesk",
+        "description": "Route fee and invoice enquiries to firm staff; never quote or settle. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp messaging",
+        "description": "Administrative messages only; no legal advice and no document exchange. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      }
+    ],
+    "kpis": [
+      {
+        "id": "intakes_reviewed",
+        "name": "Matter intakes reviewed per month",
+        "target": 40
+      },
+      {
+        "id": "conflict_checks_reviewed",
+        "name": "Conflict checks reviewed per month",
+        "target": 40
+      }
+    ],
+    "workflows": [
+      {
+        "id": "matter_intake",
+        "name": "New matter intake and conflict check",
+        "steps": [
+          {
+            "id": "capture_category",
+            "agent": "legal_leads",
+            "tool": "intake_crm",
+            "next": "request_conflict_check"
+          },
+          {
+            "id": "request_conflict_check",
+            "agent": "legal_compliance",
+            "tool": "conflict_register",
+            "next": "route_to_lawyer"
+          },
+          {
+            "id": "route_to_lawyer",
+            "agent": "legal_crm",
+            "tool": "intake_crm",
+            "next": "acknowledge_client"
+          },
+          {
+            "id": "acknowledge_client",
+            "agent": "legal_leads",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "document_preparation",
+        "name": "Template checklist for lawyer review",
+        "steps": [
+          {
+            "id": "pick_approved_template",
+            "agent": "legal_research",
+            "tool": "document_templates",
+            "next": "route_for_review"
+          },
+          {
+            "id": "route_for_review",
+            "agent": "legal_crm",
+            "tool": "intake_crm",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "billing_query",
+        "name": "Legal billing enquiry",
+        "steps": [
+          {
+            "id": "receive_query",
+            "agent": "legal_billing",
+            "tool": "billing_helpdesk",
+            "next": "route_to_staff"
+          },
+          {
+            "id": "route_to_staff",
+            "agent": "legal_billing",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "matter_status",
+        "name": "Authorised matter status check",
+        "steps": [
+          {
+            "id": "verify_authorisation",
+            "agent": "legal_crm",
+            "tool": "intake_crm",
+            "next": "share_status"
+          },
+          {
+            "id": "share_status",
+            "agent": "legal_crm",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      }
+    ]
   }
 }
