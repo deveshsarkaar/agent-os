@@ -148,6 +148,7 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "lead_enrichments",
     "presales_agents",
     "visit_reminders",
+    "tenant_plans",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module

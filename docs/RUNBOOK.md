@@ -391,6 +391,11 @@ log after installing it, and confirm a tick prints its JSON summary.
 
 ## Backup and restore
 
+App-level tooling (backup/verify/drill/dry-run restore, manifests,
+checksums) and the PII retention + secrets + plan rate-limit
+operations live in docs/DATA_PROTECTION.md. The compose-level
+procedures below remain the manual fallback.
+
 Back up before every deploy that touches schema, and on a schedule.
 Never use `docker compose down -v` — it deletes the data volume.
 
