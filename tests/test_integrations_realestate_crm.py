@@ -97,12 +97,15 @@ def test_manifest_classes(adapter, credentials):
             "salesforce_create_lead": "write",
             "salesforce_update_lead": "write",
             "salesforce_find_leads": "read",
+            "salesforce_update_lead_stage": "write",
+            "salesforce_list_lead_stages": "read",
         }
     else:
         assert classes == {
             "leadsquared_create_lead": "write",
             "leadsquared_update_lead": "write",
             "leadsquared_get_lead": "read",
+            "leadsquared_update_lead_stage": "write",
         }
 
 
