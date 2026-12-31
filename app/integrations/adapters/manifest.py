@@ -505,7 +505,9 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/business.manage"],
         "tools": {
             "google_business_list_reviews": "read",
+            "google_business_get_review": "read",
             "google_business_reply_to_review": "write",
+            "google_business_delete_reply": "write",
         },
     },
     "cashfree": {
