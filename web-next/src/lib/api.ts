@@ -21,6 +21,10 @@ import type {
   TopServices,
   Workforce,
   IntegrationsResponse,
+  PropertiesResponse,
+  VisitsResponse,
+  Visit,
+  CreateVisitPayload,
 } from "./types";
 
 /** Same-origin /api/* by default; next.config.mjs proxies to the FastAPI backend. */
@@ -237,6 +241,9 @@ export const api = {
   dispatch: (department: string, instruction: string) =>
     postJson<DispatchResult>("/api/company/workforce/dispatch", { department, instruction }),
   leads: (limit = 50) => getJson<LeadsResponse>("/api/leads?limit=" + limit),
+  properties: (limit = 100) => getJson<PropertiesResponse>("/api/properties?limit=" + limit),
+  visits: (limit = 100) => getJson<VisitsResponse>("/api/visits?limit=" + limit),
+  createVisit: (payload: CreateVisitPayload) => postJson<Visit>("/api/visits", payload),
   reportsSummary: (days: ReportWindow) => getJson<ReportsSummary>("/api/reports/summary?days=" + days),
   topServices: (days: ReportWindow) => getJson<TopServices>("/api/reports/top-services?days=" + days),
   /** Legacy pending-approval route: /api/approvals/{thread_id}?decision=approve|reject */
