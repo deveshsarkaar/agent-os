@@ -383,6 +383,22 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/datamanager"],
         "tools": {"google_ads_ingest_lead_conversion": "write"},
     },
+    "cashfree": {
+        "name": "Cashfree",
+        "auth_kind": "api_key",
+        "scopes": [],
+        "tools": {
+            "cashfree_create_payment_link": "paid",
+        },
+    },
+    "payu": {
+        "name": "PayU",
+        "auth_kind": "oauth2_token",
+        "scopes": ["create_payment_links"],
+        "tools": {
+            "payu_create_payment_link": "paid",
+        },
+    },
 }
 
 
