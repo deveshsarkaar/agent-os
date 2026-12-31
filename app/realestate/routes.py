@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import User
 from ..security import current_user, resolve_tenant
-from . import builder, nri, partners, portal_intake, rentals
+from . import builder, journeys, nri, partners, portal_intake, rentals
 from .common import RealEstateError, list_reminders, reminder_dict, \
     set_reminder_status
 
@@ -631,3 +631,29 @@ def get_portal_lead(portal_lead_id: int, user: User = Depends(current_user),
                    portal_lead_id)
     return {"portal_lead": portal_intake.portal_lead_dict(row),
             "events": [portal_intake.intake_event_dict(e) for e in events]}
+
+
+# ----------------------------------------------------------------- journeys
+@router.get("/journeys")
+def journey_catalog(user: User = Depends(current_user),
+                    x_tenant_id: str = Header(default=""),
+                    db: Session = Depends(get_db)) -> Dict[str, Any]:
+    _tenant(user, db, x_tenant_id)
+    return journeys.catalog()
+
+
+@router.get("/journeys/kpis")
+def journey_kpis(user: User = Depends(current_user),
+                 x_tenant_id: str = Header(default=""),
+                 db: Session = Depends(get_db)) -> Dict[str, Any]:
+    tenant_id = _tenant(user, db, x_tenant_id)
+    return journeys.journey_kpis(db, tenant_id)
+
+
+@router.get("/journeys/{kind}/{entity_id}")
+def journey_view(kind: str, entity_id: int,
+                 user: User = Depends(current_user),
+                 x_tenant_id: str = Header(default=""),
+                 db: Session = Depends(get_db)) -> Dict[str, Any]:
+    tenant_id = _tenant(user, db, x_tenant_id)
+    return _call(journeys.journey_view, db, tenant_id, kind, entity_id)
