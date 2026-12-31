@@ -426,6 +426,24 @@ class ApprovalPolicy:
             True, policy.adapter, tool, policy.approval_class, digest, "approved", grant.id,
         )
 
+    def record_call(
+        self, *, tenant_id: str | int, tool: str, params: Mapping[str, Any],
+        outcome: str, reason: str, actor: str = "",
+    ) -> ToolPolicy:
+        """Record a decision another layer made, after resolving this tool's class.
+
+        For a host that proves an approval its own way (an MCP token, an existing
+        approval row) but still wants the policy's class for the tool and its
+        audit trail. The tool must be one the policy can classify; an unknown
+        tool is refused rather than recorded.
+        """
+        if outcome not in ("allowed", "blocked"):
+            raise PolicyError(f"{outcome}: not a recorded outcome")
+        policy = self.policy_for(tool)
+        digest = params_digest(params)
+        self._audit(outcome, tool, policy.approval_class, str(tenant_id), actor, reason, digest)
+        return policy
+
     def _take_grant(
         self, *, grant_id: str, tenant: str, tool: str, digest: str,
         approval_class: str, now: float,
