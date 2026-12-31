@@ -296,3 +296,4 @@ def get_tenant_row(db, model, row_id: int, tenant_id: int):
 # RLS coverage check always see them.  Imported last: app.realestate
 # reads utcnow from this module.
 from . import realestate as _realestate  # noqa: E402,F401
+from . import speed_to_lead as _speed_to_lead  # noqa: E402,F401

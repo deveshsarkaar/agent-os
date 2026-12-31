@@ -144,6 +144,9 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "re_scheduled_replies",
     "re_portal_leads",
     "re_portal_intake_events",
+    # Speed-to-lead chain (app.speed_to_lead)
+    "stl_leads",
+    "stl_queue_items",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
