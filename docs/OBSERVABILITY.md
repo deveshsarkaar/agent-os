@@ -33,6 +33,16 @@ Wiring: `app/main.py` +2 lines (router include, flagged per ticket);
 `app/observability.py` middleware hook records metrics/alerts/context
 and never breaks traffic on failure.
 
+## API smoke check
+
+`scripts/api_smoke.py` is a read-only (GET-only, stdlib-only) smoke
+check for a running instance: health/readiness plus the demo-read
+endpoints, expecting 200 with `--demo` (DEMO_MODE on) or a bearer
+token (`--token-env NAME`, which also probes the audit export), and
+401 for demo reads with neither. Exit 1 on any failure. The adapter
+checks in `scripts/check_*.py` cover provider adapters, not this API
+surface.
+
 ## Out of scope / follow-ups
 
 - Real webhook delivery (URL from secret store, retries, signing).
