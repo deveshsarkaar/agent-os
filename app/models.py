@@ -250,6 +250,108 @@ class MeetingTurn(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+# ---------------------------------------------------------------- billing
+# M6 (additive only): subscription, usage metering, invoices, licences.
+# Money is integer minor units (paise); a licence row stores only the
+# SHA-256 of the key -- the plaintext is shown once at issue time and
+# never persisted. Tables are created by create_all like every other
+# model (see app.migrations.billing for the explicit idempotent step).
+
+
+class TenantSubscription(Base):
+    __tablename__ = "tenant_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(
+        ForeignKey("tenants.id"), unique=True, index=True)
+    plan_key: Mapped[str] = mapped_column(String(32), default="free")
+    status: Mapped[str] = mapped_column(String(32), default="active")
+    seats: Mapped[int] = mapped_column(Integer, default=1)
+    current_period_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+    current_period_end: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class BillingUsageEvent(Base):
+    __tablename__ = "billing_usage_events"
+    __table_args__ = (UniqueConstraint(
+        "tenant_id", "idempotency_key", name="uq_billing_usage_idem"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
+    metric: Mapped[str] = mapped_column(String(40), index=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    idempotency_key: Mapped[str] = mapped_column(String(160))
+    meta: Mapped[str] = mapped_column(Text, default="{}")
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
+    number: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
+    currency: Mapped[str] = mapped_column(String(3), default="INR")
+    plan_key: Mapped[str] = mapped_column(String(32), default="")
+    period_label: Mapped[str] = mapped_column(String(40), default="")
+    subtotal_minor: Mapped[int] = mapped_column(Integer, default=0)
+    tax_rate_bps: Mapped[int] = mapped_column(Integer, default=0)
+    tax_minor: Mapped[int] = mapped_column(Integer, default=0)
+    total_minor: Mapped[int] = mapped_column(Integer, default=0)
+    issued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class InvoiceLineItem(Base):
+    __tablename__ = "invoice_line_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"), index=True)
+    description: Mapped[str] = mapped_column(String(300))
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    unit_amount_minor: Mapped[int] = mapped_column(Integer, default=0)
+    amount_minor: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+
+
+class Licence(Base):
+    __tablename__ = "licences"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), index=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    key_prefix: Mapped[str] = mapped_column(String(16), default="")
+    label: Mapped[str] = mapped_column(String(200), default="")
+    plan_key: Mapped[str] = mapped_column(String(32), default="free")
+    seats: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    last_validated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200), default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow)
+
+
 # ---------------------------------------------------------------- tenancy
 # Every model below carries tenant_id and is auto-filtered by the session
 # guard in app.db once a session is bound to a tenant.  DecisionPolicy and
@@ -271,6 +373,11 @@ TENANT_SCOPED_MODELS = (
     UsageRecord,
     Meeting,
     MeetingTurn,
+    TenantSubscription,
+    BillingUsageEvent,
+    Invoice,
+    InvoiceLineItem,
+    Licence,
 )
 
 _register_tenant_models(TENANT_SCOPED_MODELS)
