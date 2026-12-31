@@ -8,13 +8,23 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from app.integrations.adapters import hubspot, pipedrive, razorpay, stripe, zoho_crm
+from app.integrations.adapters import (
+    freshsales,
+    hubspot,
+    pipedrive,
+    razorpay,
+    stripe,
+    zoho_bigin,
+    zoho_crm,
+)
 from app.integrations.adapters.base import IntegrationError, NotConfigured
 
 
 _ADAPTERS = (
     hubspot.ADAPTER,
     zoho_crm.ADAPTER,
+    zoho_bigin.ADAPTER,
+    freshsales.ADAPTER,
     pipedrive.ADAPTER,
     razorpay.ADAPTER,
     stripe.ADAPTER,
@@ -35,6 +45,8 @@ def credentials(monkeypatch):
         for name in adapter.auth:
             monkeypatch.setenv(name, "fixture-token")
     monkeypatch.setenv("ZOHO_CRM_API_DOMAIN", "https://sandbox.zohoapis.in")
+    monkeypatch.setenv("ZOHO_BIGIN_API_DOMAIN", "https://sandbox.zohoapis.in")
+    monkeypatch.setenv("FRESHSALES_HOST", "acme.myfreshworks.com")
     monkeypatch.setenv("RAZORPAY_KEY_ID", "fixture-id")
 
 
@@ -601,3 +613,225 @@ def test_zoho_deal_stage_sync_never_fakes_success(credentials, mock_sequence):
         zoho_crm.ADAPTER.execute(
             "zoho_crm_update_deal_stage", {"deal_id": "70", "stage": "Nope"}
         )
+
+
+def test_freshsales_create_contact_posts_a_primary_email(credentials, mock_response):
+    requests = mock_response({"contact": {"id": 42}}, status=201)
+    result = freshsales.ADAPTER.execute(
+        "freshsales_create_contact",
+        {"first_name": "Asha", "last_name": "Rao", "email": "asha@example.com"},
+    )
+    (request,) = requests
+    assert request.method == "POST"
+    assert str(request.url) == "https://acme.myfreshworks.com/crm/sales/api/contacts"
+    assert request.headers["Authorization"] == "Token token=fixture-token"
+    assert json.loads(request.content) == {
+        "contact": {
+            "first_name": "Asha",
+            "last_name": "Rao",
+            "emails": [{"value": "asha@example.com", "is_primary": True}],
+        }
+    }
+    assert result.reference == "42"
+
+
+def test_freshsales_contact_needs_an_email_or_a_mobile(credentials):
+    with pytest.raises(IntegrationError, match="invalid input for freshsales_create_contact"):
+        freshsales.ADAPTER.execute("freshsales_create_contact", {"first_name": "Asha"})
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "acme.myfreshworks.com.evil.example",
+        "https://acme.myfreshworks.com",
+        "acme.myfreshworks.com/path",
+        "evil.example",
+    ],
+)
+def test_freshsales_rejects_an_untrusted_host(credentials, monkeypatch, host):
+    monkeypatch.setenv("FRESHSALES_HOST", host)
+    with pytest.raises(IntegrationError, match="unsupported host"):
+        freshsales.ADAPTER.execute(
+            "freshsales_create_contact", {"mobile_number": "+919876543210"}
+        )
+
+
+def test_freshsales_find_contact_uses_the_lookup_search(credentials, mock_sequence):
+    raw = {"contacts": [{"id": 42, "display_name": "Asha Rao"}], "meta": {"total": 1}}
+    requests = mock_sequence((200, raw))
+    result = freshsales.ADAPTER.execute(
+        "freshsales_find_contact", {"field": "mobile_number", "value": "+919876543210"}
+    )
+    (request,) = requests
+    assert str(request.url).startswith("https://acme.myfreshworks.com/crm/sales/api/lookup?")
+    assert dict(request.url.params) == {
+        "q": "+919876543210",
+        "f": "mobile_number",
+        "entities": "contact",
+    }
+    assert result.reference == "42" and result.raw == raw
+
+
+def test_freshsales_find_contact_with_no_match_has_no_reference(credentials, mock_sequence):
+    requests = mock_sequence((200, {"contacts": [], "meta": {"total": 0}}))
+    result = freshsales.ADAPTER.execute("freshsales_find_contact", {"value": "nobody@example.com"})
+    assert len(requests) == 1
+    assert result.reference == ""
+
+
+def test_freshsales_create_deal_links_the_contact_and_stage(credentials, mock_sequence):
+    requests = mock_sequence((201, {"deal": {"id": 7}}))
+    result = freshsales.ADAPTER.execute(
+        "freshsales_create_deal",
+        {
+            "name": "Asha - 3BHK Whitefield",
+            "amount": 7500000,
+            "expected_close": "2027-01-31",
+            "deal_stage_id": 3,
+            "contact_id": 42,
+        },
+    )
+    (request,) = requests
+    assert str(request.url) == "https://acme.myfreshworks.com/crm/sales/api/deals"
+    assert json.loads(request.content) == {
+        "deal": {
+            "name": "Asha - 3BHK Whitefield",
+            "amount": 7500000.0,
+            "expected_close": "2027-01-31",
+            "deal_stage_id": 3,
+            "contacts": [{"id": 42}],
+        }
+    }
+    assert result.reference == "7"
+
+
+def test_freshsales_lists_the_deal_stages(credentials, mock_sequence):
+    stages = [{"id": 3, "name": "Qualification", "deal_pipeline_id": 1}]
+    requests = mock_sequence((200, {"deal_stages": stages}))
+    result = freshsales.ADAPTER.execute("freshsales_list_deal_stages", {})
+    (request,) = requests
+    assert str(request.url) == "https://acme.myfreshworks.com/crm/sales/api/selector/deal_stages"
+    assert result.raw == {"deal_stages": stages}
+
+
+def test_zoho_bigin_create_contact_uses_the_bigin_api(credentials, mock_response):
+    requests = mock_response(
+        {"data": [{"status": "success", "code": "SUCCESS", "details": {"id": "70"}}]}
+    )
+    result = zoho_bigin.ADAPTER.execute(
+        "zoho_bigin_create_contact", {"last_name": "Patel", "email": "patel@example.com"}
+    )
+    (request,) = requests
+    assert request.method == "POST"
+    assert str(request.url) == "https://sandbox.zohoapis.in/bigin/v2/Contacts"
+    assert request.headers["Authorization"] == "Zoho-oauthtoken fixture-token"
+    assert json.loads(request.content) == {
+        "data": [{"Last_Name": "Patel", "Email": "patel@example.com"}],
+        "trigger": [],
+    }
+    assert result.reference == "70"
+
+
+@pytest.mark.parametrize(
+    "domain",
+    [
+        "http://www.zohoapis.in",
+        "https://www.zohoapis.in.example.org",
+        "https://evil.example",
+    ],
+)
+def test_zoho_bigin_rejects_an_untrusted_domain(credentials, monkeypatch, domain):
+    monkeypatch.setenv("ZOHO_BIGIN_API_DOMAIN", domain)
+    with pytest.raises(IntegrationError, match="unsupported API domain"):
+        zoho_bigin.ADAPTER.execute("zoho_bigin_create_contact", {"last_name": "Patel"})
+
+
+def test_zoho_bigin_create_pipeline_record(credentials, mock_sequence):
+    requests = mock_sequence(
+        (201, {"data": [{"status": "success", "code": "SUCCESS", "details": {"id": "71"}}]})
+    )
+    result = zoho_bigin.ADAPTER.execute(
+        "zoho_bigin_create_pipeline_record",
+        {
+            "deal_name": "Asha - 3BHK",
+            "sub_pipeline": "Sales Pipeline Standard",
+            "stage": "Needs Analysis",
+            "amount": "7500000",
+            "closing_date": "2027-01-31",
+        },
+    )
+    (request,) = requests
+    assert str(request.url) == "https://sandbox.zohoapis.in/bigin/v2/Pipelines"
+    assert json.loads(request.content) == {
+        "data": [
+            {
+                "Deal_Name": "Asha - 3BHK",
+                "Sub_Pipeline": "Sales Pipeline Standard",
+                "Stage": "Needs Analysis",
+                "Amount": "7500000",
+                "Closing_Date": "2027-01-31",
+            }
+        ],
+        "trigger": [],
+    }
+    assert result.reference == "71"
+
+
+def test_zoho_bigin_find_contact_uses_the_email_shortcut(credentials, mock_sequence):
+    raw = {"data": [{"id": "70", "Last_Name": "Patel"}]}
+    requests = mock_sequence((200, raw))
+    result = zoho_bigin.ADAPTER.execute(
+        "zoho_bigin_find_contact", {"field": "email", "value": "patel@example.com"}
+    )
+    (request,) = requests
+    assert str(request.url).startswith("https://sandbox.zohoapis.in/bigin/v2/Contacts/search?")
+    assert dict(request.url.params) == {
+        "email": "patel@example.com",
+        "fields": "First_Name,Last_Name,Email,Phone",
+        "per_page": "5",
+    }
+    assert result.reference == "70" and result.raw == raw
+
+
+def test_zoho_bigin_find_contact_treats_204_as_no_match(credentials, mock_sequence):
+    requests = mock_sequence((204, None))
+    result = zoho_bigin.ADAPTER.execute("zoho_bigin_find_contact", {"value": "nothing"})
+    assert len(requests) == 1
+    assert result.reference == "" and result.raw == {"data": []}
+
+
+@pytest.mark.parametrize("value", ["(Email:equals:1)", "x)y", "back\\slash"])
+def test_zoho_bigin_find_contact_refuses_criteria_injection(credentials, value):
+    with pytest.raises(IntegrationError, match="invalid input for zoho_bigin_find_contact"):
+        zoho_bigin.ADAPTER.execute("zoho_bigin_find_contact", {"value": value})
+
+
+def test_zoho_bigin_lists_stages_and_sub_pipelines(credentials, mock_sequence):
+    fields = [
+        {"api_name": "Deal_Name"},
+        {
+            "api_name": "Sub_Pipeline",
+            "pick_list_values": [{"display_value": "Standard", "actual_value": "Standard"}],
+        },
+        {
+            "api_name": "Stage",
+            "pick_list_values": [
+                {"display_value": "Qualification", "actual_value": "Qualification"},
+                {"display_value": "Closed Won", "actual_value": "Closed Won"},
+            ],
+        },
+    ]
+    requests = mock_sequence((200, {"fields": fields}))
+    result = zoho_bigin.ADAPTER.execute("zoho_bigin_list_pipeline_stages", {})
+    (request,) = requests
+    assert str(request.url) == (
+        "https://sandbox.zohoapis.in/bigin/v2/settings/fields?module=Pipelines"
+    )
+    assert result.raw == {
+        "stages": [
+            {"label": "Qualification", "value": "Qualification"},
+            {"label": "Closed Won", "value": "Closed Won"},
+        ],
+        "sub_pipelines": [{"label": "Standard", "value": "Standard"}],
+    }
