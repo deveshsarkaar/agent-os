@@ -599,8 +599,7 @@ def plan_turn(state: Dict[str, Any], agents: Any = None) -> Dict[str, Any]:
         if req_budget > 0:
             intent = "discuss"
     if not greeting and any(w in _plain(text) for w in ("recap", "summary", "nichod", "saaransh",
-                                                         "रिकैप", "सारांश", "सार"):
-                            ):
+                                                         "रिकैप", "सारांश", "सार")):
         intent = "recap"
     if event in ("host_join", "human_join", "greet", "greeting") and not text:
         intent = "greet"
