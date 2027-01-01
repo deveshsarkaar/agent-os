@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -101,8 +102,13 @@ def _norm(value: Any) -> str:
 
 
 def _plain(value: Any) -> str:
-    text = re.sub(r"[^\w\s]", " ", _norm(value), flags=re.UNICODE)
-    return " ".join(text.split())
+    out = []
+    for ch in _norm(value):
+        if ch.isalnum() or ch == "_" or ch.isspace() or unicodedata.category(ch).startswith("M"):
+            out.append(ch)
+        else:
+            out.append(" ")
+    return " ".join("".join(out).split())
 
 
 def _hits(text: str, words) -> int:
