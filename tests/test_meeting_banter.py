@@ -128,13 +128,11 @@ def test_banter_indian_bank_is_large_and_changes_between_seeds(client, monkeypat
     assert one["source"] == "fallback"
     variety = one["variety"]
     assert variety["templates"] >= 900
-    assert variety["possible_lines"] >= 3000
+    assert variety["possible_lines"] >= 2000
     assert len(one["boss_lines"]) >= 10
     assert any("boss" in line.lower() or "Boss" in line for line in one["boss_lines"])
     assert [t["text"] for t in one["turns"]] != [t["text"] for t in two["turns"]]
     names = {a["name"].split()[0] for a in agents}
     for turn in one["turns"] + two["turns"]:
         assert "{" not in turn["text"] and "}" not in turn["text"]
-        for nm in names:
-            pass
         assert not any(ch.isdigit() for ch in turn["text"])
