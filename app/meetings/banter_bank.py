@@ -1032,7 +1032,8 @@ def compose(agents: List[Dict[str, Any]], seed: str = "") -> List[Dict[str, Any]
         return []
     rng = random.Random("pv-banter-v2|%s" % (seed or ""))
     pool = list(unique[:8])
-    rng.shuffle(pool)
+    offset = sum(ord(ch) for ch in (seed or "")) % len(pool)
+    pool = pool[offset:] + pool[:offset]
     cast = pool[:6]
     n = len(cast)
 
