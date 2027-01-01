@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
 from typing import Any, Dict, List
 
@@ -31,42 +32,17 @@ def _make_turn(agent: Dict[str, Any], text: str, mood: str,
 
 def fallback_banter(agents: List[Dict[str, Any]],
                     seed: str = "") -> List[Dict[str, Any]]:
-    """Eight short turns across four real agents; deterministic per roster."""
-    unique: List[Dict[str, Any]] = []
-    seen = set()
-    for agent in agents:
-        if agent["agent_id"] not in seen:
-            seen.add(agent["agent_id"])
-            unique.append(agent)
-    if len(unique) < 4:
-        return []
-    offset = sum(ord(ch) for ch in (seed or "")) % len(unique)
-    rotated = unique[offset:] + unique[:offset]
-    a, b, c, d = rotated[:4]
-    lines = [
-        (a, ("Boss, %s department ka kaam sambhal liya hai. Bas kuch log "
-             "idhar se tang karte rehte hain.") % a["department"],
-         "proud", False),
-        (b, ("Arre %s, pehle apne desk ki file toh theek kar. Yahan sabko "
-             "pata hai tera style!") % a["name"], "teasing", False),
-        (a, ("Oh ho, %s ko aaj meri hi yaad aa rahi hai. Apna %s ka report "
-             "dekh pehle.") % (b["name"], b["department"]), "sassy", True),
-        (c, ("Arey bas karo dono, subah subah shuru ho gaye. Boss ke saamne "
-             "lucky draw chal raha hai kya?"), "peacemaker", False),
-        (d, ("Mera update: %s side se sab active hain, aur mera %s theek "
-             "chal raha hai. In dono ko alag alag baithna padega.")
-         % (d["department"], d["role"]), "calm", False),
-        (b, ("Sun %s, peacemaker banne se pehle apna %s toh dekh. Wahan bhi "
-             "mera hi naam chal raha hai!") % (c["name"], c["department"]),
-         "teasing", False),
-        (c, ("Chup reh %s, warna tera %s ka credit mujhe milega aaj!")
-         % (b["name"], b["department"]), "savage", True),
-        (a, ("Ab toh main bhi bolun, %s ki baat sahi hai. Bas karo aur agla "
-             "status do, Boss wait kar rahe hain.") % c["name"],
-         "peacemaker", False),
-    ]
-    return [_make_turn(agent, text, mood, interrupt)
-            for agent, text, mood, interrupt in lines]
+    """Eight varied Indian-office turns from the tenant's own roster.
+
+    Lines come from the large Hinglish dialogue bank (see banter_bank.py) and
+    are filled with real roster names and departments, so every seed gives a
+    different round and the same seed stays deterministic for tests.
+    """
+    from . import banter_bank
+
+    items = banter_bank.compose(agents, seed)
+    return [_make_turn(item["speaker"], item["text"], item["mood"],
+                       item["interrupt"]) for item in items]
 
 
 def _gemini_generate(api_key: str, roster: List[Dict[str, Any]],
@@ -169,5 +145,11 @@ def generate_banter(db: Any, tenant_id: int, seed: str = "") -> Dict[str, Any]:
             turns = []
     if not turns:
         turns = fallback_banter(roster, seed)
+    from . import banter_bank
+
+    variety = banter_bank.bank_stats(len(roster))
+    boss_lines = banter_bank.pick_boss_lines(
+        random.Random("pv-boss|%s" % (seed or "")), 20)
     return {"tenant_id": tenant_id, "source": source,
-            "roster_size": len(roster), "turns": turns}
+            "roster_size": len(roster), "turns": turns,
+            "variety": variety, "boss_lines": boss_lines}
