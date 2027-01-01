@@ -136,6 +136,7 @@ export default function HomeView() {
 
       <nav className="suite-links" aria-label="Agent OS suites and entry points">
         <Link href="/clinic">Clinic 3D campus</Link>
+        <Link href="/lead-finder">Lead Finder (prospecting)</Link>
         <Link href="/presales">Presales command centre</Link>
         <Link href="/builder-projects">Builder projects</Link>
         <Link href="/channel-partners">Channel partners</Link>

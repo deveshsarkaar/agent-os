@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04121f">
+  <title>Lead Finder &middot; Prospecting &middot; Agent OS</title>
+  <meta name="description" content="Lead Finder prospecting screen: business type, area and radius se job chalao, 6 stages ka progress dekho, verified contacts aur AI research ke saath results browse karo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Sora:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="lead-finder.css">
+</head>
+<body>
+<div class="lf-page">
+  <header class="lf-hdr">
+    <div class="lf-wrap lf-hdr-in">
+      <a class="lf-brand" href="index.html" aria-label="Agent OS home">
+        <span class="lf-mark" aria-hidden="true">LF</span>
+        <span class="lf-brand-text"><strong>Lead Finder</strong><span>Agent OS &middot; Prospecting</span></span>
+      </a>
+      <nav class="lf-nav" aria-label="Prospecting navigation">
+        <a href="index.html">Home</a>
+        <a href="ghar-leads.html">AI Workforce</a>
+        <a href="industries.html">Industries</a>
+        <a href="clinic-campus.html">Clinic 3D</a>
+        <a href="lead-finder.html" class="is-active" aria-current="page">Lead Finder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lf-wrap lf-main">
+    <section class="lf-hero">
+      <div class="lf-hero-copy">
+        <span class="lf-kicker">Prospecting &middot; Lead Finder</span>
+        <h1>Apne area ke businesses dhoondo, AI se qualified karo.</h1>
+        <p>Business type, area aur radius do. Lead Finder Google Maps par businesses dhundta hai, website aur social profiles kholta hai, contact details nikalta hai, email verify karta hai, phir AI research brief aur ek personal outreach line banata hai.</p>
+      </div>
+      <div class="lf-hero-side">
+        <span class="lf-pill muted" id="lfSource">Lead Finder API check ho raha hai&hellip;</span>
+        <span class="lf-hero-note">Live data sirf API se aata hai. Jo contract abhi nahi hai woh saaf <strong>Backend pending</strong> dikhta hai.</span>
+      </div>
+    </section>
+
+    <section class="lf-card lf-form-card" aria-labelledby="lfFormTitle">
+      <div class="lf-card-head">
+        <div>
+          <h2 id="lfFormTitle">Naya Lead Finder job</h2>
+          <p class="lf-note">Google Maps discover se delivered tak chhe stages. Limit default 25 hai.</p>
+        </div>
+        <span class="lf-chip muted">Job create</span>
+      </div>
+      <form id="lfForm" class="lf-form" novalidate>
+        <label class="lf-field lf-f-type" for="lfType">
+          <span>Business type</span>
+          <input id="lfType" name="business_type" type="text" autocomplete="off" placeholder="dental clinic" maxlength="80" required>
+        </label>
+        <label class="lf-field lf-f-area" for="lfArea">
+          <span>Area / locality</span>
+          <input id="lfArea" name="area" type="text" autocomplete="off" placeholder="Vijay Nagar, Indore" maxlength="120" required>
+        </label>
+        <label class="lf-field lf-f-radius" for="lfRadius">
+          <span>Radius (km)</span>
+          <input id="lfRadius" name="radius_km" type="number" inputmode="decimal" min="1" max="50" step="1" value="5" required>
+        </label>
+        <label class="lf-field lf-f-limit" for="lfLimit">
+          <span>Limit</span>
+          <input id="lfLimit" name="limit" type="number" inputmode="numeric" min="1" max="100" step="1" value="25" required>
+        </label>
+        <div class="lf-form-foot">
+          <button class="lf-btn primary" id="lfSubmit" type="submit">Find leads <span aria-hidden="true">&rarr;</span></button>
+          <p class="lf-form-msg" id="lfFormMsg" role="status" aria-live="polite" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    <section class="lf-card" aria-labelledby="lfProgressTitle">
+      <div class="lf-card-head">
+        <div>
+          <h2 id="lfProgressTitle">Job progress</h2>
+          <p class="lf-note" id="lfProgressSub">Koi active job nahi. Form se naya job chalao ya neeche purane job kholo.</p>
+        </div>
+        <span class="lf-pill muted" id="lfJobPill">No job</span>
+      </div>
+      <div id="lfProgress" class="lf-progress"></div>
+    </section>
+
+    <section class="lf-card" aria-labelledby="lfResultsTitle">
+      <div class="lf-card-head lf-res-head">
+        <div>
+          <h2 id="lfResultsTitle">Results</h2>
+          <p class="lf-note" id="lfResultsSub">Delivered job ke results select karke leads me add kar sakte ho.</p>
+        </div>
+        <div class="lf-res-actions">
+          <span class="lf-selcount" id="lfSelCount">0 selected</span>
+          <button class="lf-btn ghost" id="lfAddBtn" type="button" disabled>Add to leads</button>
+        </div>
+      </div>
+      <p class="lf-addnote" id="lfAddNote" role="status" aria-live="polite" hidden></p>
+      <div id="lfResults" class="lf-results"></div>
+    </section>
+
+    <section class="lf-card" aria-labelledby="lfJobsTitle">
+      <div class="lf-card-head">
+        <div>
+          <h2 id="lfJobsTitle">Purane jobs</h2>
+          <p class="lf-note">Har job ka status aur counts: businesses, emails valid / invalid / unknown.</p>
+        </div>
+        <button class="lf-btn ghost small" id="lfJobsRefresh" type="button">Refresh</button>
+      </div>
+      <div id="lfJobs" class="lf-jobs"></div>
+    </section>
+
+    <p class="lf-foot-note">Lead Finder ek UI screen hai. Business, email aur research data sirf backend API se aata hai; is page par koi mock ya dummy result nahi dikhaya jata.</p>
+  </main>
+
+  <footer class="lf-ftr"><div class="lf-wrap">Lead Finder &middot; Prospecting &middot; Agent OS</div></footer>
+</div>
+<script src="lead-finder.js" defer></script>
+</body>
+</html>
