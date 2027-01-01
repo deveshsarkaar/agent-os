@@ -132,7 +132,6 @@ def test_banter_indian_bank_is_large_and_changes_between_seeds(client, monkeypat
     assert len(one["boss_lines"]) >= 10
     assert any("boss" in line.lower() or "Boss" in line for line in one["boss_lines"])
     assert [t["text"] for t in one["turns"]] != [t["text"] for t in two["turns"]]
-    names = {a["name"].split()[0] for a in agents}
     for turn in one["turns"] + two["turns"]:
         assert "{" not in turn["text"] and "}" not in turn["text"]
         assert not any(ch.isdigit() for ch in turn["text"])
