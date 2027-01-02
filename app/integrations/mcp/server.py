@@ -30,6 +30,7 @@ from typing import Any, Mapping
 from ..adapters import get_adapter
 from ..adapters.base import IntegrationError
 from ..adapters.manifest import all_manifests
+from ..policy import ApprovalPolicy, UnknownTool
 from .approvals import GATED_CLASSES, ApprovalGate, ApprovalRequired
 
 logger = logging.getLogger(__name__)
@@ -95,9 +96,13 @@ def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
 class McpServer:
     """One tenant's view of the adapter tools over JSON-RPC."""
 
-    def __init__(self, tenant_id: int = 0, gate: ApprovalGate | None = None) -> None:
+    def __init__(self, tenant_id: int = 0, gate: ApprovalGate | None = None,
+                 policy: ApprovalPolicy | None = None) -> None:
         self.tenant_id = int(tenant_id)
         self.gate = gate if gate is not None else ApprovalGate.from_env()
+        # The policy supplies the tool's approval class and keeps the audit row
+        # for every gated call; the token above stays the proof of approval.
+        self.policy = policy if policy is not None else ApprovalPolicy()
 
     # -- transport ---------------------------------------------------------
 
@@ -193,9 +198,11 @@ class McpServer:
                 self.gate.require(name, self.tenant_id, arguments,
                                   _approval_token(params.get("_meta")))
             except ApprovalRequired as error:
+                self._record_policy(name, arguments, "blocked", str(error))
                 raise McpError(APPROVAL_REQUIRED, str(error), {
                     "tool": name, "approvalClass": entry["approval_class"],
                 }) from None
+            self._record_policy(name, arguments, "allowed", "approved")
         adapter = get_adapter(entry["adapter"])
         started = time.perf_counter()
         try:
@@ -214,6 +221,24 @@ class McpServer:
         }, is_error=not result.ok)
 
     # -- helpers -----------------------------------------------------------
+
+    def _record_policy(self, name: str, arguments: Mapping[str, Any],
+                       outcome: str, reason: str) -> None:
+        """Put the policy's class and audit row on a gated call.
+
+        A tool the policy cannot classify is refused here rather than run: the
+        manifests are the one place a class comes from, and a tool missing from
+        them has no approval class at all.
+        """
+        try:
+            self.policy.record_call(
+                tenant_id=self.tenant_id, tool=name, params=arguments,
+                outcome=outcome, reason=reason, actor="mcp",
+            )
+        except UnknownTool:
+            raise McpError(APPROVAL_REQUIRED, f"approval required: {name} has no approval class", {
+                "tool": name,
+            }) from None
 
     def _entry(self, name: Any) -> dict[str, Any]:
         if not isinstance(name, str) or not name:
@@ -256,6 +281,7 @@ def _approval_token(meta: Any) -> Any:
 
 
 def handle_request(payload: Any, tenant_id: int = 0,
-                   gate: ApprovalGate | None = None) -> Any:
+                   gate: ApprovalGate | None = None,
+                   policy: ApprovalPolicy | None = None) -> Any:
     """Answer one JSON-RPC payload for ``tenant_id``."""
-    return McpServer(tenant_id=tenant_id, gate=gate).handle(payload)
+    return McpServer(tenant_id=tenant_id, gate=gate, policy=policy).handle(payload)
