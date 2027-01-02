@@ -1,28 +1,37 @@
-"""Graph-interface pipeline: enrich -> score -> route.
+"""Graph interface for presales flows.
 
-Deviation note (same as PR #174): LangGraph is not a declared
-project dependency (absent from requirements.txt), so no heavy
-dependency is added. This exposes the same shape — ``add_node`` /
-``add_edge`` / ``set_entry_point`` / ``compile`` and the compiled
-graph's ``invoke`` — as the single seam to swap if LangGraph is
-adopted later.
+Deviation note: LangGraph is not a declared dependency of this repo
+(it is absent from requirements.txt; ``app/graph.py`` imports it but
+nothing declares it), so this module does not add or import it.  It
+implements the same small interface the pack engine (PR #174,
+``app/packs/engine.py``) uses -- ``add_node`` / ``add_edge`` /
+``set_entry_point`` / ``compile()`` -> ``invoke(state)`` /
+``ainvoke(state)``, with ``END = None`` as the terminal edge target --
+so a presales flow can move onto either engine unchanged.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Optional
+import inspect
+from typing import Any, Callable, Dict, List, Optional
 
-NodeFn = Callable[[Dict[str, Any]], Dict[str, Any]]
+END = None  # terminal edge target, mirroring PR #174's pack engine
+
+
+class PresalesGraphError(RuntimeError):
+    """Graph definition or execution error."""
 
 
 class PresalesGraph:
+    """Nodes + edges + entry point, compiled to an invokable graph."""
+
     def __init__(self) -> None:
-        self._nodes: Dict[str, NodeFn] = {}
+        self._nodes: Dict[str, Callable] = {}
         self._edges: Dict[str, Optional[str]] = {}
         self._entry: Optional[str] = None
 
-    def add_node(self, name: str, fn: NodeFn) -> "PresalesGraph":
+    def add_node(self, name: str, fn: Callable) -> "PresalesGraph":
         if name in self._nodes:
-            raise ValueError("duplicate node: %s" % name)
+            raise PresalesGraphError("graph: duplicate node %r" % name)
         self._nodes[name] = fn
         return self
 
@@ -36,27 +45,51 @@ class PresalesGraph:
 
     def compile(self) -> "CompiledPresalesGraph":
         if self._entry is None or self._entry not in self._nodes:
-            raise ValueError("entry point is not a node")
+            raise PresalesGraphError(
+                "graph: entry point %r is not a node" % (self._entry,))
         for source, target in self._edges.items():
             if source not in self._nodes:
-                raise ValueError("edge from unknown node: %s" % source)
+                raise PresalesGraphError(
+                    "graph: edge from unknown node %r" % source)
             if target is not None and target not in self._nodes:
-                raise ValueError("edge to unknown node: %s" % target)
-        return CompiledPresalesGraph(self._nodes, self._edges, self._entry)
+                raise PresalesGraphError(
+                    "graph: edge to unknown node %r" % target)
+        return CompiledPresalesGraph(
+            dict(self._nodes), dict(self._edges), self._entry)
 
 
 class CompiledPresalesGraph:
-    def __init__(self, nodes: Dict[str, NodeFn],
-                 edges: Dict[str, Optional[str]], entry: str) -> None:
+    def __init__(self, nodes, edges, entry):
         self._nodes, self._edges, self._entry = nodes, edges, entry
 
-    def invoke(self, state: Dict[str, Any]) -> Dict[str, Any]:
-        current: Optional[str] = self._entry
-        seen = set()
+    def _order(self) -> List[str]:
+        order, seen, current = [], set(), self._entry
         while current is not None:
             if current in seen:
-                raise ValueError("cycle in presales graph at %s" % current)
+                raise PresalesGraphError("graph: cycle at node %r" % current)
             seen.add(current)
-            state = {**state, **self._nodes[current](state)}
+            order.append(current)
             current = self._edges.get(current)
+        return order
+
+    def invoke(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        for name in self._order():
+            update = self._nodes[name](state)
+            if inspect.isawaitable(update):
+                close = getattr(update, "close", None)
+                if close is not None:
+                    close()
+                raise PresalesGraphError(
+                    "node %r returned a coroutine; use ainvoke()" % name)
+            if update:
+                state.update(update)
+        return state
+
+    async def ainvoke(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        for name in self._order():
+            update = self._nodes[name](state)
+            if inspect.isawaitable(update):
+                update = await update
+            if update:
+                state.update(update)
         return state

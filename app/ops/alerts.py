@@ -79,6 +79,10 @@ DEFAULT_RULES = (
               cooldown_seconds=900, severity="critical"),
     AlertRule("task_failure_burst", threshold=5, window_seconds=600,
               cooldown_seconds=1800, severity="warning"),
+    # 2F: every real-estate/presales flow failure queues one alert
+    # (threshold 1, no cooldown mute); sinks decide delivery.
+    AlertRule("flow_failure", threshold=1, window_seconds=300,
+              cooldown_seconds=0, severity="warning"),
 )
 
 

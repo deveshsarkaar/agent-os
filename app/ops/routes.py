@@ -15,6 +15,7 @@ from ..db import get_db
 from ..models import User
 from ..security import current_user, resolve_tenant
 from . import alerts as alerts_mod
+from . import flow_observability as flow_mod
 from . import metrics as metrics_mod
 from .audit_export import MAX_LIMIT, query_audit, to_csv
 from .digest import build_ops_digest
@@ -46,6 +47,25 @@ def alerts(limit: int = Query(default=20, ge=1, le=100),
                        "cooldown_seconds": rule.cooldown_seconds,
                        "severity": rule.severity}
                       for rule in alerts_mod.ENGINE.rules.values()]}
+
+
+@router.get("/flow-runs")
+def flow_runs(limit: int = Query(default=50, ge=1, le=200),
+              outcome: str = Query(default=""),
+              user: User = Depends(current_user),
+              db: Session = Depends(get_db),
+              x_tenant_id: str = Header(default="")):
+    """Recent real-estate/presales flow runs, failures included.
+
+    App-level view-model (flow/outcome/duration/error code only, no
+    tenant labels or payloads); an empty ring answers an honest
+    ``empty_reason`` instead of pretending everything is green.
+    """
+    _tenant(user, db, x_tenant_id)
+    if outcome and outcome not in ("success", "failure"):
+        raise HTTPException(status_code=422,
+                            detail="outcome must be success or failure")
+    return flow_mod.recent_flow_runs(limit=limit, outcome=outcome or None)
 
 
 @router.get("/digest")

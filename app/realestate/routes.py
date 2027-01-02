@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import User
+from ..ops.flow_observability import flow_name, observed_flow
 from ..security import current_user, resolve_tenant
 from . import builder, journeys, nri, partners, portal_intake, rentals
 from .common import RealEstateError, list_reminders, reminder_dict, \
@@ -23,8 +24,12 @@ router = APIRouter(prefix="/api/realestate", tags=["realestate"])
 
 
 def _call(fn, *args, **kwargs):
+    # Every real-estate flow run is logged + metered, and a failure
+    # queues a flow_failure alert (app.ops.flow_observability). The
+    # domain error still answers with its own status/detail.
     try:
-        return fn(*args, **kwargs)
+        with observed_flow(flow_name(fn)):
+            return fn(*args, **kwargs)
     except RealEstateError as exc:
         raise HTTPException(status_code=exc.status_code,
                             detail=str(exc)) from None

@@ -23,7 +23,16 @@
 2. **Approval gate**: `requires_approval` actions stay blocked
    without an approved approval whose metadata binds exactly this
    tool, action and agent. Pending, unbound, other-tenant and
-   replayed (single-use) approvals are all denied.
+   replayed (single-use) approvals are all denied. Outbound actions
+   are deny-by-default (2F): a write whose verb is `send` / `publish`
+   / `outbound` / `reply` (WhatsApp/email send, post publish, outbound
+   call, comment/ticket reply) always requires a bound approval, even
+   if a stale catalogue row says `requires_approval=False`; the
+   `app.tooling` catalogue declares the same flags and reseeding
+   upgrades stale rows (tighten only, never loosen). Internal writes
+   (`deal.update`, `stock.update`, `event.create`) keep their declared
+   flag. Disallowed/outbound-unapproved calls are blocked before the
+   executor runs.
 3. **Parameter scan** (`injection.scan_value`): injection shapes in
    parameters block the call.
 4. **Execute**: executor failures surface as a bare code; provider

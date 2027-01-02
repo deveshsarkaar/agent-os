@@ -41,7 +41,16 @@ from typing import Dict, List, Optional
 from sqlalchemy import bindparam, inspect, text
 from sqlalchemy.engine import Engine
 
-from ..db import RLS_SYSTEM_SETTING, RLS_TENANT_SETTING, RLS_TENANT_TABLES
+from ..db import (
+    PREDICATE_REQUIRED_TABLES,
+    RLS_SYSTEM_SETTING,
+    RLS_TENANT_SETTING,
+    RLS_TENANT_TABLES,
+    Base,
+    register_all_models,
+    tenant_model_for,
+    tenant_tables_in_metadata,
+)
 
 POLICY_NAME = "tenant_isolation"
 
@@ -218,14 +227,66 @@ def ensure_rls(engine: Engine) -> List[str]:
 
 
 def _register_all_models() -> None:
-    """Import every model-bearing module so create_all sees all tables."""
-    from .. import models  # noqa: F401
-    from ..brain import store as _brain_store  # noqa: F401
-    from .. import budgets  # noqa: F401
-    from ..decisions import store as _decision_store  # noqa: F401
-    from .. import followup, leads, presales, properties, realestate, visits  # noqa: F401
-    from ..tool_safety import mcp_registry  # noqa: F401  (mcp_servers,
-    # mcp_tool_permissions: tenant tables, RLS-covered via db.py)
+    """Import every model-bearing module so create_all sees all tables.
+
+    Delegates to the one canonical list in app.db so this module, the
+    migration runner and the cutover can never drift apart.
+    """
+    register_all_models()
+
+
+def audit_coverage() -> Dict[str, object]:
+    """RLS/model-registration audit computed from the live schema.
+
+    Every count is derived from ``Base.metadata`` after registering all
+    models -- nothing is hard-coded, so adding a tenant table without
+    RLS coverage (or without a discoverable ORM model) shows up here and
+    fails the audit test instead of shipping silently. ``ok`` requires:
+    metadata tenant tables == RLS_TENANT_TABLES, and every tenant table
+    has a model the ORM guard can auto-filter (decision-layer tables
+    excepted: they are model-registered but predicate-required by
+    contract, listed separately).
+    """
+    register_all_models()
+    tenant_tables = tenant_tables_in_metadata()
+    model_registered = sorted(
+        name for name in tenant_tables if tenant_model_for(name) is not None)
+    missing_rls = sorted(tenant_tables - RLS_TENANT_TABLES)
+    extra_rls = sorted(RLS_TENANT_TABLES - tenant_tables)
+    without_model = sorted(set(tenant_tables) - set(model_registered))
+    return {
+        "ok": not missing_rls and not extra_rls and not without_model,
+        "metadata_tables": len(Base.metadata.tables),
+        "tenant_tables": len(tenant_tables),
+        "rls_tables": len(RLS_TENANT_TABLES),
+        "model_registered": model_registered,
+        "model_registered_count": len(model_registered),
+        "predicate_required": sorted(PREDICATE_REQUIRED_TABLES),
+        "missing_rls": missing_rls,
+        "extra_rls": extra_rls,
+        "without_model": without_model,
+    }
+
+
+def dry_run_plan() -> Dict[str, object]:
+    """Migration dry-run against the current schema; writes nothing.
+
+    The statements a Postgres apply would run, per tenant table, plus
+    the coverage audit. Counts come from the live schema/registry, so
+    this stays correct as tables are added. No live migration is run.
+    """
+    audit = audit_coverage()
+    statements = {table: apply_statements(table)
+                  for table in sorted(RLS_TENANT_TABLES)}
+    return {
+        "ok": bool(audit["ok"]),
+        "audit": audit,
+        "tables": sorted(statements),
+        "statement_count": sum(len(v) for v in statements.values()),
+        "statements": statements,
+        "rollback_statement_count": sum(
+            len(rollback_statements(table)) for table in statements),
+    }
 
 
 if __name__ == "__main__":
@@ -238,9 +299,28 @@ if __name__ == "__main__":
                        help="check policies only; exit 1 if incomplete")
     group.add_argument("--rollback", action="store_true",
                        help="drop policies and disable RLS")
+    group.add_argument("--dry-run-audit", action="store_true",
+                       help="audit RLS/model coverage + planned DDL "
+                            "against the current schema; writes nothing, "
+                            "works without a Postgres DATABASE_URL")
     args = parser.parse_args()
 
-    from ..db import Base, engine
+    if args.dry_run_audit:
+        plan = dry_run_plan()
+        audit = plan["audit"]
+        print("postgres_rls dry-run audit: ok=%s tenant_tables=%d "
+              "rls_tables=%d model_registered=%d metadata_tables=%d "
+              "planned_statements=%d"
+              % (plan["ok"], audit["tenant_tables"], audit["rls_tables"],
+                 audit["model_registered_count"], audit["metadata_tables"],
+                 plan["statement_count"]))
+        for key in ("missing_rls", "extra_rls", "without_model"):
+            if audit[key]:
+                print("%s: %s" % (key, ", ".join(audit[key])))
+        print("dry-run: nothing written; no live migration run")
+        sys.exit(0 if plan["ok"] else 1)
+
+    from ..db import engine
 
     if engine.dialect.name != "postgresql":
         print("postgres_rls: DATABASE_URL is not Postgres; nothing to do")

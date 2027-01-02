@@ -22,10 +22,25 @@ here.
 | Daily ops digest | `digest.py` | Tenant-scoped: failed tasks (current snapshot — `TaskRun` has no `created_at`), failed runs today, approvals pending, queue depth by status, runs/audit activity today + top audit actions, reuses `app.reports.daily`. Plain-text rendering included. |
 | Audit export API | `audit_export.py`, `routes.py` | Tenant resolved from authenticated membership (`app.security.resolve_tenant`); forged `X-Tenant-Id` falls back to caller's own tenant. Paginated (limit ≤ 1000), `date_from`/`date_to`/`action`/`actor` filters, JSON or CSV (formula-injection guarded), meta/actor/target secret+PII redacted. |
 
+## Flow runs (2F)
+
+Every real-estate (`/api/realestate/*`) and presales (`/api/presales/*`)
+flow run through the routes' `_call` choke points is recorded by
+`app/ops/flow_observability.py`: one structured JSON log line
+(`agentos.flow`, codes only, no payload/PII), `flow_runs_total{flow,outcome}`
++ `flow_run_duration_seconds{flow}` metrics (plus `flow_failures_total{flow}`
+on failure; no tenant labels), and on failure a queued `flow_failure` alert
+(threshold 1) into the alert engine — delivery stays the sink's job, nothing
+is sent by the flow code. Recent runs (bounded ring, per-process) are the
+view-model at `GET /api/ops/flow-runs?outcome=success|failure`, with an
+honest `empty_reason` when nothing has run. Durable history remains
+`AuditEvent` rows.
+
 ## Endpoints (all bearer-authenticated)
 
 - `GET /api/ops/metrics` — JSON metrics snapshot.
 - `GET /api/ops/alerts` — recent fired alerts + rule definitions.
+- `GET /api/ops/flow-runs` — recent flow runs incl. failures (2F).
 - `GET /api/ops/digest?day=YYYY-MM-DD` — ops digest incl. metrics snapshot + recent alerts.
 - `GET /api/ops/audit/export?format=json|csv&date_from=&date_to=&action=&actor=&limit=&offset=`
 
