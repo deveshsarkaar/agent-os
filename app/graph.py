@@ -1,8 +1,10 @@
-"""The outreach workflow: real LangGraph, real interrupts, no demo data."""
-from typing import Any, Dict, TypedDict
+"""The outreach workflow: real LangGraph, real interrupts, no demo data.
 
-from langgraph.checkpoint.memory import MemorySaver
-from langgraph.graph import END, StateGraph
+LangGraph is an optional dependency (it is not in requirements.txt), so it
+is imported inside build_graph() only: importing this module must never
+fail on a host without it. ``workflow`` is built lazily on first access.
+"""
+from typing import Any, Dict, TypedDict
 
 from .events import bus
 from .registry import list_agents, set_status
@@ -77,6 +79,13 @@ async def send_node(state: OutreachState) -> OutreachState:
 
 
 def build_graph():
+    try:
+        from langgraph.checkpoint.memory import MemorySaver
+        from langgraph.graph import END, StateGraph
+    except ImportError as exc:
+        raise RuntimeError(
+            "app.graph needs the optional langgraph package; "
+            "install it to build the outreach workflow") from exc
     graph = StateGraph(OutreachState)
     graph.add_node("research", research_node)
     graph.add_node("qualify", qualify_node)
@@ -90,4 +99,15 @@ def build_graph():
     return graph.compile(checkpointer=MemorySaver(), interrupt_before=["send"])
 
 
-workflow = build_graph()
+_workflow = None
+
+
+def __getattr__(name: str):
+    # PEP 562 lazy module attribute: `from app.graph import workflow`
+    # builds (and caches) the graph on first access, not at import time.
+    global _workflow
+    if name == "workflow":
+        if _workflow is None:
+            _workflow = build_graph()
+        return _workflow
+    raise AttributeError("module %r has no attribute %r" % (__name__, name))
