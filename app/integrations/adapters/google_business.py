@@ -6,9 +6,14 @@ Provider notes, from Google's Business Profile v4 reference:
   ``GET https://mybusiness.googleapis.com/v4/{parent=accounts/*/locations/*}/reviews``
   with optional ``pageSize`` (maximum 50), ``pageToken`` and ``orderBy``
   (``rating``, ``rating desc`` or ``updateTime desc``).
+* ``accounts.locations.reviews.get`` is
+  ``GET https://mybusiness.googleapis.com/v4/{name=accounts/*/locations/*/reviews/*}``
+  and answers ``NOT_FOUND`` for a review that does not exist or was deleted.
 * ``accounts.locations.reviews.updateReply`` is
   ``PUT https://mybusiness.googleapis.com/v4/{name=accounts/*/locations/*/reviews/*}/reply``
   with a ``ReviewReply`` body; it creates the reply when the review has none.
+* ``accounts.locations.reviews.deleteReply`` is the same path with ``DELETE``,
+  an empty request body and an empty JSON object back.
 * Both need an OAuth 2.0 access token carrying
   ``https://www.googleapis.com/auth/business.manage`` and only work for a
   verified location.
@@ -16,6 +21,11 @@ Provider notes, from Google's Business Profile v4 reference:
 Every identifier fills exactly one URL path segment, so each one is validated
 before it is placed in a path, and a provider error is reported by status code
 only: no request URL and no credential ever reaches an error message.
+
+A published reply is public and ``updateReply`` replaces whatever is there, so
+the read side is part of the workflow rather than an extra: read the review
+first to see the reply that exists, and delete the reply when it should not
+stand at all.
 """
 
 from __future__ import annotations
@@ -119,6 +129,64 @@ class GoogleBusinessAdapter(Adapter):
                     "additionalProperties": False,
                 },
             },
+            {
+                "name": "google_business_get_review",
+                "description": (
+                    "Read one review of a verified location, including the reply it "
+                    "already carries, before replying or replacing a reply."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "account_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                            "description": "Business Profile account ID, without the 'accounts/' prefix.",
+                        },
+                        "location_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                            "description": "Verified location ID, without the 'locations/' prefix.",
+                        },
+                        "review_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,256}$",
+                            "description": "Review ID from google_business_list_reviews.",
+                        },
+                    },
+                    "required": ["account_id", "location_id", "review_id"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "google_business_delete_reply",
+                "description": (
+                    "Delete the public reply to one review permanently. Use it when a "
+                    "reply should not stand; the review itself is not touched."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "account_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                            "description": "Business Profile account ID, without the 'accounts/' prefix.",
+                        },
+                        "location_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                            "description": "Verified location ID, without the 'locations/' prefix.",
+                        },
+                        "review_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,256}$",
+                            "description": "Review ID from google_business_list_reviews.",
+                        },
+                    },
+                    "required": ["account_id", "location_id", "review_id"],
+                    "additionalProperties": False,
+                },
+            },
         ]
 
     def _execute(self, action: str, params: dict) -> AdapterResult:
@@ -153,6 +221,10 @@ class GoogleBusinessAdapter(Adapter):
         review = params.get("review_id")
         if not isinstance(review, str) or not _REVIEW.fullmatch(review):
             raise IntegrationError(f"{self.key}: invalid or missing review_id")
+        if action == "google_business_get_review":
+            return self._get_review(action, f"{parent}/reviews/{review}", review, headers)
+        if action == "google_business_delete_reply":
+            return self._delete_reply(action, f"{parent}/reviews/{review}/reply", review, headers)
         comment = params.get("comment")
         if not isinstance(comment, str) or not comment.strip() or len(comment) > _MAX_COMMENT:
             raise IntegrationError(f"{self.key}: comment must be 1-4096 characters")
@@ -164,6 +236,25 @@ class GoogleBusinessAdapter(Adapter):
         )
         updated = payload.get("updateTime")
         return self.result(action, updated if isinstance(updated, str) else review, payload)
+
+    def _get_review(self, action: str, path: str, review: str, headers: dict) -> AdapterResult:
+        payload = self.json(self.call("GET", path, headers=headers))
+        named = payload.get("reviewId")
+        if isinstance(named, str) and named != review:
+            raise IntegrationError(f"{self.key}: provider answered about another review")
+        if not isinstance(named, str):
+            name = payload.get("name")
+            if not isinstance(name, str) or not name.endswith(f"/reviews/{review}"):
+                raise IntegrationError(f"{self.key}: response did not confirm the review")
+        return self.result(action, review, payload)
+
+    def _delete_reply(self, action: str, path: str, review: str, headers: dict) -> AdapterResult:
+        payload = self.json(self.call("DELETE", path, headers=headers))
+        # The documented success body is an empty JSON object; anything else is
+        # the provider saying something this adapter must not report as success.
+        if payload:
+            raise IntegrationError(f"{self.key}: provider did not confirm the reply deletion")
+        return self.result(action, review, {"review_id": review, "reply": "deleted"})
 
 
 ADAPTER = GoogleBusinessAdapter()

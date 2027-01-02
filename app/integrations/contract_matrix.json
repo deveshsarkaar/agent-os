@@ -280,6 +280,18 @@
           "name": "google_business_reply_to_review",
           "not_configured": "covered",
           "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_business_get_review",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "google_business_delete_reply",
+          "not_configured": "covered",
+          "schema": "covered"
         }
       ]
     },
@@ -708,6 +720,12 @@
         {
           "invalid_input": "covered",
           "name": "msg91_send_flow_sms",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "msg91_add_dlt_template",
           "not_configured": "covered",
           "schema": "covered"
         }
@@ -1217,6 +1235,18 @@
           "schema": "covered"
         },
         {
+          "invalid_input": "not_applicable_no_required_input",
+          "name": "whatsapp_cloud_list_templates",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
+          "invalid_input": "covered",
+          "name": "whatsapp_cloud_create_template",
+          "not_configured": "covered",
+          "schema": "covered"
+        },
+        {
           "invalid_input": "covered",
           "name": "whatsapp_cloud_parse_delivery_receipts",
           "not_configured": "covered",
@@ -1337,5 +1367,5 @@
     "http_success"
   ],
   "schema_version": "1.0",
-  "tool_count": 115
+  "tool_count": 120
 }

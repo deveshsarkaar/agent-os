@@ -54,6 +54,12 @@ class _EsignRequest(BaseModel):
     display_on_page: Annotated[str, Field(pattern=r"^(first|last|all|custom)$")] | None = None
     notify_signers: bool = True
     send_sign_link: bool = True
+    idempotency_key: Annotated[
+        str,
+        Field(min_length=1, max_length=255, pattern=r"^[!-~]+$",
+              description="Your own key for this request. The adapter sends it as Idempotency-Key, "
+                          "so a retried call cannot create a second object."),
+    ] | None = None
 
 
 class DigioAdapter(Adapter):
@@ -80,6 +86,8 @@ class DigioAdapter(Adapter):
         except ValidationError:
             raise IntegrationError(f"{self.key}: invalid eSign request input") from None
         payload = request.model_dump(exclude_none=True)
+        # The key travels as a header, not inside the document request.
+        payload.pop("idempotency_key", None)
         payload["file_data"] = self._pdf_base64(request.file_data)
         raw = self.json(
             self.call(

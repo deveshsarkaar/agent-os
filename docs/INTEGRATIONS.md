@@ -88,7 +88,7 @@ A row marked `not declared` means the adapter exists but its manifest declaratio
 | Twilio Programmable Voice | `twilio_voice` | calling | paid | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | 1 |
 | Vapi | `vapi` | calling | paid | `VAPI_API_KEY` | 5 |
 | Buffer | `buffer` | content | write | `BUFFER_ACCESS_TOKEN` | 1 |
-| Google Business Profile | `google_business` | content | write | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` | 2 |
+| Google Business Profile | `google_business` | content | write | `GOOGLE_BUSINESS_PROFILE_ACCESS_TOKEN` | 4 |
 | HeyGen | `heygen` | content | paid | `HEYGEN_API_KEY` | 1 |
 | Instagram Graph | `instagram_graph` | content | write | `INSTAGRAM_ACCESS_TOKEN` | 4 |
 | LinkedIn | `linkedin` | content | write | `LINKEDIN_ACCESS_TOKEN` | 2 |
@@ -464,9 +464,12 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | Tool | Approval | What it does |
 |---|---|---|
 | `msg91_send_flow_sms` | paid | Send one DLT-approved SMS template to up to 100 recipients. |
+| `msg91_add_dlt_template` | write | Register an SMS template on MSG91 with its DLT template ID and sender ID. |
 
 **Notes.** Metered per message: one flow send bills every recipient in the batch (up to 100), so it is a `paid` tool and needs an approval grant through the MCP endpoint.
 
+
+**DLT.** Indian carriers reject a send whose header is not the DLT-registered sender, so `msg91_send_flow_sms` takes an optional `sender` (the 6-character DLT header) when the flow leaves it open. `msg91_add_dlt_template` posts the template body, the sender ID, the template name and the DLT template ID from the DLT portal, and returns MSG91's template ID; the template still has to be approved at the carrier before a send will deliver.
 
 ### `resend` - Resend
 
@@ -650,6 +653,9 @@ Sending the message: WhatsApp, SMS, email and Telegram.
 | `whatsapp_cloud_send_text` | write | Send free-form text within the WhatsApp customer service window. |
 | `whatsapp_cloud_send_template` | paid | Send an approved WhatsApp message template for the selected language. |
 | `whatsapp_cloud_send_visit_message` | paid | Send the approved site-visit template for a booked, upcoming or missed visit. The approved template must take five body parameters in this order: lead name, property name, visit time, agent name, reschedule URL. |
+| `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
+| `whatsapp_cloud_list_templates` | read | List the account's message templates with review status, category and quality score. |
+| `whatsapp_cloud_create_template` | write | Submit a new message template for Meta's review. |
 | `whatsapp_cloud_parse_delivery_receipts` | read | Verify a status callback and normalize it into delivery receipts. Parses locally and sends no request. |
 
 **Notes.** Free-form text only works inside the 24-hour customer window; outside it you need an approved template (`whatsapp_cloud_send_template`, `whatsapp_cloud_send_visit_message`, both paid). `WHATSAPP_TEMPLATE_LANGUAGE` defaults to `en`.
@@ -1246,9 +1252,11 @@ Publishing and rendering: social posts, video renders, uploads.
 | Tool | Approval | What it does |
 |---|---|---|
 | `google_business_list_reviews` | read | List a verified location's reviews with its average rating and review count. |
+| `google_business_get_review` | read | Read one review, including the reply it already carries, before replying or replacing a reply. |
 | `google_business_reply_to_review` | write | Create or replace the public reply to one review on a verified location. |
+| `google_business_delete_reply` | write | Delete the public reply to one review permanently. The review itself is not touched. |
 
-**Notes.** A reply is published publicly under the business name, and `google_business_reply_to_review` replaces an existing reply rather than adding a second one. Only verified locations answer, and the account and location IDs are the numeric ones the Business Profile APIs use.
+**Notes.** A reply is published publicly under the business name, and `google_business_reply_to_review` replaces an existing reply rather than adding a second one - so read the review with `google_business_get_review` first when the reply that stands matters. `google_business_delete_reply` answers only when Google returns its documented empty object; a reply that should not stand is removed, not overwritten with an empty one. Only verified locations answer, and the account and location IDs are the numeric ones the Business Profile APIs use.
 
 ### `heygen` - HeyGen
 
@@ -1420,4 +1428,3 @@ Providers that call us back are authenticated by signature, freshness and a repl
 6. Add `scripts/check_<key>.py` for a real sandbox call that skips without
    credentials.
 7. Document it here: where the credential comes from, how to verify, what bites.
-

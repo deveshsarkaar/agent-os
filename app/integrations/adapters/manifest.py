@@ -185,6 +185,8 @@ _DECLARED: dict[str, dict[str, Any]] = {
             "whatsapp_cloud_send_template": "paid",
             "whatsapp_cloud_send_visit_message": "paid",
             "whatsapp_cloud_parse_delivery_receipts": "read",
+            "whatsapp_cloud_list_templates": "read",
+            "whatsapp_cloud_create_template": "write",
         },
     },
     "wabridge": {
@@ -464,7 +466,10 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "name": "MSG91",
         "auth_kind": "api_key",
         "scopes": [],
-        "tools": {"msg91_send_flow_sms": "paid"},
+        "tools": {
+            "msg91_send_flow_sms": "paid",
+            "msg91_add_dlt_template": "write",
+        },
     },
     "leegality": {
         "name": "Leegality",
@@ -505,7 +510,9 @@ _DECLARED: dict[str, dict[str, Any]] = {
         "scopes": ["https://www.googleapis.com/auth/business.manage"],
         "tools": {
             "google_business_list_reviews": "read",
+            "google_business_get_review": "read",
             "google_business_reply_to_review": "write",
+            "google_business_delete_reply": "write",
         },
     },
     "cashfree": {
