@@ -117,3 +117,21 @@ def test_banter_demo_without_token_and_auth_required_when_not_demo(client):
     with demo_mode(False):
         resp = client.get("/api/meetings/banter")
         assert resp.status_code == 401, resp.text
+
+
+def test_banter_indian_bank_is_large_and_changes_between_seeds(client, monkeypatch):
+    h, agents = _tenant_with_roster(client)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI", raising=False)
+    one = client.get("/api/meetings/banter?seed=office-one", headers=h).json()
+    two = client.get("/api/meetings/banter?seed=office-two", headers=h).json()
+    assert one["source"] == "fallback"
+    variety = one["variety"]
+    assert variety["templates"] >= 900
+    assert variety["possible_lines"] >= 2000
+    assert len(one["boss_lines"]) >= 10
+    assert any("boss" in line.lower() or "Boss" in line for line in one["boss_lines"])
+    assert [t["text"] for t in one["turns"]] != [t["text"] for t in two["turns"]]
+    for turn in one["turns"] + two["turns"]:
+        assert "{" not in turn["text"] and "}" not in turn["text"]
+        assert not any(ch.isdigit() for ch in turn["text"])

@@ -665,6 +665,7 @@
     pvvSetActive(agent); var hkey=PVV.activeAgentId; var prevHist=(PVV.historyByAgent[hkey]||[]).slice(-8);
     meetAsking(agent,heardName);
     meetBanterPause();
+    MEET.banter.silenced=false;
     pvvAudioGraph();
     var mine=++PVV.seq; var vm=voiceMeta(agent);
     var ans=$('pvVoiceAnswer'); ans.classList.remove('hidden'); ans.innerHTML='<span class="pvv-thinking">Soch raha hai…</span>';
@@ -771,8 +772,12 @@
     var handled=false;
     rec.onresult=function(ev){
       if(rec!==PVV.hfRec || handled) return;
-      var fin=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal){ var pick=pvvBestAlt(r); fin+=pick.text+' '; } }
-      fin=fin.trim(); if(!fin) return;
+      var fin='', mid=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal){ var pick=pvvBestAlt(r); fin+=pick.text+' '; } else { try{ mid+=pvvBestAlt(r).text+' '; }catch(e){} } }
+      fin=fin.trim(); mid=mid.trim();
+      if(!fin){
+        if(mid && MEET && MEET.el && !MEET.el.classList.contains('hidden') && MEET.banter.on && !MEET.banter.paused){ meetBanterPause(); if(MEET.soundOn!==false){ meetCaption('Aap \\u00b7 Host','Boss bol rahe hain \u2026 sab sun rahe hain'); } }
+        return;
+      }
       pvvHfOnHeard(fin, function(){ handled=true; });
     };
     rec.onerror=function(ev){
@@ -814,24 +819,30 @@
     var mode=pvvMeetingCommand(text);
     if(mode){ mark(); pvvMeetingRun(mode); return; }
     meetHeard(text);
-    var toks=pvvTokens(text); var first=(toks[0]&&toks[0].lat)||'';
-    var headHit=first?findAgentByName(first):null;
-    var anyHit=headHit||findAgentByName(text);
-    var active=pvvActiveAgent();
-    var hit=headHit||(anyHit && !active ? anyHit : null);
-    if(hit){
-      var nm=hit.name, alias=pvvHeardAlias(hit,nm);
-      if(pvvNeedsConfirm(hit)){
-        mark(); pvvHfHold();
-        pvvConfirmShow({agent:hit.agent,name:nm,heard:alias,text:text,mode:'hf'});
+    if(pvvHushCommand(text)){ mark(); meetBossSilence(); return; }
+    var proceed=function(){
+      var toks=pvvTokens(text); var first=(toks[0]&&toks[0].lat)||'';
+      var headHit=first?findAgentByName(first):null;
+      var anyHit=headHit||findAgentByName(text);
+      var active=pvvActiveAgent();
+      var hit=headHit||(anyHit && !active ? anyHit : null);
+      if(hit){
+        var nm=hit.name, alias=pvvHeardAlias(hit,nm);
+        if(pvvNeedsConfirm(hit)){
+          mark(); pvvHfHold();
+          pvvConfirmShow({agent:hit.agent,name:nm,heard:alias,text:text,mode:'hf'});
+          return;
+        }
+        pvvSetActive(hit.agent); mark();
+        pvvHfAsk(hit.agent, nm, text, alias);
         return;
       }
-      pvvSetActive(hit.agent); mark();
-      pvvHfAsk(hit.agent, nm, text, alias);
-      return;
-    }
-    if(active){ var anm=pvvFirstName(active)||active.name; pvvSetActive(active); mark(); pvvHfAsk(active, anm, text, ''); return; }
-    pvvStatus('Naam bolkar shuru karo - Amit, Neha...');
+      if(active){ var anm=pvvFirstName(active)||active.name; pvvSetActive(active); mark(); pvvHfAsk(active, anm, text, ''); return; }
+      pvvStatus('Naam bolkar shuru karo - Amit, Neha...');
+    };
+    var inMeet=!!(MEET && MEET.el && !MEET.el.classList.contains('hidden'));
+    if(inMeet && MEET.banter.on && !MEET.banter.silenced && !PVV.confirm){ meetBossAnnounce(proceed); }
+    else proceed();
   }
   function pvvShowPanel(){
     pvvEnsure();
@@ -876,15 +887,15 @@
   }
 
   /* ---------- FE-PROD-07: meeting call screen ---------- */
-  var MEET={el:null,stream:null,camOn:true,captions:(function(){ try{ var v=localStorage.getItem('pvMeetCaptions'); return v===null?true:v==='1'; }catch(e){ return true; } })(),soundOn:true,timer:null,t0:0,speakingId:null,agents:[],facing:'user',camToken:0,banter:{turns:[],i:0,source:'',roster:0,on:false,paused:false,tok:0,timer:null,cur:null,voiceTok:0,voicePlaying:false,voiceAbort:null,voiceDone:null,voiceSafety:null,growing:false,batches:0,turnSeq:0,reactionTimer:null,lastReactions:[]}};
+  var MEET={el:null,stream:null,camOn:true,captions:(function(){ try{ var v=localStorage.getItem('pvMeetCaptions'); return v===null?true:v==='1'; }catch(e){ return true; } })(),soundOn:true,timer:null,t0:0,speakingId:null,agents:[],facing:'user',camToken:0,banter:{turns:[],i:0,source:'',roster:0,on:false,paused:false,tok:0,timer:null,cur:null,voiceTok:0,voicePlaying:false,voiceAbort:null,voiceDone:null,voiceSafety:null,growing:false,batches:0,turnSeq:0,reactionTimer:null,lastReactions:[],bossLines:[],silenced:false}};
   var MEET_COLORS=['#3b82f6','#22c55e','#f97316','#eab308','#a855f7','#ec4899'];
   /* Audited: team surfaces use original procedural Canvas2D busts or neutral initials; no raster character assets. */
   function meetAgentPool(){
     var all=allEmployees(), out=[], used={};
     all.forEach(function(a){ if(out.length<1 && /senior|head/i.test(String(a.role||''))){ out.push(a); used[String(a.id)]=1; } });
-    ['leads','calling','followup','content'].forEach(function(d){ var list=agentsFor(d)||[]; for(var i=0;i<list.length;i++){ var a=list[i]; if(out.length<4 && !used[String(a.id)]){ out.push(a); used[String(a.id)]=1; break; } } });
-    all.forEach(function(a){ if(out.length<4 && !used[String(a.id)]){ out.push(a); used[String(a.id)]=1; } });
-    return out.slice(0,4);
+    ['leads','calling','followup','outreach','content','crm'].forEach(function(d){ var list=agentsFor(d)||[]; for(var i=0;i<list.length;i++){ var a=list[i]; if(out.length<6 && !used[String(a.id)]){ out.push(a); used[String(a.id)]=1; break; } } });
+    all.forEach(function(a){ if(out.length<6 && !used[String(a.id)]){ out.push(a); used[String(a.id)]=1; } });
+    return out.slice(0,6);
   }
   function meetEnsure(){
     if(MEET.el) return MEET.el;
@@ -923,7 +934,7 @@
     $('pvMeetBack').onclick=closeMeeting;
     $('pvMeetReact').onclick=meetReact;
     $('pvMeetMore').onclick=meetToggleAsk;
-    $('pvMeetForm').addEventListener('submit',function(ev){ ev.preventDefault(); var inp=$('pvMeetInput'); var q=(inp.value||'').trim(); if(!q) return; inp.value=''; PVV.lang=''; pvvRoute(q); });
+    $('pvMeetForm').addEventListener('submit',function(ev){ ev.preventDefault(); var inp=$('pvMeetInput'); var q=(inp.value||'').trim(); if(!q) return; inp.value=''; var go=function(){ PVV.lang=''; pvvRoute(q); }; if(MEET.banter.on && !MEET.banter.silenced && !PVV.confirm){ meetBossAnnounce(go); } else { go(); } });
     $('pvMeetGrid').addEventListener('click',function(ev){ var t=ev.target.closest?ev.target.closest('.pvm-tile'):null; if(!t) return; var ag=findAgent(t.getAttribute('data-agent')); if(ag) pvvSetActive(ag); var f=$('pvMeetForm'), i=$('pvMeetInput'); if(f) f.classList.remove('hidden'); if(i){ i.value=t.getAttribute('data-name')+', '; try{ i.focus(); }catch(e){} } });
     return d;
   }
@@ -955,6 +966,45 @@
     if(t) t.textContent=text||'';
   }
   function meetHeard(text){ if(MEET && MEET.el && !MEET.el.classList.contains('hidden')){ meetCaption('Aap \u00b7 Host','\u201c'+text+'\u201d'); } }
+  function pvvHushCommand(text){
+    var raw=String(text||''); var t=' '+pvvToLatin(raw).toLowerCase().replace(/[^a-z]+/g,' ')+' ';
+    if(/(\u091a\u0941\u092a|\u0936\u093e\u0902\u0924|\u0936\u093e\u0928\u094d\u0924|\u091a\u0941\u092a\u094d\u092a\u0940)/.test(raw)) return true;
+    return /\b(chup|chupp|chupcho|chuppi|shant|shaant|quiet|silence|silent|mute)\b/.test(t);
+  }
+  function meetBossLines(){
+    var B=MEET.banter; if(B.bossLines && B.bossLines.length) return B.bossLines;
+    return ['Boss kuch bol rahe hain, sab shaant baith jao!','Arre chup chup, Boss bol rahe hain!','Sab shaant baith jao, Boss ka signal aa gaya!','Oye sab ruk jao, Boss kuch bol rahe hain!','Ek minute sab chup, Boss sunna chahte hain!','Boss ki baat pe sab quiet, chalo suno!','Sab log shanti se baith jao, Boss bol rahe hain!','Arey sab chup ho jao, Boss ki baat pehle!'];
+  }
+  function meetBossAnnounce(next){
+    var B=MEET.banter;
+    if(!MEET.el || MEET.el.classList.contains('hidden') || !B.on || B.silenced || PVV.confirm){ if(next) next(); return; }
+    meetBanterPause();
+    var pool=(MEET.agents&&MEET.agents.length)?MEET.agents:allEmployees();
+    if(!pool || !pool.length){ if(next) next(); return; }
+    var a=pool[Math.floor(Math.random()*pool.length)];
+    var lines=meetBossLines(); var line=String(lines[Math.floor(Math.random()*lines.length)]||'').trim();
+    if(!line){ if(next) next(); return; }
+    var turn={agent_id:agentIdNum(a), name:a.name||pvvFirstName(a)||'', department:a.department||'', role:a.role||'AI specialist', text:line, mood:'calm', interrupt:false};
+    meetBanterShow(turn);
+    var called=false;
+    function go(){ if(called) return; called=true; if(next) next(); }
+    if(MEET.soundOn===false){ setTimeout(go, 1300); return; }
+    var safety=setTimeout(go, 3600);
+    try{ meetBanterSpeak(turn, function(){ clearTimeout(safety); go(); }); }catch(e){ clearTimeout(safety); setTimeout(go, 300); }
+  }
+  function meetBossSilence(){
+    var B=MEET.banter; B.silenced=true;
+    meetBanterPause();
+    if(MEET.el){
+      var tiles=MEET.el.querySelectorAll('.pvm-tile');
+      for(var i=0;i<tiles.length;i++){ tiles[i].classList.remove('speaking'); tiles[i].classList.remove('interrupting'); }
+    }
+    if(window.PVAvatarStage && window.PVAvatarStage.setSpeaker) window.PVAvatarStage.setSpeaker(null);
+    if(window.PVAvatarStage && window.PVAvatarStage.setBanterSpeaker) window.PVAvatarStage.setBanterSpeaker(null);
+    MEET.speakingId='';
+    if(MEET.el && !MEET.el.classList.contains('hidden')) meetCaption('Aap \u00b7 Host','Ji Boss \u2014 sab chup ho gaye. Ab koi nahi bolega jab tak aap nahi bolenge.');
+    pvvStatus('Sab chup ho gaye \u2014 Boss boliye');
+  }
   function meetSetSpeak(agent){
     if(!MEET || !MEET.el) return;
     var id=agent?String(agent.id):''; MEET.speakingId=id;
@@ -985,8 +1035,9 @@
     return out;
   }
   function meetBanterRoster(turns){
-    var pool=allEmployees(), out=[], seen={};
-    for(var i=0;i<turns.length && out.length<4;i++){
+    var pool=allEmployees(), out=(MEET.agents||[]).slice(), seen={}, i;
+    for(i=0;i<out.length;i++) seen[String(out[i].id)]=1;
+    for(i=0;i<turns.length && out.length<6;i++){
       var a=meetBanterLocalAgent(turns[i],pool); if(!a) continue;
       var key=String(a.id); if(seen[key]) continue;
       seen[key]=1; out.push(a);
@@ -1195,7 +1246,7 @@
     meetBanterVoiceStop();
   }
   function meetBanterResume(){
-    var B=MEET.banter; if(!B.on || !B.paused) return;
+    var B=MEET.banter; if(!B.on || !B.paused || B.silenced) return;
     if(!MEET.el || MEET.el.classList.contains('hidden') || PVV.speaking) return;
     B.paused=false; clearTimeout(B.timer); B.timer=setTimeout(meetBanterNext, 1400);
   }
@@ -1227,13 +1278,13 @@
   function meetBanterStop(){
     var B=MEET.banter; B.tok++; clearTimeout(B.timer); B.timer=null;
     meetBanterVoiceStop(); meetBanterClearReactions();
-    B.turns=[]; B.i=0; B.source=''; B.roster=0; B.on=false; B.paused=false; B.cur=null; B.growing=false; B.batches=0; B.lastReactions=[];
+    B.turns=[]; B.i=0; B.source=''; B.roster=0; B.on=false; B.paused=false; B.cur=null; B.growing=false; B.batches=0; B.lastReactions=[]; B.silenced=false;
     meetBanterClearStyle(); var cap=$('pvMeetCaption'); if(cap) cap.classList.remove('banter');
   }
   function meetBanterStart(){
     var B=MEET.banter; B.tok++; var tok=B.tok; clearTimeout(B.timer); B.timer=null;
     meetBanterVoiceStop(); meetBanterClearReactions();
-    B.turns=[]; B.i=0; B.source=''; B.roster=0; B.on=false; B.paused=false; B.cur=null; B.growing=false; B.batches=0; B.lastReactions=[];
+    B.turns=[]; B.i=0; B.source=''; B.roster=0; B.on=false; B.paused=false; B.cur=null; B.growing=false; B.batches=0; B.lastReactions=[]; B.silenced=false;
     var seed='meet-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*1e9).toString(36);
     fetch('/api/meetings/banter?seed='+encodeURIComponent(seed),{headers:{'Accept':'application/json'}}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
@@ -1241,6 +1292,7 @@
       if(tok!==B.tok || !MEET.el || MEET.el.classList.contains('hidden')) return;
       var turns=meetBanterClean(data); if(!turns.length) return;
       B.source=String((data&&data.source)||''); B.roster=Number((data&&data.roster_size)||0)||0;
+      B.bossLines=(data&&Array.isArray(data.boss_lines))?data.boss_lines.map(String).slice(0,60):[];
       B.turns=turns; B.i=0; B.on=true; B.batches=1;
       meetBanterRoster(turns);
       meetBanterGrow(tok, 12, 4);
