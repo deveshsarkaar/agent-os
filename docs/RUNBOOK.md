@@ -435,6 +435,12 @@ Keep at least one backup copy off the host. A backup that has never
 been restored is a hope, not a backup — test the restore on a scratch
 volume/database before you need it.
 
+Automated rehearsal on a local/test copy (backup + restore-to-scratch
++ migration dry-run, explicit paths only, never overwrites):
+`python -m app.ops.production_drill --source <copy.db> --workdir <scratch>`
+— see `docs/REAL_ESTATE_RUNBOOK.md` (production drill + Gemini/
+WhatsApp-down honest states) for the full procedure.
+
 ## Release verification record
 
 Base `b8c3be71` (29 Dec 2026): `pytest -q` 790 passed, 1 skipped;
