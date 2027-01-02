@@ -114,7 +114,10 @@ Core:
   development.
 - `TOKEN_TTL_SECONDS` — auth token lifetime.
 - `ENVIRONMENT` — deployment environment name reported by `/api/health`.
-- `DEMO_MODE` — enables the explicit demo tenant.
+  `production` also turns off `/openapi.json`, `/docs` and `/redoc`.
+- `DEMO_MODE` — enables the explicit demo tenant; demo read endpoints
+  are public only while it is on, otherwise they require a bearer
+  token (401). Unset in production means off.
 - `DEMO_TENANT_SLUG` — slug of the demo tenant used in demo mode.
 
 Model and decision providers:

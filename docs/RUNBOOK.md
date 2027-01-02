@@ -306,7 +306,7 @@ Core / demo (optional, sensible defaults):
 
 | Name | Purpose |
 | --- | --- |
-| `DEMO_MODE`, `DEMO_TENANT_SLUG` | Explicit demo tenant on/off and its slug |
+| `DEMO_MODE`, `DEMO_TENANT_SLUG` | Explicit demo tenant on/off and its slug. Demo reads are public only with DEMO_MODE on (else 401 without a token); unset DEMO_MODE in production (`ENVIRONMENT=production`) means off, and production serves no `/openapi.json`/`/docs`/`/redoc` |
 | `ENABLED_PACKS` | Comma-separated industry pack keys to enable |
 | `DEFAULT_PACK` | Pack used when none is selected |
 | `TOKEN_TTL_SECONDS` | Auth token lifetime |
