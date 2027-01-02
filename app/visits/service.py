@@ -195,6 +195,12 @@ def get_visit(db: Session, tenant_id: int, visit_id: int) -> SiteVisit:
     return _get_visit(db, tenant_id, visit_id)
 
 
+def _property_active(db: Session, tenant_id: int, property_id: int) -> bool:
+    prop = db.scalar(select(Property).where(
+        Property.id == property_id, Property.tenant_id == tenant_id))
+    return prop is not None and (prop.status or "active") == "active"
+
+
 def reschedule_visit(db: Session, tenant_id: int, visit_id: int,
                      slot_at: datetime) -> SiteVisit:
     ensure_tables(db.get_bind())
@@ -202,6 +208,10 @@ def reschedule_visit(db: Session, tenant_id: int, visit_id: int,
     if visit.status != "scheduled":
         raise InvalidTransitionError(
             "only a scheduled visit can be rescheduled (status is %s)" % visit.status)
+    if not _property_active(db, tenant_id, visit.property_id):
+        # Sold/archived since booking: the visit can still be cancelled
+        # or marked no_show, but never moved to a new slot.
+        raise ConflictError("property is not active")
     slot = _future_slot(slot_at)
     if slot == _as_naive_utc(visit.slot_at):
         return visit  # no-op reschedule to the same slot
@@ -235,6 +245,11 @@ def record_outcome(db: Session, tenant_id: int, visit_id: int,
     if visit.status != "scheduled":
         raise InvalidTransitionError(
             "visit is already %s and cannot become %s" % (visit.status, outcome))
+    if outcome == "completed" and not _property_active(
+            db, tenant_id, visit.property_id):
+        # A sold/archived property cannot host a completed visit;
+        # cancelling or marking no_show stays allowed.
+        raise ConflictError("property is not active")
     visit.status = outcome
     if note:
         visit.outcome_note = note.strip()[:2000]

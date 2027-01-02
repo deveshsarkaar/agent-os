@@ -18,6 +18,10 @@ SEQUENCE: List[Dict[str, object]] = [
 
 HOT_SCORE = 70
 STALE_HOURS = 48
+# Terminal stages never get another touch or call alert.  "won"/"lost"
+# are the lead-pipeline words (app.leads.status); "closed" is kept for
+# callers that still use the older word.
+TERMINAL_STAGES = frozenset({"won", "lost", "closed"})
 
 
 @dataclass
@@ -31,7 +35,7 @@ class LeadState:
 
 def due_touch(lead: LeadState, now: Optional[datetime] = None) -> Optional[Dict[str, object]]:
     """The next touch that is due, or None. Never returns a touch after an opt-out."""
-    if lead.opted_out or lead.stage in ("closed", "lost"):
+    if lead.opted_out or lead.stage in TERMINAL_STAGES:
         return None
     now = now or datetime.now(timezone.utc)
     if lead.last_contact_at is None:
@@ -48,7 +52,7 @@ def due_touch(lead: LeadState, now: Optional[datetime] = None) -> Optional[Dict[
 def needs_call(lead: LeadState, now: Optional[datetime] = None) -> bool:
     """A hot lead that has gone quiet is a phone call, not another message."""
     now = now or datetime.now(timezone.utc)
-    if lead.opted_out or lead.score < HOT_SCORE:
+    if lead.opted_out or lead.stage in TERMINAL_STAGES or lead.score < HOT_SCORE:
         return False
     if lead.last_contact_at is None:
         return False
