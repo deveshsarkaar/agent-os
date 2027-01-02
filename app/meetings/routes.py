@@ -9,7 +9,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -136,6 +136,26 @@ def get_banter(seed: str = "", tenant_id: int = Depends(_tenant),
 def post_banter(req: BanterRequest, tenant_id: int = Depends(_tenant),
                 db: Session = Depends(get_db)) -> Dict[str, Any]:
     return _banter_payload(db, tenant_id, req.seed)
+
+
+@router.post("/director")
+def director_turn(state: Dict[str, Any] = Body(...),
+                  tenant_id: int = Depends(_tenant),
+                  db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """One meeting event in, one validated audible turn out.
+
+    Implements the Propvance meeting prompt contract: the director chooses at
+    most one eligible, unmuted speaker; a stop, hold, partial transcript or
+    listening-only flag returns silence; speech stays inside authorised facts.
+    The response is exactly {speaker, intent, tone, text}. Voice playback
+    remains the caller's Gemini Live layer and receives only the text.
+    """
+    from .director import public_turn, run_turn
+    agents = db.scalars(select(Agent).where(Agent.tenant_id == tenant_id)
+                        .order_by(Agent.id)).all()
+    payload = dict(state or {})
+    payload.setdefault("tenant_id", tenant_id)
+    return public_turn(run_turn(payload, agents))
 
 
 @router.get("/{meeting_id}")
