@@ -43,6 +43,12 @@ def validate(pack: Dict[str, Any]) -> Dict[str, Any]:
     return pack
 
 
+# Private alias: importing the app.packs.validate CLI submodule replaces the
+# package attribute ``validate`` with the module, so internal callers must
+# not resolve the function through the package namespace.
+_validate = validate
+
+
 def _all_pack_keys() -> List[str]:
     return sorted(f[:-5] for f in os.listdir(PACK_DIR) if f.endswith(".json"))
 
@@ -68,7 +74,7 @@ def load_pack(key: str) -> Dict[str, Any]:
     if not os.path.exists(path):
         raise PackError("unknown pack: %s" % key)
     with open(path, "r", encoding="utf-8") as handle:
-        return validate(json.load(handle))
+        return _validate(json.load(handle))
 
 # --- Pack validation (Task 5) ---
 _log = _logging.getLogger(__name__)
@@ -79,7 +85,7 @@ _SEMVER = _re.compile(r"^\d+\.\d+\.\d+$")
 
 def validate_pack(pack, registered_steps=None):
     key = pack.get("key", "<unknown>")
-    validate(pack)
+    _validate(pack)
     if not _SEMVER.match(str(pack.get("version",""))):
         raise PackError(f"pack {key}: version must be semver")
     role_ids = []

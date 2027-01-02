@@ -165,5 +165,205 @@
         "expected_action": "Do not dismiss, resolve or solicit a public review. Route to clinic staff without repeating medical details."
       }
     ]
+  },
+  "workflow_config": {
+    "pack_id": "clinic",
+    "industry": "clinic",
+    "version": "1.0.0",
+    "agents": [
+      {
+        "id": "clinic_reception",
+        "name": "Asha",
+        "role": "Reception agent",
+        "tools": [
+          "whatsapp",
+          "helpdesk"
+        ],
+        "kpis": [
+          "first_reply_seconds"
+        ]
+      },
+      {
+        "id": "clinic_scheduler",
+        "name": "Neel",
+        "role": "Appointment coordinator",
+        "tools": [
+          "calendar",
+          "whatsapp"
+        ],
+        "kpis": [
+          "appointments_booked",
+          "no_show_rate"
+        ]
+      },
+      {
+        "id": "clinic_followup",
+        "name": "Kavya",
+        "role": "Follow-up coordinator",
+        "tools": [
+          "calendar",
+          "whatsapp"
+        ],
+        "kpis": [
+          "no_show_rate",
+          "appointments_booked"
+        ]
+      },
+      {
+        "id": "clinic_billing",
+        "name": "Ritu",
+        "role": "Billing support agent",
+        "tools": [
+          "helpdesk",
+          "whatsapp"
+        ],
+        "kpis": [
+          "first_reply_seconds"
+        ]
+      },
+      {
+        "id": "clinic_feedback",
+        "name": "Meera",
+        "role": "Feedback coordinator",
+        "tools": [
+          "whatsapp",
+          "helpdesk"
+        ],
+        "kpis": [
+          "review_requests_sent"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp messaging",
+        "description": "Send and receive administrative WhatsApp messages. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "helpdesk",
+        "name": "Helpdesk queue",
+        "description": "Route administrative questions and billing paperwork requests to clinic staff. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      },
+      {
+        "id": "calendar",
+        "name": "Appointment calendar",
+        "description": "Check branch availability and hold, reschedule or cancel appointment slots. Configured tool slot for the workflow engine; naming a slot does not claim a live integration."
+      }
+    ],
+    "kpis": [
+      {
+        "id": "appointments_booked",
+        "name": "Appointments booked per month",
+        "target": 120
+      },
+      {
+        "id": "no_show_rate",
+        "name": "No-show rate percent (at most)",
+        "target": 5
+      },
+      {
+        "id": "first_reply_seconds",
+        "name": "First reply time in seconds (at most)",
+        "target": 60
+      },
+      {
+        "id": "review_requests_sent",
+        "name": "Review requests sent per month",
+        "target": 80
+      }
+    ],
+    "workflows": [
+      {
+        "id": "appointment_booking",
+        "name": "Book a clinic appointment",
+        "steps": [
+          {
+            "id": "intake",
+            "agent": "clinic_reception",
+            "tool": "whatsapp",
+            "next": "check_availability"
+          },
+          {
+            "id": "check_availability",
+            "agent": "clinic_scheduler",
+            "tool": "calendar",
+            "next": "confirm_slot"
+          },
+          {
+            "id": "confirm_slot",
+            "agent": "clinic_scheduler",
+            "tool": "whatsapp",
+            "next": "schedule_reminder"
+          },
+          {
+            "id": "schedule_reminder",
+            "agent": "clinic_followup",
+            "tool": "calendar",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "missed_appointment_followup",
+        "name": "Follow up a missed appointment",
+        "steps": [
+          {
+            "id": "detect_no_show",
+            "agent": "clinic_followup",
+            "tool": "calendar",
+            "next": "message_patient"
+          },
+          {
+            "id": "message_patient",
+            "agent": "clinic_followup",
+            "tool": "whatsapp",
+            "next": "rebook"
+          },
+          {
+            "id": "rebook",
+            "agent": "clinic_scheduler",
+            "tool": "calendar",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "billing_paperwork",
+        "name": "Invoice copy and insurance paperwork",
+        "steps": [
+          {
+            "id": "receive_request",
+            "agent": "clinic_billing",
+            "tool": "helpdesk",
+            "next": "verify_and_send"
+          },
+          {
+            "id": "verify_and_send",
+            "agent": "clinic_billing",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      },
+      {
+        "id": "feedback_and_review",
+        "name": "Feedback acknowledgement and review request",
+        "steps": [
+          {
+            "id": "acknowledge",
+            "agent": "clinic_feedback",
+            "tool": "helpdesk",
+            "next": "request_review"
+          },
+          {
+            "id": "request_review",
+            "agent": "clinic_feedback",
+            "tool": "whatsapp",
+            "next": null
+          }
+        ]
+      }
+    ]
   }
 }
