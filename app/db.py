@@ -148,6 +148,12 @@ RLS_TENANT_TABLES = TENANT_TABLES | frozenset({
     "lead_enrichments",
     "presales_agents",
     "visit_reminders",
+    # M6 billing tables (models in app.models).
+    "tenant_subscriptions",
+    "billing_usage_events",
+    "invoices",
+    "invoice_line_items",
+    "licences",
 })
 
 # Transaction-local Postgres settings the RLS policy reads (see module
