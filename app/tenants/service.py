@@ -22,45 +22,81 @@ def slugify(name: str) -> str:
     return slug[:60].strip("-")
 
 
-def create_tenant(db: Session, user: User, name: str, pack_key: str) -> Dict[str, Any]:
-    if pack_key not in list_packs():
+# Industry slugs (taxonomy, hyphenated) that do not hyphen-normalise onto a
+# pack key; mirrors app.demo.industries.SLUG_ALIASES.
+_INDUSTRY_ALIASES = {"automotive_dealership": "car_dealer"}
+
+
+def _normalize_pack_slug(raw: Optional[str]) -> Optional[str]:
+    text = (raw or "").strip().lower().replace("-", "_")
+    if not text:
+        return None
+    return _INDUSTRY_ALIASES.get(text, text)
+
+
+def _load_pack_or_404(pack_key: str) -> Dict[str, Any]:
+    """Pack by key or hyphenated industry slug (``real-estate``)."""
+    key = _normalize_pack_slug(pack_key) or ""
+    if key not in list_packs():
         raise HTTPException(status_code=404, detail="unknown pack")
     try:
-        pack = load_pack(pack_key)
+        return load_pack(key)
     except PackError:
         raise HTTPException(status_code=404, detail="unknown pack")
+
+
+def _seed_departments(pack: Dict[str, Any]) -> Any:
+    """The one onboarding roster: pack departments plus activation extras.
+
+    Real estate also gets Social Media, Ads and SEO/AEO/GEO/VEO (see
+    app.company.structure). Create, activate and pack-switch all seed
+    this same list, so a new tenant's departments/agents never depend
+    on which onboarding path created it.
+    """
+    return list(pack["departments"]) + [
+        dept for dept in extra_departments(pack["key"])
+        if dept["key"] not in {d["key"] for d in pack["departments"]}]
+
+
+def _is_demo_slug(slug: str) -> bool:
+    demo = settings.demo_tenant_slug
+    return slug == demo or slug.startswith(demo + "-")
+
+
+def _kpis(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> Dict[str, Any]:
+    """Honest tenant-scoped KPIs: recorded counts, else None (never demo)."""
+    from ..demo.industries import kpis_for
+    from ..reports.pack_kpis import business_strip, with_kpi_aliases
+
+    return with_kpi_aliases(kpis_for(db, tenant, pack),
+                            business_strip(db, tenant.id))
+
+
+def create_tenant(db: Session, user: User, name: str, pack_key: str) -> Dict[str, Any]:
+    pack = _load_pack_or_404(pack_key)
     slug = slugify(name)
     if not slug:
         raise HTTPException(status_code=422, detail="name must produce a slug")
+    if _is_demo_slug(slug):
+        # The demo slug (and per-pack demo-<pack> slugs) belong to the
+        # seeded demo tenant: a real tenant claiming one would be
+        # renamed/re-rostered by the demo ensure at boot, and demo
+        # reads would serve its rows as sample data.
+        raise HTTPException(status_code=409,
+                            detail="tenant slug is reserved for the demo tenant")
     if db.scalar(select(Tenant).where(Tenant.slug == slug)) is not None:
         raise HTTPException(status_code=409, detail="tenant slug already exists")
     tenant = Tenant(slug=slug, name=name.strip(), pack_key=pack["key"])
     db.add(tenant)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
-    agents = 0
-    for dept in pack["departments"]:
-        for spec in dept["agents"]:
-            gender, voice = resolve_voice_profile(
-                spec["name"], spec.get("gender", ""), spec.get("voice", ""))
-            db.add(Agent(tenant_id=tenant.id, name=spec["name"],
-                         department=dept["key"], role=spec.get("role", ""),
-                         skills=", ".join(spec.get("skills", [])),
-                         gender=gender, voice=voice))
-            agents += 1
+    departments = _seed_departments(pack)
+    agents = seed_pack_agents(db, tenant, dict(pack, departments=departments))
     db.commit()
     return {"tenant_id": tenant.id, "slug": slug, "name": tenant.name,
-            "pack_key": pack["key"], "departments": len(pack["departments"]),
-            "agents": agents}
-
-
-def _load_pack_or_404(pack_key: str) -> Dict[str, Any]:
-    if pack_key not in list_packs():
-        raise HTTPException(status_code=404, detail="unknown pack")
-    try:
-        return load_pack(pack_key)
-    except PackError:
-        raise HTTPException(status_code=404, detail="unknown pack")
+            "pack_key": pack["key"], "departments": len(departments),
+            "department_keys": [dept["key"] for dept in departments],
+            "agents": agents, "kpis": _kpis(db, tenant, pack)}
 
 
 def seed_pack_agents(db: Session, tenant: Tenant, pack: Dict[str, Any]) -> int:
@@ -91,34 +127,44 @@ def tenant_me(db: Session, tenant_id: int) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail="tenant not found")
     agents = list(db.scalars(select(Agent).where(Agent.tenant_id == tenant.id)
                              .order_by(Agent.department, Agent.name)))
+    # Blank state is honest: a tenant with no seeded agents yet still
+    # shows its own pack's departments with empty agent lists (extras
+    # only once actually seeded), never another tenant's roster.
+    pack = None
+    pack_key = _normalize_pack_slug(tenant.pack_key)
+    if pack_key is not None and pack_key in list_packs():
+        try:
+            pack = load_pack(pack_key)
+        except PackError:
+            pack = None
     departments: Dict[str, Any] = {}
+    if pack is not None:
+        present = {agent.department for agent in agents}
+        for dept in pack["departments"]:
+            departments[dept["key"]] = {"key": dept["key"],
+                                        "name": dept["name"], "agents": []}
+        for dept in extra_departments(pack["key"]):
+            if dept["key"] in present and dept["key"] not in departments:
+                departments[dept["key"]] = {"key": dept["key"],
+                                            "name": dept["name"], "agents": []}
     for agent in agents:
-        dept = departments.setdefault(agent.department,
-                                      {"key": agent.department, "agents": []})
+        dept = departments.setdefault(
+            agent.department,
+            {"key": agent.department,
+             "name": agent.department.replace("_", " ").title(), "agents": []})
         gender, voice = resolve_voice_profile(agent.name, agent.gender, agent.voice)
         dept["agents"].append({"id": agent.id, "name": agent.name,
                                "role": agent.role, "skills": agent.skills,
                                "status": agent.status, "gender": gender,
                                "voice": voice})
     return {"tenant_id": tenant.id, "name": tenant.name, "slug": tenant.slug,
-            "pack_key": tenant.pack_key or "",
+            "pack_key": pack["key"] if pack is not None else (tenant.pack_key or ""),
             "departments": list(departments.values()),
+            "kpis": _kpis(db, tenant, pack) if pack is not None else {},
             "agents": [dict({"id": a.id, "name": a.name, "department": a.department,
                              "role": a.role, "skills": a.skills, "status": a.status},
                             **dict(zip(("gender", "voice"), resolve_voice_profile(a.name, a.gender, a.voice))))
                        for a in agents]}
-
-
-# Industry slugs (taxonomy, hyphenated) that do not hyphen-normalise onto a
-# pack key; mirrors app.demo.industries.SLUG_ALIASES.
-_INDUSTRY_ALIASES = {"automotive_dealership": "car_dealer"}
-
-
-def _normalize_pack_slug(raw: Optional[str]) -> Optional[str]:
-    text = (raw or "").strip().lower().replace("-", "_")
-    if not text:
-        return None
-    return _INDUSTRY_ALIASES.get(text, text)
 
 
 def _resolve_activation_pack(pack_key: Optional[str],
@@ -201,11 +247,7 @@ def activate_onboarding(db: Session, tenant_id: int,
         AuditEvent.target == pack["key"]).limit(1)) is not None
     was_active = (_normalize_pack_slug(tenant.pack_key) == pack["key"]
                   and (agents_before > 0 or prior_audit))
-    # Pack departments plus activation-only extras (real estate also gets
-    # Social Media, Ads and SEO/AEO/GEO/VEO; see app.company.structure).
-    seed_departments = list(pack["departments"]) + [
-        dept for dept in extra_departments(pack["key"])
-        if dept["key"] not in {d["key"] for d in pack["departments"]}]
+    seed_departments = _seed_departments(pack)
     added = seed_pack_agents(
         db, tenant, dict(pack, departments=seed_departments))
     tenant.pack_key = pack["key"]
@@ -261,6 +303,7 @@ def activate_onboarding(db: Session, tenant_id: int,
         "agents_added": added,
         "agents_seeded": agents_seeded,
         "agents_total": agents_total,
+        "kpis": _kpis(db, tenant, pack),
         "onboarding": onboarding,
     }
 
@@ -270,7 +313,8 @@ def switch_pack(db: Session, tenant_id: int, pack_key: str) -> Dict[str, Any]:
     tenant = db.get(Tenant, tenant_id)
     if tenant is None:
         raise HTTPException(status_code=404, detail="tenant not found")
-    added = seed_pack_agents(db, tenant, pack)
+    added = seed_pack_agents(
+        db, tenant, dict(pack, departments=_seed_departments(pack)))
     tenant.pack_key = pack["key"]
     db.commit()
     result = tenant_me(db, tenant.id)
